@@ -4,7 +4,8 @@
  *   标题栏 ─ 侧边栏（文件 / 大纲）─ 单栏实时预览编辑器 ─ 可开关的公众号预览面板
  * 所有操作都通过 runCommand(id) 进入：菜单、快捷键、命令面板共用一套命令表（src/shared/commands.ts）。
  */
-import { isMarkdownFile, isWritableDocument } from '../../../shared/file-types'
+import { batchImages } from '@renderer/editor/image-batch'
+import { isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
 import type { PaletteItem, PaletteMode } from '@renderer/components/workbench/CommandPalette.vue'
 import type { FileNode } from '@renderer/types'
 import CssEditor from '@renderer/components/CodemirrorEditor/CssEditor.vue'
@@ -276,18 +277,15 @@ function onDropFiles(evt: DragEvent) {
   const tick = loadedTick.value
   // Complete imports in the original document before opening a dropped Markdown file.
   const imports = images.map(uploadImage)
-  const directories = folders.map(async (pending) => {
-    const handle = await pending
-    if (handle?.kind !== 'directory') {
-      toast.error('无法读取拖入的文件夹')
-      return
-    }
-    const list = await readDirectoryHandle(handle)
-    const md = await readFirstMarkdown(list)
-    if (md && loadedTick.value === tick)
-      await uploadMarkdownImages(md, list)
-  })
-  void Promise.all([...imports, ...directories]).then(async () => {
+  if (folders.length) {
+    imports.push(Promise.all(folders).then(async (handles) => {
+      if (loadedTick.value !== tick) return
+      const paths = plan.folderPaths.filter((dir, i) => dir && handles[i]?.kind === 'directory')
+      if (paths.length) await uploadMarkdownImages(paths)
+      else toast.error('无法读取拖入的文件夹')
+    }))
+  }
+  void Promise.all(imports).then(async () => {
     if (loadedTick.value === tick)
       await openDroppedMarkdown(markdown, doc.flushSave, openExternalFile)
   }).catch(error => toast.error(String(error)))
@@ -298,48 +296,38 @@ function dropOnEmptyEditor(evt: DragEvent) {
   if (onDropFiles(evt)) evt.preventDefault()
 }
 
-async function readDirectoryHandle(root: any) {
-  const result: { path: string, file?: File }[] = []
-  try {
-    const dirs: { handle: any, prefix: string }[] = [{ handle: root, prefix: `${root.name}/` }]
-    for (const { handle: dir, prefix } of dirs) {
-      for await (const [, handle] of dir) {
-        if (handle.kind === `file`)
-          result.push({ path: prefix + handle.name, file: await handle.getFile() })
-        else
-          dirs.push({ handle, prefix: `${prefix}${handle.name}/` })
-      }
-    }
+async function uploadMarkdownImages(folders?: string[]) {
+  const docPath = wb.docPath
+  if (!editor || !isWritableDocument(docPath) || editor.view.state.readOnly) return
+  const host = localStorage.getItem('imgHost')
+  if (!host || host === 'default' || !localStorage.getItem(host + 'Config')) {
+    toast.error('请先在「上传图片」中选择并配置云端图床')
+    return
   }
-  catch (err) {
-    console.error(err)
-  }
-  return result
-}
-
-function readFirstMarkdown(list: { path: string, file?: File }[]) {
-  const found = list.find(item => isMarkdownFile(item.path) && item.file)
-  if (!found)
-    return Promise.resolve(null)
-  return found.file!.text().then(str => ({ str, path: found.path }))
-}
-
-async function uploadMarkdownImages(md: { str: string, path: string }, list: { path: string, file?: File }[]) {
-  const root = md.path.match(/.+?\//)![0]
-  const images = [...md.str.matchAll(/!\[(.*?)\]\((.*?)\)/g)]
+  const scope = folders ? '拖入目录中被当前文档引用的' : '当前文档引用的'
+  if (!window.confirm('将' + scope + '本地图片上传到 ' + host + ' 并更新链接？')) return
   const tick = loadedTick.value
-  const results = await Promise.all(images.map(async ([, , raw]) => {
-    const matchStr = raw.replace(/^\.\//, '')
-    const file = list.find(f => f.path === `${root}${matchStr}`)?.file
-    const url = file && beforeUpload(file) ? await imageTransfer(file, wb.docPath)().catch(reportImageError) : undefined
-    return { matchStr, url: url ?? raw }
-  }))
-  if (loadedTick.value !== tick) return
-  let str = md.str
-  for (const item of results) {
-    str = str.replace(`](./${item.matchStr})`, `](${item.url})`).replace(`](${item.matchStr})`, `](${item.url})`)
+  const view = editor.view
+  const active = () => editor?.view === view && wb.docPath === docPath && loadedTick.value === tick
+  const workspace = fileTree.currentWorkspacePath
+  const root = workspace && isSameOrDescendant(docPath, workspace)
+    ? workspace : path.dirname(docPath.replace(/\\/g, '/'))
+  const result = await batchImages(view, active, async (src) => {
+    const file = resolveDocumentLink(src, docPath, root)?.path
+    const uploadRoot = folders ? folders.find(dir => file && isSameOrDescendant(file, dir)) : root
+    if (!file || !uploadRoot) throw new Error('图片不在所选目录中')
+    const data = await window.$api.readImageAsBase64(file, uploadRoot)
+    const blob = await (await fetch(data)).blob()
+    if (!active() || localStorage.getItem('imgHost') !== host) throw new Error('文档或图床已切换')
+    return fileApi.fileUpload(data.slice(data.indexOf(',') + 1), new File([blob], file.split(/[\\/]/).pop()!, { type: blob.type }))
+  })
+  if (!result) {
+    toast.info('文档已切换，未替换图片链接')
+    return
   }
-  editor?.setValue(str)
+  const summary = '上传成功 ' + result.succeeded + ' 张，失败 ' + result.failed + ' 张'
+  if (result.failed) toast.warning(summary + '，失败的图片保留原链接')
+  else toast.success(summary)
 }
 
 // ------------------------------------------------------------------ 发布 / 发布前校对
@@ -531,6 +519,7 @@ function runCommand(id: string) {
     case 'edit.format': store.formatContent(); break
 
     case 'para.table': display.toggleShowInsertFormDialog(true); break
+    case 'fmt.uploadImages': void uploadMarkdownImages().catch(reportImageError); break
     case 'fmt.uploadImage': display.toggleShowUploadImgDialog(true); break
 
     case 'view.sourceMode': wb.sourceMode = !wb.sourceMode; break

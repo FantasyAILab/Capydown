@@ -47,6 +47,7 @@ export function planFileDrop(data: DataTransfer, ctx: DropContext) {
   const markdown: string[] = []
   const images: File[] = []
   const links: string[] = []
+  const folderPaths: string[] = []
   const folders: Promise<FileSystemHandle | null>[] = []
   const items: DirectoryItem[] = Array.from(data.items).filter(item => item.kind === 'file')
 
@@ -65,8 +66,11 @@ export function planFileDrop(data: DataTransfer, ctx: DropContext) {
       // Request the handle before the drop event expires. A denied request
       // must not prevent other files in the same drop from being processed.
       try {
-        if (!ctx.readOnly && item.getAsFileSystemHandle)
+        if (!ctx.readOnly && item.getAsFileSystemHandle) {
           folders.push(item.getAsFileSystemHandle().catch(() => null))
+          const file = item.getAsFile() as (File & { path?: string }) | null
+          folderPaths.push(file?.path && absolute(file.path) ? file.path : '')
+        }
       }
       catch {}
       continue
@@ -92,7 +96,7 @@ export function planFileDrop(data: DataTransfer, ctx: DropContext) {
     }
   }
   if (!markdown.length && !images.length && !links.length && !folders.length) return null
-  return { markdown, images, links, folders }
+  return { markdown, images, links, folders, folderPaths }
 }
 
 export function dropInsertion(state: EditorState, pos: number, links: string[]): TransactionSpec {

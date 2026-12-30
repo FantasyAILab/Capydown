@@ -45,7 +45,7 @@ interface CapydownAPI {
   removeFile: (filePath: string) => Promise<string>
   readFile(filePath: string): Promise<string>
   readFile(filePath: string, versioned: true): Promise<DocumentSnapshot>
-  readImageAsBase64: (filePath: string) => Promise<string>
+  readImageAsBase64: (filePath: string, uploadRoot?: string) => Promise<string>
   /** 图片保存到文档旁的 assets/，返回 Markdown 相对路径 */
   saveImageAsset: (docPath: string, fileName: string, mime: string, base64: string, rule?: string) => Promise<string>
   readPdfAsBase64: (filePath: string) => Promise<string>

@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { localImageError, wechatImageError } from '../../../shared/image-asset'
 import { giteeConfig, githubConfig } from '@renderer/config'
 import fetch from '@renderer/utils/fetch'
@@ -400,13 +401,7 @@ async function r2Upload(file: File) {
     new PutObjectCommand({ Bucket: bucket, Key: filename, ContentType: file.type }),
     { expiresIn: 300 },
   )
-  await fetch(signedUrl, {
-    method: `PUT`,
-    headers: {
-      'Content-Type': file.type,
-    },
-    data: file,
-  }).catch((err) => { console.log(err) })
+  await axios.put(signedUrl, file, { headers: { 'Content-Type': file.type }, timeout: 30000 })
   return `${domain}/${filename}`
 }
 

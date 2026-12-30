@@ -27,7 +27,7 @@ import {
 import * as path from 'path'
 import * as fs from 'fs/promises'
 import { existsSync } from 'fs'
-import { assetDirectory, assetFileName, localImageError, markdownImagePath, uniqueAssetName } from '../shared/image-asset'
+import { assetDirectory, assetFileName, localImageError, markdownImagePath, uniqueAssetName, wechatImageError } from '../shared/image-asset'
 
 export function listenForCloseSave(win: BrowserWindow, acknowledge: (id: number, result: CloseSaveResult) => void) {
   const onReply = (event: Electron.IpcMainEvent, id: number, result: CloseSaveResult) => {
@@ -127,10 +127,19 @@ export const initIpcMain = () => {
     return versioned ? readDocument(filePath) : fs.readFile(filePath, 'utf8')
   })
 
-  ipcMain.handle('read-image-as-base64', async (_, { filePath }) => {
+  ipcMain.handle('read-image-as-base64', async (_, { filePath, uploadRoot }) => {
     try {
-      // 检查文件状态
+      if (uploadRoot !== undefined) {
+        filePath = await fs.realpath(filePath)
+        const relative = path.relative(await fs.realpath(uploadRoot), filePath)
+        if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative))
+          throw new Error('不能上传目录之外的图片')
+      }
       const stats = await fs.stat(filePath);
+      if (uploadRoot !== undefined) {
+        const error = wechatImageError({ name: path.basename(filePath), size: stats.size })
+        if (error) throw new Error(error)
+      }
       
       if (!stats.isFile()) {
         throw new Error(`Not a file: ${filePath}`);

@@ -144,7 +144,7 @@ function template(): MenuItemConstructorOptions[] {
         cmd('fmt.link'),
         {
           label: '图片',
-          submenu: [cmd('fmt.image', { label: '插入图片语法' }), cmd('fmt.uploadImage')],
+          submenu: [cmd('fmt.image', { label: '插入图片语法' }), cmd('fmt.uploadImage'), cmd('fmt.uploadImages')],
         },
       ],
     },

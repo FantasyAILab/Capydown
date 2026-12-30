@@ -71,6 +71,7 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'fmt.code', label: '行内代码', category: '格式', accelerator: 'CmdOrCtrl+E', editor: true },
   { id: 'fmt.link', label: '超链接', category: '格式', accelerator: 'Alt+CmdOrCtrl+K', editor: true },
   { id: 'fmt.image', label: '插入图片…', category: '格式', accelerator: 'Ctrl+CmdOrCtrl+I', acceleratorOther: 'Alt+CmdOrCtrl+I', editor: true },
+  { id: 'fmt.uploadImages', label: '上传当前文档的本地图片…', category: '格式', editor: true },
   { id: 'fmt.uploadImage', label: '上传图片…', category: '格式' },
 
   // 视图

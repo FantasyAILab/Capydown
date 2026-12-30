@@ -59,8 +59,8 @@ const api = {
     ipcRenderer.invoke('remove-file', { filePath }),
   readFile: (filePath: string, versioned = false) =>
     ipcRenderer.invoke('read-file', { filePath, versioned }),
-  readImageAsBase64: (filePath: string) => 
-    ipcRenderer.invoke('read-image-as-base64', { filePath }),
+  readImageAsBase64: (filePath: string, uploadRoot?: string) =>
+    ipcRenderer.invoke('read-image-as-base64', { filePath, uploadRoot }),
   saveImageAsset: (docPath: string, fileName: string, mime: string, base64: string, rule?: string) =>
     ipcRenderer.invoke('save-image-asset', { docPath, fileName, mime, base64, rule }),
   readPdfAsBase64: (filePath: string) => 

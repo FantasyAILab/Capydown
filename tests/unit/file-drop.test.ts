@@ -51,6 +51,7 @@ describe('editor file drops', () => {
     Object.assign(data.items[0], { webkitGetAsEntry: () => ({ isDirectory: true }), getAsFileSystemHandle: async () => handle })
     const plan = planFileDrop(data, context)!
     expect(plan.links).toEqual([])
+    expect(plan.folderPaths).toEqual(['/notes/photos'])
     await expect(plan.folders[0]).resolves.toBe(handle)
     Object.assign(data.items[0], { getAsFileSystemHandle: () => { throw new Error('denied') } })
     expect(planFileDrop(data, context)).toBeNull()
