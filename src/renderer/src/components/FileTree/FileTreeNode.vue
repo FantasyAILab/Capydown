@@ -58,7 +58,7 @@ const handleContextMenu = (event: MouseEvent) => {
 }
 
 const handleDragStart = (event: DragEvent) => {
-  event.dataTransfer!.effectAllowed = 'move'
+  event.dataTransfer!.effectAllowed = 'copyMove'
   event.dataTransfer!.setData('nodeId', props.node.id)
   event.dataTransfer!.setData('nodePath', props.node.path)
   event.dataTransfer!.setData('nodeType', props.node.type)
@@ -68,7 +68,7 @@ const handleDragStart = (event: DragEvent) => {
 const handleDragOver = (event: DragEvent) => {
   event.preventDefault()
   if (isFolder.value) {
-    event.dataTransfer!.dropEffect = 'move'
+    event.dataTransfer!.dropEffect = event.ctrlKey || event.metaKey ? 'copy' : 'move'
     emit('dragOver', event, props.node)
   }
 }

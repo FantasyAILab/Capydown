@@ -2,7 +2,6 @@ import { isMarkdownFile, stripMarkdownExtension } from '../../../shared/file-typ
 import type { FileNode } from '@renderer/types'
 import { defineStore } from 'pinia'
 import { useWorkspaceStore } from './workspace'
-import * as path from 'path-browserify'
 
 export const useFileTreeStore = defineStore('fileTree', () => {
   // 文件树数据
@@ -290,89 +289,39 @@ export const useFileTreeStore = defineStore('fileTree', () => {
     }
   }
 
-  // 移动节点
-  const moveNode = async (sourceNode: FileNode, targetNode: FileNode) => {
+  async function transferNode(source: FileNode, folder: FileNode, move: boolean) {
+    const action = move ? '移动' : '复制'
+    if (folder.type !== 'folder') {
+      toast.error(`只能${action}到文件夹中`)
+      return ''
+    }
+    const separator = folder.path.includes('\\') ? '\\' : '/'
+    const target = folder.path + separator + source.name
+    if (move && target === source.path) return ''
+    const transfer = move ? window.$api.moveFileOrFolder : window.$api.copyFile
     try {
-      // 目标必须是文件夹
-      if (targetNode.type !== 'folder') {
-        toast.error('只能移动到文件夹中')
+      let result = await transfer(source.path, target)
+      if (!result.ok && result.conflict) {
+        const strategy = await window.$api.resolveTransferConflict(target, result.canReplace)
+        if (strategy === 'abort') return ''
+        result = await transfer(source.path, target, strategy)
+      }
+      if (!result.ok) {
+        toast.error(result.conflict ? '目标已变化，请重试' : result.error)
         return ''
       }
-
-      // 不能移动到自己内部
-      if (sourceNode.id === targetNode.id) {
-        return ''
-      }
-
-      // 不能移动到自己的子目录
-      if (isDescendant(sourceNode, targetNode)) {
-        toast.error('不能移动到自己的子目录')
-        return ''
-      }
-
-      const targetPath = path.join(targetNode.path, path.basename(sourceNode.path))
-      const result = await window.$api.moveFileOrFolder(sourceNode.path, targetPath)
-      
-      if (result) {
-        await loadFileTree()
-        toast.success('移动成功')
-        return result
-      } else {
-        toast.error('移动失败，目标位置可能已存在同名文件')
-        return ''
-      }
-    } catch (e) {
-      console.error('moveNode error', e)
-      toast.error('移动失败')
+      await loadFileTree()
+      toast.success(`${action}成功`)
+      return result.path
+    }
+    catch (error) {
+      toast.error(`${action}失败：${error}`)
       return ''
     }
   }
 
-  // 复制文件
-  const copyNode = async (sourceNode: FileNode, targetNode: FileNode) => {
-    try {
-      // 只支持复制文件
-      if (sourceNode.type !== 'file') {
-        toast.error('当前只支持复制文件')
-        return ''
-      }
-
-      // 目标必须是文件夹
-      if (targetNode.type !== 'folder') {
-        toast.error('只能复制到文件夹中')
-        return ''
-      }
-
-      const fileName = path.basename(sourceNode.path)
-      const targetPath = path.join(targetNode.path, fileName)
-      const result = await window.$api.copyFile(sourceNode.path, targetPath)
-      
-      if (result) {
-        await loadFileTree()
-        toast.success('复制成功')
-        return result
-      } else {
-        toast.error('复制失败，目标位置可能已存在同名文件')
-        return ''
-      }
-    } catch (e) {
-      console.error('copyNode error', e)
-      toast.error('复制失败')
-      return ''
-    }
-  }
-
-  // 判断 node1 是否是 node2 的祖先节点
-  const isDescendant = (ancestor: FileNode, node: FileNode): boolean => {
-    if (!ancestor.children) return false
-    
-    for (const child of ancestor.children) {
-      if (child.id === node.id) return true
-      if (isDescendant(child, node)) return true
-    }
-    
-    return false
-  }
+  const moveNode = (source: FileNode, folder: FileNode) => transferNode(source, folder, true)
+  const copyNode = (source: FileNode, folder: FileNode) => transferNode(source, folder, false)
 
   // 根据路径查找节点
   const findNodeByPath = (nodes: FileNode[], targetPath: string): FileNode | null => {

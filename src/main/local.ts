@@ -2,6 +2,8 @@
  * 本地文件处理
  */
 
+import type { ConflictStrategy } from '../shared/file-transfer'
+import { transferNode } from './file-transfer'
 import * as fs from 'fs';
 import * as path from 'path';
 import { app } from 'electron';
@@ -78,20 +80,8 @@ export const updateContent2File = async (dirname: string, filename: string, cont
   }
 }
 
-export const renameFile = async (dirname: string, originFilename: string, newFileName: string) => {
-  try {
-    const filePath = path.join(dirname, newFileName);
-    const ifFileExist = await checkIfFileExist(filePath);
-    if (!ifFileExist) {
-      await promiseFs.rename(path.join(dirname, originFilename), filePath)
-      return filePath
-    }
-    return ''
-  } catch(e) {
-    console.log('writeFile error', dirname, originFilename, newFileName, e);
-    return '';
-  }
-}
+export const renameFile = (dirname: string, originFilename: string, newFileName: string) =>
+  renameNode(path.join(dirname, originFilename), path.join(dirname, newFileName))
 
 export const removeFile = async (dirname: string, filename: string) => {
   try {
@@ -141,19 +131,12 @@ export const createFolder = async (dirPath: string, folderName: string) => {
   }
 }
 
-export const renameFolder = async (oldPath: string, newPath: string) => {
-  try {
-    const isNewPathExist = await checkIfDirExist(newPath);
-    if (isNewPathExist) {
-      return '';
-    }
-    await promiseFs.rename(oldPath, newPath);
-    return newPath;
-  } catch(e) {
-    console.log('renameFolder error', oldPath, newPath, e);
-    return '';
-  }
+const renameNode = async (oldPath: string, newPath: string) => {
+  const result = await transferNode('move', oldPath, newPath)
+  return result.ok ? result.path : ''
 }
+
+export const renameFolder = renameNode
 
 export const removeFolder = async (folderPath: string) => {
   try {
@@ -165,27 +148,11 @@ export const removeFolder = async (folderPath: string) => {
   }
 }
 
-// 移动文件或文件夹
-export const moveFileOrFolder = async (sourcePath: string, targetPath: string) => {
-  try {
-    await promiseFs.rename(sourcePath, targetPath);
-    return targetPath;
-  } catch(e) {
-    console.log('moveFileOrFolder error', sourcePath, targetPath, e);
-    return '';
-  }
-}
+export const moveFileOrFolder = (source: string, target: string, strategy?: ConflictStrategy) =>
+  transferNode('move', source, target, strategy)
 
-// 复制文件
-export const copyFile = async (sourcePath: string, targetPath: string) => {
-  try {
-    await promiseFs.copyFile(sourcePath, targetPath);
-    return targetPath;
-  } catch(e) {
-    console.log('copyFile error', sourcePath, targetPath, e);
-    return '';
-  }
-}
+export const copyFile = (source: string, target: string, strategy?: ConflictStrategy) =>
+  transferNode('copy', source, target, strategy)
 
 // 读取目录树（递归）
 export interface FileNodeData {

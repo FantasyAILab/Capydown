@@ -41,6 +41,28 @@ describe('workspace file tree', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  it.each(['abort', 'keep-both', 'replace'])('respects the transfer conflict choice %s', async (strategy) => {
+    read.mockResolvedValue([])
+    const copyFile = vi.fn().mockResolvedValueOnce({ ok: false, conflict: true, canReplace: true })
+      .mockResolvedValueOnce({ ok: true, path: '/A/sub/actual.md' })
+    const resolveTransferConflict = vi.fn().mockResolvedValue(strategy)
+    Object.assign(window.$api, { copyFile, resolveTransferConflict })
+    vi.stubGlobal('toast', { success: vi.fn(), error: vi.fn() })
+    const { tree } = await stores()
+    await tree.rootNodes()
+    const result = await tree.copyNode(file('/A/a.md'), file('/A/sub', 'folder'))
+    expect(resolveTransferConflict).toHaveBeenCalledWith('/A/sub/a.md', true)
+    if (strategy === 'abort') {
+      expect(copyFile).toHaveBeenCalledTimes(1)
+      expect(toast.success).not.toHaveBeenCalled()
+      expect(result).toBe('')
+    }
+    else {
+      expect(copyFile).toHaveBeenLastCalledWith('/A/a.md', '/A/sub/a.md', strategy)
+      expect(result).toBe('/A/sub/actual.md')
+    }
+  })
+
   it('ignores a superseded read even after switching back to the same workspace', async () => {
     const first = deferred<FileNode[]>()
     const second = deferred<FileNode[]>()

@@ -1,3 +1,4 @@
+import type { ConflictStrategy } from '../shared/file-transfer'
 import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
 import type { MarkdownImportResult } from '../shared/markdown-import'
 import { ipcMain, dialog, BrowserWindow, shell } from 'electron'
@@ -195,12 +196,25 @@ export const initIpcMain = () => {
     return updateContent2File(dirName, fileName, content);
   })
 
-  ipcMain.handle('move-file-or-folder', async (_, { sourcePath, targetPath }) => {
-    return moveFileOrFolder(sourcePath, targetPath);
+  ipcMain.handle('move-file-or-folder', async (_, { sourcePath, targetPath, strategy }) => {
+    return moveFileOrFolder(sourcePath, targetPath, strategy);
   })
 
-  ipcMain.handle('copy-file', async (_, { sourcePath, targetPath }) => {
-    return copyFile(sourcePath, targetPath);
+  ipcMain.handle('copy-file', async (_, { sourcePath, targetPath, strategy }) => {
+    return copyFile(sourcePath, targetPath, strategy);
+  })
+
+  ipcMain.handle('resolve-transfer-conflict', async (event, { targetPath, canReplace }): Promise<ConflictStrategy> => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return 'abort'
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: `目标位置已存在“${path.basename(targetPath)}”`,
+      detail: canReplace ? '替换会删除目标文件或文件夹及其全部内容。' : '请选择保留两者或取消操作。',
+      buttons: canReplace ? ['取消', '保留两者', '替换'] : ['取消', '保留两者'],
+      defaultId: 0, cancelId: 0,
+    })
+    return response === 1 ? 'keep-both' : response === 2 ? 'replace' : 'abort'
   })
 
   // 工作空间相关 API

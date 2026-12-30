@@ -1,3 +1,4 @@
+import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
 import type { MarkdownImportResult } from '../shared/markdown-import'
 import { contextBridge, ipcRenderer } from 'electron'
 import type { EditorContext } from '../shared/context-menu'
@@ -49,10 +50,13 @@ const api = {
     ipcRenderer.invoke('read-pdf-as-base64', { filePath }),
   updateFile: (filePath: string, content: string) => 
     ipcRenderer.invoke('update-file', { filePath, content }),
-  moveFileOrFolder: (sourcePath: string, targetPath: string) => 
-    ipcRenderer.invoke('move-file-or-folder', { sourcePath, targetPath }),
-  copyFile: (sourcePath: string, targetPath: string) => 
-    ipcRenderer.invoke('copy-file', { sourcePath, targetPath }),
+  moveFileOrFolder: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy): Promise<TransferResult> =>
+    ipcRenderer.invoke('move-file-or-folder', { sourcePath, targetPath, strategy }),
+  copyFile: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy): Promise<TransferResult> =>
+    ipcRenderer.invoke('copy-file', { sourcePath, targetPath, strategy }),
+
+  resolveTransferConflict: (targetPath: string, canReplace: boolean): Promise<ConflictStrategy> =>
+    ipcRenderer.invoke('resolve-transfer-conflict', { targetPath, canReplace }),
 
   // 工作空间 API
   createWorkspace: (path: string) => 

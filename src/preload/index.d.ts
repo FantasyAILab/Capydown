@@ -45,8 +45,10 @@ interface CapydownAPI {
   saveImageAsset: (docPath: string, fileName: string, mime: string, base64: string) => Promise<string>
   readPdfAsBase64: (filePath: string) => Promise<string>
   updateFile: (filePath: string, content: string) => Promise<string>
-  moveFileOrFolder: (sourcePath: string, targetPath: string) => Promise<string>
-  copyFile: (sourcePath: string, targetPath: string) => Promise<string>
+  moveFileOrFolder: (sourcePath: string, targetPath: string, strategy?: import('../shared/file-transfer').ConflictStrategy) => Promise<import('../shared/file-transfer').TransferResult>
+  copyFile: (sourcePath: string, targetPath: string, strategy?: import('../shared/file-transfer').ConflictStrategy) => Promise<import('../shared/file-transfer').TransferResult>
+
+  resolveTransferConflict: (targetPath: string, canReplace: boolean) => Promise<import('../shared/file-transfer').ConflictStrategy>
 
   // 工作空间 API
   createWorkspace: (path: string) => Promise<boolean>

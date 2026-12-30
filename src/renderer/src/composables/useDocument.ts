@@ -231,7 +231,7 @@ export function useDocument() {
       store.currentFilePath = newPath
       remember(newPath)
     }
-    else if (wb.docPath.startsWith(`${oldPath}/`)) {
+    else if (wb.docPath.startsWith(`${oldPath}/`) || wb.docPath.startsWith(`${oldPath}\\`)) {
       wb.docPath = newPath + wb.docPath.slice(oldPath.length)
       store.currentFilePath = wb.docPath
     }

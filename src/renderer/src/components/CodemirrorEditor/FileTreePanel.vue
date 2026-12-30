@@ -171,6 +171,7 @@ const handleMoveNode = async (sourceNode: FileNode, targetNode: FileNode) => {
 
 // 复制节点
 const handleCopyNode = async (sourceNode: FileNode, targetNode: FileNode) => {
+  if (!await doc.flushSave()) return
   await fileTreeStore.copyNode(sourceNode, targetNode)
 }
 
