@@ -1,4 +1,4 @@
-import { isSameOrDescendant, isMarkdownFile, stripMarkdownExtension } from '../../../shared/file-types'
+import { fileExtension, renamedFile, isSameOrDescendant, isMarkdownFile, stripMarkdownExtension } from '../../../shared/file-types'
 import type { FileNode } from '@renderer/types'
 import { defineStore } from 'pinia'
 import { useWorkspaceStore } from './workspace'
@@ -237,9 +237,11 @@ export const useFileTreeStore = defineStore('fileTree', () => {
     try {
       let result = ''
       if (node.type === 'file') {
-        const fullName = isMarkdownFile(node.name) && !isMarkdownFile(newName)
-          ? newName + node.name.slice(node.name.lastIndexOf('.'))
-          : newName
+        const fullName = renamedFile(node.name, newName)
+        if (fullName === node.name) return node.path
+        if (fileExtension(node.name).toLowerCase() !== fileExtension(fullName).toLowerCase()
+          && !window.confirm(`将“${node.name}”改为“${fullName}”会更改文件扩展名。确定继续吗？`))
+          return ''
         result = await window.$api.renameFile(node.path, fullName)
       } else {
         result = await window.$api.renameFolder(node.path, newName)

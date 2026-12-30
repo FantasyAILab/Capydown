@@ -4,6 +4,7 @@
  * 点击文档名可直接重命名。
  */
 import { useWorkbenchStore } from '@renderer/stores/workbench'
+import { fileStem } from '../../../../shared/file-types'
 import { APP_NAME } from '../../../../shared/brand'
 import { Smartphone } from 'lucide-vue-next'
 
@@ -21,7 +22,7 @@ const isMac = /Mac/i.test(navigator.userAgent)
 
 watch(() => props.renaming, async (on) => {
   if (on) {
-    draft.value = wb.docName
+    draft.value = fileStem(wb.docPath)
     await nextTick()
     input.value?.focus()
     input.value?.select()
@@ -31,7 +32,7 @@ watch(() => props.renaming, async (on) => {
 function commit() {
   const name = draft.value.trim()
   emit('update:renaming', false)
-  if (name && name !== wb.docName)
+  if (name && name !== fileStem(wb.docPath))
     emit('rename', name)
 }
 

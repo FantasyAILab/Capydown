@@ -319,7 +319,11 @@ export function useDocument() {
     if (wb.docPath === oldPath) {
       wb.docPath = newPath
       store.currentFilePath = newPath
-      remember(newPath)
+      if (fileTypeOf(newPath) !== fileTypeOf(oldPath)) {
+        resetDocument()
+        void openNode({ path: newPath, id: newPath, type: 'file', name: newPath.split(/[\\/]/).pop()! })
+      }
+      else if (isWritableDocument(newPath)) remember(newPath)
     }
     else if (wb.docPath.startsWith(`${oldPath}/`) || wb.docPath.startsWith(`${oldPath}\\`)) {
       wb.docPath = newPath + wb.docPath.slice(oldPath.length)

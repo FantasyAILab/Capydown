@@ -39,6 +39,38 @@ describe('workspace file tree', () => {
   })
   afterEach(() => { vi.unstubAllGlobals() })
 
+  it.each([
+    ['notes.md', 'draft', 'draft.md'],
+    ['notes.markdown', 'draft', 'draft.markdown'],
+    ['cover.png', 'banner', 'banner.png'],
+    ['book.PDF', 'guide', 'guide.PDF'],
+    ['README', 'LICENSE', 'LICENSE'],
+    ['notes.md', 'draft.md', 'draft.md'],
+    ['notes.md', 'draft.markdown', 'draft.markdown'],
+    ['notes.md', 'draft.txt', 'draft.txt'],
+    ['cover.png', 'banner.jpg', 'banner.jpg'],
+    ['.env', 'config', 'config'],
+  ])('renames %s to %s as %s', async (original, input, expected) => {
+    read.mockResolvedValue([])
+    vi.stubGlobal('toast', { success: vi.fn(), error: vi.fn() })
+    const renameFile = vi.fn().mockResolvedValue('/A/' + expected)
+    Object.assign(window, { confirm: vi.fn(() => true) })
+    Object.assign(window.$api, { renameFile })
+    const { tree } = await stores()
+    expect(await tree.renameNode(file('/A/' + original), input)).toBe('/A/' + expected)
+    expect(renameFile).toHaveBeenCalledWith('/A/' + original, expected)
+  })
+
+  it('allows cancelling an explicit extension change', async () => {
+    read.mockResolvedValue([])
+    const renameFile = vi.fn()
+    Object.assign(window, { confirm: vi.fn(() => false) })
+    Object.assign(window.$api, { renameFile })
+    const { tree } = await stores()
+    expect(await tree.renameNode(file('/A/cover.png'), 'draft.md')).toBe('')
+    expect(renameFile).not.toHaveBeenCalled()
+  })
+
   it('requests versioned reads and forwards the baseline and conflict unchanged', async () => {
     read.mockResolvedValue([])
     const snapshot = { content: 'text', fingerprint: 'version' }
