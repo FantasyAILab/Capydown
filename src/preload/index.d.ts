@@ -86,6 +86,7 @@ interface CapydownAPI {
   resolveOpenTarget: (file: string, workspace?: string | null) => Promise<{ switchWorkspace: boolean; workspace: string; file: string } | null>
 
   // 导出 PDF / Word：返回导出的路径；用户取消时 canceled = true
+  exportHtml: (html: string, docPath?: string, title?: string) => Promise<{ canceled?: boolean; filePath?: string; error?: string }>
   exportPdf: (html: string, docPath?: string, title?: string) => Promise<{ canceled?: boolean; filePath?: string; error?: string }>
   exportDocx: (markdown: string, docPath?: string, title?: string) => Promise<{ canceled?: boolean; filePath?: string; error?: string }>
   showExportedFile: (filePath: string) => Promise<void>

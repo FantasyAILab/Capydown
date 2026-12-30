@@ -1,4 +1,3 @@
-import { standaloneHtml } from './export-html'
 import { escapeCellText } from '../editor/markdown-utils'
 import type { Block, ExtendedProperties, Inline, Theme } from '@renderer/types'
 
@@ -181,91 +180,6 @@ export function downloadMD(doc: string) {
   document.body.appendChild(downLink)
   downLink.click()
   document.body.removeChild(downLink)
-}
-
-/**
- * 导出 HTML 生成内容
- */
-export function exportHTML(primaryColor: string) {
-  const element = document.querySelector(`#output`)!
-
-  setStyles(element)
-
-  const htmlStr = element.innerHTML
-    .replace(/var\(--md-primary-color\)/g, primaryColor)
-    .replace(/--md-primary-color:.+?;/g, ``)
-
-  const downLink = document.createElement(`a`)
-
-  downLink.download = `content.html`
-  downLink.style.display = `none`
-  const blob = new Blob([standaloneHtml(htmlStr)])
-
-  downLink.href = URL.createObjectURL(blob)
-  document.body.appendChild(downLink)
-  downLink.click()
-  document.body.removeChild(downLink)
-
-  function setStyles(element: Element) {
-    /**
-     * 获取一个 DOM 元素的所有样式，
-     * @param {DOM 元素} element DOM 元素
-     * @param {排除的属性} excludes 如果某些属性对结果有不良影响，可以使用这个参数来排除
-     * @returns 行内样式拼接结果
-     */
-    function getElementStyles(element: Element, excludes = [`width`, `height`, `inlineSize`, `webkitLogicalWidth`, `webkitLogicalHeight`]) {
-      const styles = getComputedStyle(element, null)
-      return Object.entries(styles)
-        .filter(
-          ([key]) => {
-            // 将驼峰转换为短横线格式
-            const kebabKey = key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)
-            return styles.getPropertyValue(kebabKey) && !excludes.includes(key)
-          },
-        )
-        .map(([key, value]) => {
-          // 将驼峰转换为短横线格式
-          const kebabKey = key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)
-          return `${kebabKey}:${value};`
-        })
-        .join(``)
-    }
-
-    switch (true) {
-      case isPre(element):
-      case isCode(element):
-      case isSpan(element):
-        element.setAttribute(`style`, getElementStyles(element))
-    }
-    if (element.children.length) {
-      Array.from(element.children).forEach(child => setStyles(child))
-    }
-
-    // 判断是否是包裹代码块的 pre 元素
-    function isPre(element: Element) {
-      return (
-        element.tagName === `PRE`
-        && Array.from(element.classList).includes(`code__pre`)
-      )
-    }
-
-    // 判断是否是包裹代码块的 code 元素
-    function isCode(element: Element | null) {
-      if (element == null) {
-        return false
-      }
-      return element.tagName === `CODE`
-    }
-
-    // 判断是否是包裹代码字符的 span 元素
-    function isSpan(element: Element) {
-      return (
-        element.tagName === `SPAN`
-        && (isCode(element.parentElement)
-          || isCode((element.parentElement!).parentElement))
-      )
-    }
-  }
 }
 
 /**

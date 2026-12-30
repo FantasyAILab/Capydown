@@ -2,7 +2,7 @@ import { stripMarkdownExtension } from '../../shared/file-types'
 import * as path from 'path'
 
 /** 导出格式 → 扩展名 */
-export type ExportFormat = 'pdf' | 'docx'
+export type ExportFormat = 'pdf' | 'docx' | 'html'
 
 /** 文件名里不能出现的字符替换成空格（Windows 最严格，按它来） */
 export function sanitizeBaseName(name: string): string {

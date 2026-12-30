@@ -1,5 +1,5 @@
 /**
- * 导出 PDF / Word 的 IPC：保存对话框、生成文件、在访达中显示。
+ * 导出 HTML / PDF / Word 的 IPC：保存对话框、生成文件、在访达中显示。
  */
 import { writeFile } from 'fs/promises'
 import { basename, dirname, join } from 'path'
@@ -18,11 +18,13 @@ export interface ExportResult {
 const exportedFiles = new Set<string>()
 
 const FILTERS: Record<ExportFormat, Electron.FileFilter> = {
+  html: { name: 'HTML', extensions: ['html'] },
   pdf: { name: 'PDF', extensions: ['pdf'] },
   docx: { name: 'Word 文档', extensions: ['docx'] },
 }
 
 const TITLES: Record<ExportFormat, string> = {
+  html: '导出 HTML',
   pdf: '导出 PDF',
   docx: '导出 Word',
 }
@@ -71,6 +73,12 @@ async function runExport(
 }
 
 export function initExportIPCHandlers(): void {
+  ipcMain.handle('export:html', async (event, { html, docPath, title }: { html: string, docPath?: string, title?: string }) => {
+    if (typeof html !== 'string' || !html)
+      return { error: '没有可导出的内容' }
+    return runExport(event.sender, 'html', { docPath, title }, async () => Buffer.from(html))
+  })
+
   ipcMain.handle('export:pdf', async (event, { html, docPath, title }: { html: string, docPath?: string, title?: string }) => {
     if (typeof html !== 'string' || !html)
       return { error: '没有可导出的内容' }

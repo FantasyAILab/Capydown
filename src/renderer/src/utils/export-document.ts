@@ -1,7 +1,7 @@
 /**
- * 导出 PDF 用的「打印版」HTML：按当前编辑器主题（GitHub / Newsprint；Night 导出为浅色）排版，
+ * 通用 HTML 和 PDF 导出：按当前编辑器主题（GitHub / Newsprint；Night 导出为浅色）排版，
  * Typora 式字体与版式、灰阶代码高亮、表格、本地图片（data URL）、mermaid（SVG）。
- * 生成的是一个完整、自包含、不含脚本的 HTML 文档，交给主进程的隐藏窗口 printToPDF。
+ * 生成的是一个完整、自包含、不含脚本的 HTML 文档，供浏览器或隐藏打印窗口使用。
  */
 import DOMPurify from 'dompurify'
 import hljs from 'highlight.js'
@@ -12,7 +12,7 @@ import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedMath } from '../../../shared/math'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
 import markedAlert from './MDAlert'
-import { mathStyles } from './export-html'
+import { mathStyles, screenCss } from './export-html'
 import { loadLocalImage } from './local-image'
 
 export type PrintTheme = 'github' | 'newsprint'
@@ -25,13 +25,12 @@ const SANS = `'Open Sans', 'Clear Sans', 'Helvetica Neue', Helvetica, Arial, 'Pi
 const SERIF = `'PT Serif', Georgia, 'Times New Roman', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Songti SC', STSong, SimSun, serif`
 const MONO = `'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace`
 
-export function printCss(theme: PrintTheme): string {
+function documentCss(theme: PrintTheme): string {
   const serif = theme === 'newsprint'
   const font = serif ? SERIF : SANS
   const size = serif ? '11pt' : '10.5pt'
   const lh = serif ? 1.8 : 1.7
   return `
-@page { size: A4; margin: 20mm 20mm 22mm; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; background: #fff; color: ${serif ? '#222' : '#333'}; font-family: ${font}; font-size: ${size}; line-height: ${lh}; word-wrap: break-word; text-align: ${serif ? 'justify' : 'left'}; }
@@ -117,8 +116,15 @@ export function parsePrintMarkdown(markdown: string) {
   return { raw, mermaidSources: pendingMermaid }
 }
 
-/** 把 Markdown 排成打印用的完整 HTML 文档 */
-export async function buildPrintHtml(opts: PrintDocumentOptions): Promise<string> {
+export function buildPrintHtml(opts: PrintDocumentOptions): Promise<string> {
+  return buildDocumentHtml(opts, '@page { size: A4; margin: 20mm 20mm 22mm; }')
+}
+
+export function buildStandaloneHtml(opts: PrintDocumentOptions): Promise<string> {
+  return buildDocumentHtml(opts, screenCss)
+}
+
+async function buildDocumentHtml(opts: PrintDocumentOptions, layout: string): Promise<string> {
   const { raw, mermaidSources } = parsePrintMarkdown(opts.markdown)
   const clean = DOMPurify.sanitize(raw)
   const doc = new DOMParser().parseFromString(`<body>${clean}</body>`, 'text/html')
@@ -161,9 +167,10 @@ export async function buildPrintHtml(opts: PrintDocumentOptions): Promise<string
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'; font-src data:">
 <title>${escapeHtml(opts.title)}</title>
-<style>${printCss(opts.theme)}</style>
+<style>${documentCss(opts.theme)}${layout}</style>
 ${mathStyles(clean)}
 </head>
 <body>

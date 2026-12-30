@@ -46,7 +46,7 @@ import { toBase64 } from '@renderer/utils'
 import emitter from '@renderer/utils/event'
 import fileApi, { imageError } from '@renderer/utils/file'
 import { loadLocalImage } from '@renderer/utils/local-image'
-import { buildPrintHtml } from '@renderer/utils/export-document'
+import { buildPrintHtml, buildStandaloneHtml } from '@renderer/utils/export-document'
 import { type MermaidTheme, renderMermaid } from '@renderer/utils/mermaid'
 import * as path from 'path-browserify'
 import { APP_DISPLAY_NAME } from '../../../shared/brand'
@@ -407,10 +407,10 @@ function toggleSidebarTab(tab: 'files' | 'outline') {
   }
 }
 
-// ------------------------------------------------------------------ 导出 PDF / Word
+// ------------------------------------------------------------------ 导出 HTML / PDF / Word
 
 const exporting = ref(false)
-async function exportDocument(format: 'pdf' | 'docx') {
+async function exportDocument(format: 'html' | 'pdf' | 'docx') {
   if (!editor || store.currentFileType === 'image' || store.currentFileType === 'pdf') {
     toast.error('请先打开一篇 Markdown 文档')
     return
@@ -421,18 +421,21 @@ async function exportDocument(format: 'pdf' | 'docx') {
   const markdown = editor.getValue()
   const docPath = store.currentFilePath || wb.docPath || undefined
   const title = wb.docName || '未命名'
-  const label = format === 'pdf' ? 'PDF' : 'Word'
+  const label = format === 'docx' ? 'Word' : format.toUpperCase()
   try {
     let result: { canceled?: boolean, filePath?: string, error?: string }
-    if (format === 'pdf') {
-      const html = await buildPrintHtml({
+    if (format !== 'docx') {
+      const buildHtml = format === 'html' ? buildStandaloneHtml : buildPrintHtml
+      const html = await buildHtml({
         markdown,
         // Night 和 Marvel 是屏幕主题，打印一律用浅色
         theme: wb.effectiveTheme === 'newsprint' ? 'newsprint' : 'github',
         baseDir: docPath ? path.dirname(docPath) : fileTree.currentWorkspacePath,
         title,
       })
-      result = await window.$api.exportPdf(html, docPath, title)
+      result = format === 'html'
+        ? await window.$api.exportHtml(html, docPath, title)
+        : await window.$api.exportPdf(html, docPath, title)
     }
     else {
       result = await window.$api.exportDocx(markdown, docPath, title)
@@ -508,7 +511,7 @@ function runCommand(id: string) {
     case 'file.rename': renaming.value = !!wb.docPath; break
     case 'file.import': store.importMarkdownContent(); break
     case 'file.exportMd': store.exportEditorContent2MD(); break
-    case 'file.exportHtml': store.exportEditorContent2HTML(); break
+    case 'file.exportHtml': exportDocument('html'); break
     case 'file.exportPdf': exportDocument('pdf'); break
     case 'file.exportDocx': exportDocument('docx'); break
     case 'file.closeWorkspace':

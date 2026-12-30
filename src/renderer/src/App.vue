@@ -29,7 +29,6 @@ watch(() => wb.effectiveTheme, (theme) => {
 }, { immediate: true, flush: 'sync' })
 
 const {
-  exportEditorContent2HTML,
   exportEditorContent2MD,
   importMarkdownContent,
 } = store
@@ -56,7 +55,7 @@ const handleMessageAction = (action: string, payload: any) => {
       exportEditorContent2MD();
       break;
     case 'export-html':
-      exportEditorContent2HTML();
+      emitter.emit('command', 'file.exportHtml')
       break;
     // 系统「打开方式」/ 命令行交来的 Markdown 文件
     case 'open-external-file':

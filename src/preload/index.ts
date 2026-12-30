@@ -126,6 +126,8 @@ const api = {
     ipcRenderer.invoke('app:resolve-open-target', { file, workspace }),
 
   // 导出 PDF / Word
+  exportHtml: (html: string, docPath?: string, title?: string) =>
+    ipcRenderer.invoke('export:html', { html, docPath, title }),
   exportPdf: (html: string, docPath?: string, title?: string) =>
     ipcRenderer.invoke('export:pdf', { html, docPath, title }),
   exportDocx: (markdown: string, docPath?: string, title?: string) =>

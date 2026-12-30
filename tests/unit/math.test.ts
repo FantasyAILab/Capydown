@@ -6,8 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { markdownToDocx } from '../../src/main/export/docx'
 import { themeMap } from '../../src/renderer/src/config/theme'
 import { createDocumentState } from '../../src/renderer/src/editor'
-import { buildPrintHtml, parsePrintMarkdown } from '../../src/renderer/src/utils/export-document'
-import { standaloneHtml } from '../../src/renderer/src/utils/export-html'
+import { buildPrintHtml, buildStandaloneHtml, parsePrintMarkdown } from '../../src/renderer/src/utils/export-document'
 import { initRenderer } from '../../src/renderer/src/utils/renderer'
 
 vi.mock('mermaid', () => ({ default: {} }))
@@ -77,15 +76,16 @@ describe('local math rendering', () => {
     vi.stubGlobal('DOMParser', class {
       parseFromString(body: string) { return parseHTML(`<html>${body}</html>`).document }
     })
-    const print = await buildPrintHtml({ markdown: source, title: '', baseDir: '', theme: 'github' })
-    for (const html of [standaloneHtml(renderer.parse(source)), print]) {
+    const opts = { title: '', baseDir: '', theme: 'github' } as const
+    for (const build of [buildStandaloneHtml, buildPrintHtml]) {
+      const html = await build({ ...opts, markdown: source })
       expect(html.match(/class="katex-html"/g)).toHaveLength(3)
       expect(html.match(/class="katex-display"/g)).toHaveLength(2)
       expect(html).toContain('<mfrac>')
       expect(html).toContain('url(data:font/woff2;base64,')
       expect(html).not.toMatch(/url\((?!data:)|<script/)
     }
-    expect(standaloneHtml(renderer.parse(literal))).not.toContain('@font-face')
+    expect(await buildStandaloneHtml({ ...opts, markdown: literal })).not.toContain('@font-face')
   })
 
   it('writes native inline and centered Word math, preserving code and invalid input', async () => {

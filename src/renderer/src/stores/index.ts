@@ -7,7 +7,7 @@ import type { ReadTimeResults } from 'reading-time'
 import DEFAULT_CONTENT from '@renderer/assets/example/markdown.md?raw'
 import DEFAULT_CSS_CONTENT from '@renderer/assets/example/theme-css.txt?raw'
 import { altKey, codeBlockThemeOptions, colorOptions, fontFamilyOptions, fontSizeOptions, legendOptions, shiftKey, themeMap, themeOptions } from '@renderer/config'
-import { addPrefix, css2json, customCssWithTemplate, customizeTheme, downloadMD, exportHTML, formatDoc } from '@renderer/utils'
+import { addPrefix, css2json, customCssWithTemplate, customizeTheme, downloadMD, formatDoc } from '@renderer/utils'
 
 import type { MarkdownEditor } from '@renderer/editor'
 import { initRenderer } from '@renderer/utils/renderer'
@@ -438,21 +438,6 @@ export const useStore = defineStore(`store`, () => {
     toggleUseIndent()
   })
 
-  // 导出编辑器内容为 HTML，并且下载到本地
-  const exportEditorContent2HTML = async (): Promise<void> => {
-    await editorRefresh()
-    const preview = document.querySelector('#output')
-    if (!preview)
-      return
-    const original = preview.innerHTML
-    try {
-      exportHTML(primaryColor.value)
-    }
-    finally {
-      preview.innerHTML = original
-    }
-  }
-
   // 导出编辑器内容到本地
   const exportEditorContent2MD = () => {
     downloadMD(editor.value!.getValue())
@@ -512,7 +497,6 @@ export const useStore = defineStore(`store`, () => {
     macCodeBlockChanged,
 
     formatContent,
-    exportEditorContent2HTML,
     exportEditorContent2MD,
 
     importMarkdownContent,
