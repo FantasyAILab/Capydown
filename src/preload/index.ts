@@ -1,3 +1,4 @@
+import type { PdfOptions } from '../shared/pdf-options'
 import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
 import type { OpenFileResult, SaveAsRequest, SaveAsResult, RecoveryEntry, RecoveryDraft, SavedDocument, SaveConflictChoice } from '../shared/document-version'
 import type { CloseSaveResult } from '../shared/close-save'
@@ -128,8 +129,9 @@ const api = {
   // 导出 PDF / Word
   exportHtml: (html: string, docPath?: string, title?: string) =>
     ipcRenderer.invoke('export:html', { html, docPath, title }),
-  exportPdf: (html: string, docPath?: string, title?: string) =>
-    ipcRenderer.invoke('export:pdf', { html, docPath, title }),
+  printDocument: (html: string) => ipcRenderer.invoke('export:print', { html }),
+  exportPdf: (html: string, docPath?: string, title?: string, options?: PdfOptions) =>
+    ipcRenderer.invoke('export:pdf', { html, docPath, title, options }),
   exportDocx: (markdown: string, docPath?: string, title?: string, diagrams?: Record<string, string>) =>
     ipcRenderer.invoke('export:docx', { markdown, docPath, title, diagrams }),
   showExportedFile: (filePath: string) =>

@@ -117,7 +117,7 @@ export function parsePrintMarkdown(markdown: string) {
 }
 
 export function buildPrintHtml(opts: PrintDocumentOptions): Promise<string> {
-  return buildDocumentHtml(opts, '@page { size: A4; margin: 20mm 20mm 22mm; }')
+  return buildDocumentHtml(opts, '')
 }
 
 export function buildStandaloneHtml(opts: PrintDocumentOptions): Promise<string> {

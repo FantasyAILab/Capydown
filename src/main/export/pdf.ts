@@ -2,15 +2,42 @@ import { mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { BrowserWindow } from 'electron'
+import { marginMm, normalizePdfOptions, type PdfOptions } from '../../shared/pdf-options'
 
-/**
- * 把渲染进程排好的完整 HTML 打印成 PDF。
- *
- * HTML 里的本地图片已换成 data URL、mermaid 已是 SVG，所以这里用一个
- * 不显示、沙箱化、禁用 JavaScript、没有 preload 的窗口加载它，再 printToPDF。
- * HTML 先写进临时文件再 loadFile（data: URL 有长度上限，图片多时会失败）。
- */
-export async function renderHtmlToPdf(html: string): Promise<Buffer> {
+export function pdfPrintOptions(input?: Partial<PdfOptions>): Electron.PrintToPDFOptions {
+  const options = normalizePdfOptions(input)
+  const margin = marginMm[options.margin] / 25.4 // printToPDF takes inches
+  const style = 'width:100%;font:8px sans-serif;color:#777;text-align:center'
+  return {
+    pageSize: options.paper,
+    landscape: options.landscape,
+    printBackground: true,
+    displayHeaderFooter: options.headerFooter,
+    headerTemplate: options.headerFooter ? `<div style="${style}"><span class="title"></span></div>` : '<div></div>',
+    footerTemplate: options.pageNumbers
+      ? `<div style="${style}"><span class="pageNumber"></span> / <span class="totalPages"></span></div>`
+      : '<div></div>',
+    margins: { top: margin, bottom: margin, left: margin, right: margin },
+  }
+}
+
+export function renderHtmlToPdf(html: string, options?: PdfOptions): Promise<Buffer> {
+  return withPrintWindow(html, contents => contents.printToPDF(pdfPrintOptions(options)))
+}
+
+export function printHtml(html: string): Promise<{ canceled?: boolean }> {
+  return withPrintWindow(html, contents => new Promise((resolve, reject) => {
+    contents.print({ silent: false, printBackground: true }, (success, reason) => {
+      if (success) resolve({})
+      else if (/cancel/i.test(reason)) resolve({ canceled: true })
+      else reject(new Error(reason || '打印失败'))
+    })
+  }))
+}
+
+// Keep the hidden window alive until the native dialog or PDF job finishes.
+// Use a temporary file because embedded images can exceed the data URL limit.
+async function withPrintWindow<T>(html: string, run: (contents: Electron.WebContents) => Promise<T>): Promise<T> {
   const dir = await mkdtemp(join(tmpdir(), 'capydown-pdf-'))
   const file = join(dir, 'export.html')
   const win = new BrowserWindow({
@@ -32,20 +59,11 @@ export async function renderHtmlToPdf(html: string): Promise<Buffer> {
   try {
     await writeFile(file, html, 'utf-8')
     await win.loadFile(file)
-    return await win.webContents.printToPDF({
-      pageSize: 'A4',
-      printBackground: true,
-      preferCSSPageSize: true,
-      displayHeaderFooter: true,
-      headerTemplate: '<div></div>',
-      footerTemplate: '<div style="width:100%;font-size:8px;color:#999;text-align:center;font-family:-apple-system,\'PingFang SC\',sans-serif;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
-      // 边距由 HTML 里的 @page 决定（preferCSSPageSize），这里给一个同值的兜底（英寸）
-      margins: { marginType: 'custom', top: 0.79, bottom: 0.79, left: 0.79, right: 0.79 },
-    })
+    return await run(win.webContents)
   }
   finally {
     if (!win.isDestroyed())
       win.destroy()
-    rm(dir, { recursive: true, force: true }).catch(() => {})
+    await rm(dir, { recursive: true, force: true }).catch(() => {})
   }
 }

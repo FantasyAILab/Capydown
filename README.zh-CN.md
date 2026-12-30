@@ -56,14 +56,14 @@
 - **HTML 预览**支持 README 中常见的居中段落、粗体、链接和图片。切换到源代码模式可以修改标签和属性
 - **文件原样保存**：打开、不改、关闭，文件逐字节不变；换行符（LF / CRLF）、缩进、表格对齐都不会被「格式化」
 - **源代码模式** `⌘/`、**文件 / 大纲侧边栏** `⇧⌘L`、**专注模式** `F8`、**打字机模式** `F9`
-- **快速打开** `⌘P` 与 **命令面板** `⇧⌘P`：所有菜单命令都能搜到
+- **快速打开** `⇧⌘O` 与 **命令面板** `⇧⌘P`：所有菜单命令都能搜到
 - **编辑器主题**：GitHub、Newsprint、Night、Marvel（漫威），可跟随系统深色模式
 - **图片**：粘贴或拖入的图片保存到文档旁的 `assets/` 文件夹，写入相对路径；配置了图床时改为上传图床
 
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/screenshots/03-focus.png" alt="专注模式"><p align="center"><sub>专注模式：只有当前段落是清晰的</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/07-quick-open.png" alt="快速打开"><p align="center"><sub><code>⌘P</code> 快速打开工作区里的文章</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/07-quick-open.png" alt="快速打开"><p align="center"><sub><code>⇧⌘O</code> 快速打开工作区里的文章</sub></p></td>
   </tr>
   <tr>
     <td><img src="docs/assets/screenshots/05-newsprint.png" alt="Newsprint 主题"><p align="center"><sub>Newsprint 主题</sub></p></td>
@@ -104,7 +104,8 @@
 
 同一篇稿子，除了发公众号，也能交给要 PDF 或 Word 的人。
 
-- **PDF**：按当前编辑器主题排版（GitHub / Newsprint；Night 和 Marvel 导出为浅色），A4、页脚页码；代码高亮、表格、任务列表、本地图片、Mermaid 图表；标题不落在页尾，代码块和图片不跨页断开
+- **打印** `⌘P` 在系统打印对话框中打印当前文档。
+- **PDF** 可设置纸张、方向、页边距、页眉页脚和页码，并记住上次的选择。使用 GitHub 或 Newsprint 浅色主题，保留代码高亮、表格、任务列表、本地图片和 Mermaid 图表。分页时尽量避免标题落在页尾，保持代码块和图片完整。
 - **Word (.docx)**：标题样式、粗体 / 斜体 / 删除线 / 行内代码、链接、嵌套列表、引用、代码块、表格；图片嵌入并按页宽缩放；中文使用宋体 / 黑体
 - 默认保存到文章所在文件夹、与文章同名；也可以导出带 Front Matter 的 Markdown，或导出 HTML
 
@@ -160,7 +161,7 @@ macOS 下的 `⌘` 在 Windows / Linux 上是 `Ctrl`，`⌥` 是 `Alt`。完整�
 
 | 操作 | 快捷键 | 操作 | 快捷键 |
 | --- | --- | --- | --- |
-| 快速打开 | `⌘P` | 命令面板 | `⇧⌘P` |
+| 快速打开 | `⇧⌘O` | 命令面板 | `⇧⌘P` |
 | 源代码模式 | `⌘/` | 侧边栏 | `⇧⌘L` |
 | 大纲 / 文件 | `⌃⌘1` / `⌃⌘3` | 公众号预览 | `⌥⌘P` |
 | 专注模式 | `F8` | 打字机模式 | `F9` |

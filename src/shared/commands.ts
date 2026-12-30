@@ -29,7 +29,8 @@ export const APP_COMMANDS: AppCommand[] = [
   // 文件
   { id: 'file.new', label: '新建文件', category: '文件', accelerator: 'CmdOrCtrl+N' },
   { id: 'file.open', label: '打开文件…', category: '文件', accelerator: 'CmdOrCtrl+O' },
-  { id: 'file.quickOpen', label: '快速打开…', category: '文件', accelerator: 'CmdOrCtrl+P' },
+  { id: 'file.quickOpen', label: '快速打开…', category: '文件', accelerator: 'CmdOrCtrl+Shift+O' },
+  { id: 'file.print', label: '打印…', category: '文件', accelerator: 'CmdOrCtrl+P' },
   { id: 'file.save', label: '保存', category: '文件', accelerator: 'CmdOrCtrl+S' },
   { id: 'file.saveAs', label: '另存为…', category: '文件', accelerator: 'CmdOrCtrl+Shift+S' },
   { id: 'file.rename', label: '重命名当前文件…', category: '文件' },

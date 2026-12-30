@@ -83,6 +83,8 @@ function template(): MenuItemConstructorOptions[] {
           ],
         },
         sep,
+        cmd('file.print'),
+        sep,
         cmd('wechat.copy'),
         cmd('ai.proofread'),
         cmd('wechat.publish'),

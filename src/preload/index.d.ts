@@ -1,3 +1,4 @@
+import type { PdfOptions } from '../shared/pdf-options'
 import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
 import type { OpenFileResult, SaveAsRequest, SaveAsResult, RecoveryEntry, RecoveryDraft, DocumentSnapshot, SavedDocument, SaveConflictChoice, SaveResult } from '../shared/document-version'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
@@ -87,7 +88,8 @@ interface CapydownAPI {
 
   // 导出 PDF / Word：返回导出的路径；用户取消时 canceled = true
   exportHtml: (html: string, docPath?: string, title?: string) => Promise<{ canceled?: boolean; filePath?: string; error?: string }>
-  exportPdf: (html: string, docPath?: string, title?: string) => Promise<{ canceled?: boolean; filePath?: string; error?: string }>
+  printDocument: (html: string) => Promise<{ canceled?: boolean; error?: string }>
+  exportPdf: (html: string, docPath?: string, title?: string, options?: PdfOptions) => Promise<{ canceled?: boolean; filePath?: string; error?: string }>
   exportDocx: (markdown: string, docPath?: string, title?: string, diagrams?: Record<string, string>) => Promise<{ canceled?: boolean; filePath?: string; error?: string; warnings?: string[] }>
   showExportedFile: (filePath: string) => Promise<void>
 

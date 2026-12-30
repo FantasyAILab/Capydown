@@ -4,6 +4,8 @@
  *   标题栏 ─ 侧边栏（文件 / 大纲）─ 单栏实时预览编辑器 ─ 可开关的公众号预览面板
  * 所有操作都通过 runCommand(id) 进入：菜单、快捷键、命令面板共用一套命令表（src/shared/commands.ts）。
  */
+import type { PdfOptions } from '../../../shared/pdf-options'
+import PdfOptionsDialog from '@renderer/components/workbench/PdfOptionsDialog.vue'
 import WorkspaceSearch from '@renderer/components/workbench/WorkspaceSearch.vue'
 import { workspaceSelection } from '@renderer/editor/workspace-match'
 import type { WorkspaceMatch } from '../../../shared/workspace-search'
@@ -410,13 +412,18 @@ function toggleSidebarTab(tab: 'files' | 'outline') {
 // ------------------------------------------------------------------ 导出 HTML / PDF / Word
 
 const exporting = ref(false)
-async function exportDocument(format: 'html' | 'pdf' | 'docx') {
+const showPdfOptions = ref(false)
+async function exportDocument(format: 'html' | 'pdf' | 'docx' | 'print', options?: PdfOptions) {
   if (!editor || store.currentFileType === 'image' || store.currentFileType === 'pdf') {
     toast.error('请先打开一篇 Markdown 文档')
     return
   }
   if (exporting.value)
     return
+  if (format === 'pdf' && !options) {
+    showPdfOptions.value = true
+    return
+  }
   exporting.value = true
   const markdown = editor.getValue()
   const docPath = store.currentFilePath || wb.docPath || undefined
@@ -433,9 +440,14 @@ async function exportDocument(format: 'html' | 'pdf' | 'docx') {
         baseDir: docPath ? path.dirname(docPath) : fileTree.currentWorkspacePath,
         title,
       })
+      if (format === 'print') {
+        const print = await window.$api.printDocument(html)
+        if (print.error) toast.error(`打印失败：${print.error}`)
+        return
+      }
       result = format === 'html'
         ? await window.$api.exportHtml(html, docPath, title)
-        : await window.$api.exportPdf(html, docPath, title)
+        : await window.$api.exportPdf(html, docPath, title, options)
     }
     else {
       result = await window.$api.exportDocx(markdown, docPath, title, await renderWordDiagrams(markdown))
@@ -518,6 +530,7 @@ function runCommand(id: string) {
     case 'file.import': store.importMarkdownContent(); break
     case 'file.exportMd': store.exportEditorContent2MD(); break
     case 'file.exportHtml': exportDocument('html'); break
+    case 'file.print': exportDocument('print'); break
     case 'file.exportPdf': exportDocument('pdf'); break
     case 'file.exportDocx': exportDocument('docx'); break
     case 'file.closeWorkspace':
@@ -841,7 +854,7 @@ onBeforeUnmount(() => {
                 打开文件 <kbd>{{ isMac ? '⌘O' : 'Ctrl+O' }}</kbd>
               </button>
               <button @click="runCommand('file.quickOpen')">
-                快速打开 <kbd>{{ isMac ? '⌘P' : 'Ctrl+P' }}</kbd>
+                快速打开 <kbd>{{ isMac ? '⇧⌘O' : 'Ctrl+Shift+O' }}</kbd>
               </button>
             </p>
           </div>
@@ -858,6 +871,7 @@ onBeforeUnmount(() => {
 
     <UploadImgDialog @upload-image="uploadImage" />
     <InsertFormDialog />
+    <PdfOptionsDialog v-if="showPdfOptions" @close="showPdfOptions = false" @confirm="exportDocument('pdf', $event)" />
     <RunLoading />
 
     <AlertDialog v-model:open="store.isOpenConfirmDialog">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 统一面板：
- * - ⌘P 快速打开：模糊搜索工作区里的文件（输入 ">" 切到命令）
+ * - ⇧⌘O 快速打开：模糊搜索工作区里的文件（输入 ">" 切到命令）
  * - ⇧⌘P 命令面板：所有菜单命令
  */
 import { fileTypeOf, isMarkdownFile, stripMarkdownExtension } from '../../../../shared/file-types'

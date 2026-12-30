@@ -58,7 +58,7 @@ In Capydown, your folders sit beside the draft. Open the WeChat preview to see h
 - **HTML preview** renders common README elements such as centered paragraphs, bold text, links and images. Use source mode to edit the tags and attributes.
 - **Byte-exact files**: open, don't edit, close, and the file is unchanged — line endings, indentation and table alignment are never reformatted
 - **Source mode** `⌘/`, **Files / Outline sidebar** `⇧⌘L`, **Focus mode** `F8`, **Typewriter mode** `F9`
-- **Quick open** `⌘P` and a **command palette** `⇧⌘P` covering every menu command
+- **Quick open** `⇧⌘O` and a **command palette** `⇧⌘P` covering every menu command
 - **Editor themes**: GitHub, Newsprint, Night and Marvel, optionally following the system dark mode
 - **Images**: pasted or dropped images are saved to an `assets/` folder next to the document with a relative path; if an image host is configured they are uploaded instead
 
@@ -104,7 +104,8 @@ No permanent toolbar, but the common actions are at hand. They all run the same 
 
 ## Export to PDF / Word <sup>v0.3.0</sup>
 
-- **PDF** follows the editor theme (GitHub / Newsprint; Night and Marvel export in light mode): A4 with page numbers, code highlighting, tables, task lists, local images and Mermaid; headings never sit at a page bottom, code blocks and images don't split across pages
+- **Print** `⌘P` opens the system print dialog for the current document.
+- **PDF** remembers paper size, orientation, margins, headers and page numbers. It uses the GitHub or Newsprint light theme and keeps code highlighting, tables, task lists, local images and Mermaid diagrams. Page breaks keep headings with their text and avoid splitting code blocks and images.
 - **Word (.docx)** keeps heading styles, bold / italic / strikethrough / inline code, links, nested lists, quotes, code blocks and tables, and embeds images scaled to the page width
 - Saved next to the article with the same name by default; Markdown (with front matter) and HTML export are also available
 
@@ -158,7 +159,7 @@ AI does exactly two things, both right before publishing. It is off until you br
 
 | Action | Shortcut | Action | Shortcut |
 | --- | --- | --- | --- |
-| Quick open | `⌘P` | Command palette | `⇧⌘P` |
+| Quick open | `⇧⌘O` | Command palette | `⇧⌘P` |
 | Source mode | `⌘/` | Sidebar | `⇧⌘L` |
 | Outline / Files | `⌃⌘1` / `⌃⌘3` | WeChat Official Account preview | `⌥⌘P` |
 | Focus mode | `F8` | Typewriter mode | `F9` |

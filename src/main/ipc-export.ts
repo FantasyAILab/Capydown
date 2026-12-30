@@ -5,7 +5,8 @@ import { writeFile } from 'fs/promises'
 import { basename, dirname, join } from 'path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultExportPath, type ExportFormat } from './export/names'
-import { renderHtmlToPdf } from './export/pdf'
+import type { PdfOptions } from '../shared/pdf-options'
+import { printHtml, renderHtmlToPdf } from './export/pdf'
 import { markdownToDocx } from './export/docx'
 
 export interface ExportResult {
@@ -80,10 +81,21 @@ export function initExportIPCHandlers(): void {
     return runExport(event.sender, 'html', { docPath, title }, async () => Buffer.from(html))
   })
 
-  ipcMain.handle('export:pdf', async (event, { html, docPath, title }: { html: string, docPath?: string, title?: string }) => {
+  ipcMain.handle('export:print', async (_, { html }: { html: string }) => {
+    if (typeof html !== 'string' || !html)
+      return { error: '没有可打印的内容' }
+    try {
+      return await printHtml(html)
+    }
+    catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) }
+    }
+  })
+
+  ipcMain.handle('export:pdf', async (event, { html, docPath, title, options }: { html: string, options?: PdfOptions, docPath?: string, title?: string }) => {
     if (typeof html !== 'string' || !html)
       return { error: '没有可导出的内容' }
-    return runExport(event.sender, 'pdf', { docPath, title }, () => renderHtmlToPdf(html))
+    return runExport(event.sender, 'pdf', { docPath, title }, () => renderHtmlToPdf(html, options))
   })
 
   ipcMain.handle('export:docx', async (event, { markdown, docPath, title, diagrams }: { markdown: string, diagrams?: Record<string, string>, docPath?: string, title?: string }) => {
