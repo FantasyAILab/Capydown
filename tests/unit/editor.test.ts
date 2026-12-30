@@ -302,6 +302,26 @@ describe('format commands', () => {
     expect(apply('### 标题', 0, 0, s => setHeading(s, 0))).toBe('标题')
   })
 
+  it('converts Setext blocks from either line and toggles matching levels off', () => {
+    for (const [underline, level] of [['===', 1], ['---', 2]] as const) {
+      const doc = `Title\n${underline}\nNext`
+      expect(apply(doc, 2, 2, s => setHeading(s, 6))).toBe('###### Title\nNext')
+      expect(apply(doc, 7, 7, s => setHeading(s, 3 - level))).toBe(`${'#'.repeat(3 - level)} Title\nNext`)
+      expect(apply(doc, 9, 9, s => setHeading(s, 0))).toBe('Title\nNext')
+      expect(apply(doc, 0, 9, s => setHeading(s, level))).toBe('Title\nNext')
+    }
+    expect(apply('Title\n\n---', 1, 1, s => setHeading(s, 1))).toBe('# Title\n\n---')
+  })
+
+  it('maps a backward selection through one multiline Setext conversion', () => {
+    const state = createDocumentState('one\ntwo\n---').update({ selection: { anchor: 10, head: 1 } }).state
+    const tr = state.update(setHeading(state, 3))
+    expect(tr.state.sliceDoc()).toBe('### one two')
+    expect(tr.state.selection.main).toMatchObject({ anchor: 11, head: 5 })
+    expect(tr.changes.invert(state.doc).apply(tr.newDoc).eq(state.doc)).toBe(true)
+    expect(state.update(setHeading(state, 0)).state.sliceDoc()).toBe('one\ntwo')
+  })
+
   it('lists and quotes', () => {
     expect(apply('a\nb', 0, 3, s => toggleList(s, 'ol'))).toBe('1. a\n2. b')
     expect(apply('- a\n- b', 0, 7, s => toggleList(s, 'ul'))).toBe('a\nb')

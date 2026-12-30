@@ -4,7 +4,8 @@
 import { markdownLanguage } from '@codemirror/lang-markdown'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, type EditorState, findClusterBreak, type Line, type SelectionRange, type TransactionSpec } from '@codemirror/state'
-import type { SyntaxNode } from '@lezer/common'
+
+type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
 
 function selectedLines(state: EditorState): Line[] {
   const seen = new Set<number>()
@@ -25,9 +26,13 @@ function selectedLines(state: EditorState): Line[] {
   return lines
 }
 
-function enclosingNode(state: EditorState, range: SelectionRange, name: string) {
+function markdownTree(state: EditorState) {
   const parsed = syntaxTree(state)
-  const tree = parsed.type.isAnonymous ? markdownLanguage.parser.parse(state.doc.toString()) : parsed
+  return parsed.type.isAnonymous ? markdownLanguage.parser.parse(state.doc.toString()) : parsed
+}
+
+function enclosingNode(state: EditorState, range: SelectionRange, name: string) {
+  const tree = markdownTree(state)
   for (let node: SyntaxNode | null = tree.resolveInner(range.from, 1); node; node = node.parent) {
     if (node.name === name && node.to >= range.to && (!range.empty || node.from < range.from))
       return node
@@ -161,18 +166,41 @@ const HEADING_RE = /^(\s{0,3})(#{1,6})[ \t]+/
 
 /** ⌘1…⌘6 设置标题级别（再按一次取消），⌘0 变回段落 */
 export function setHeading(state: EditorState, level: number): TransactionSpec {
-  const lines = selectedLines(state)
-  const allSame = level > 0 && lines.every((l) => {
-    const m = HEADING_RE.exec(l.text)
-    return m && m[2].length === level
-  })
-  const changes = lines.map((line) => {
-    const m = HEADING_RE.exec(line.text)
-    const existing = m ? m[0].length : 0
-    const indent = m ? m[1].length : 0
-    const insert = level > 0 && !allSame ? `${'#'.repeat(level)} ` : ''
-    return { from: line.from + indent, to: line.from + existing, insert }
-  })
+  const tree = markdownTree(state)
+  const blocks: { from: number, to: number, level: number, underline?: Line }[] = []
+  let covered = 0
+  for (const line of selectedLines(state)) {
+    if (line.number <= covered)
+      continue
+    let node: SyntaxNode | null = tree.resolve(line.to, -1)
+    while (node && !/^SetextHeading[12]$/.test(node.name))
+      node = node.parent
+    if (node && node.to > line.from) {
+      const underline = state.doc.lineAt(node.to)
+      blocks.push({ from: node.from, to: node.from, level: Number(node.name.slice(-1)), underline })
+      covered = underline.number
+    }
+    else {
+      const match = HEADING_RE.exec(line.text)
+      blocks.push({ from: line.from + (match?.[1].length ?? 0), to: line.from + (match?.[0].length ?? 0), level: match?.[2].length ?? 0 })
+    }
+  }
+  const insert = level && !blocks.every(block => block.level === level) ? `${'#'.repeat(level)} ` : ''
+  const changes: { from: number, to: number, insert: string }[] = []
+  for (const { from, to, underline } of blocks) {
+    changes.push({ from, to, insert })
+    if (!underline)
+      continue
+    // ATX 标题只能占一行。分别修改换行和下划线，保留正文中的选区。
+    if (insert) {
+      for (let n = state.doc.lineAt(from).number + 1; n < underline.number; n++) {
+        const prev = state.doc.line(n - 1)
+        const next = state.doc.line(n)
+        changes.push({ from: prev.from + prev.text.trimEnd().length, to: next.from + next.text.match(/^(?:[ \t]*>)*[ \t]*/)![0].length, insert: ' ' })
+      }
+    }
+    changes.push({ from: underline.from - 1, to: underline.to, insert: '' })
+  }
   return applyPrefixes(state, changes)
 }
 
