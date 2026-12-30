@@ -3,7 +3,7 @@
   "name": "capydown",
   "productName": "Capydown",
   "version": "0.7.0",
-  "description": "给公众号作者的 Markdown 桌面编辑器。文字落下，时光便有了回声。",
+  "description": "A desktop Markdown editor for writers, from the first spark of an idea to the finished article.",
   "main": "./out/main/index.cjs",
   "author": "melonlee",
   "scripts": {
@@ -124,13 +124,13 @@
     "wxt": "^0.19.25",
     "yup": "^1.6.1"
   },
-  "homepage": "https://github.com/melonlee/capydown",
+  "homepage": "https://github.com/FantasyAILab/capydown",
   "repository": {
     "type": "git",
-    "url": "https://github.com/melonlee/capydown.git"
+    "url": "https://github.com/FantasyAILab/capydown.git"
   },
   "bugs": {
-    "url": "https://github.com/melonlee/capydown/issues"
+    "url": "https://github.com/FantasyAILab/capydown/issues"
   },
   "license": "MIT"
 }

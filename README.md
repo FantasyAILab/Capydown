@@ -1,262 +1,230 @@
 <div align="center">
 
-<img src="docs/assets/brand/banner.png" alt="Capydown — 文字落下，时光便有了回声。" width="100%">
+<img src="docs/assets/brand/banner.png" alt="Capydown — Words find an echo in time." width="100%">
 
-<p><b>给公众号作者的 Markdown 桌面编辑器</b></p>
+<p><b>Words find an echo in time.</b></p>
 
-<p>从一句随手记下的话，到一篇写给读者的文章，草稿都留在自己的文件夹里。定稿后可以复制到公众号，也可以导出 PDF 或 Word。</p>
+<p>A desktop Markdown editor for WeChat Official Account writers. Keep your drafts in your own folders, from the first line to the finished article. When it’s ready, copy it to WeChat or export a PDF or Word document.</p>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/melonlee/capydown/ci.yml?style=flat-square&label=CI&color=111111)](https://github.com/melonlee/capydown/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/melonlee/capydown?style=flat-square&color=111111)](https://github.com/melonlee/capydown/releases)
-[![License](https://img.shields.io/github/license/melonlee/capydown?style=flat-square&color=111111)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-111111?style=flat-square)](#下载)
+[![CI](https://img.shields.io/github/actions/workflow/status/FantasyAILab/capydown/ci.yml?style=flat-square&label=CI&color=111111)](https://github.com/FantasyAILab/capydown/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/FantasyAILab/capydown?style=flat-square&color=111111)](https://github.com/FantasyAILab/capydown/releases)
+[![License](https://img.shields.io/github/license/FantasyAILab/capydown?style=flat-square&color=111111)](./LICENSE)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-111111?style=flat-square)](#download)
 
-**简体中文** · [English](./README.en.md) · [官网](https://melonlee.github.io/capydown/) · [下载](https://github.com/melonlee/capydown/releases) · [使用指南](./docs/usage.md) · [更新日志](./CHANGELOG.md) · [路线图](./docs/ROADMAP.md)
+**English** · [简体中文](./README.zh-CN.md) · [Website](https://fantasyailab.github.io/capydown/en/) · [Download](https://github.com/FantasyAILab/capydown/releases) · [User guide (zh)](./docs/usage.md) · [Changelog](./CHANGELOG.md) · [Roadmap](./docs/ROADMAP.md)
 
 </div>
 
 > [!NOTE]
-> **原名 LazyBox / Slothdown**，从 v0.4.0 起改名为 Capydown。老用户直接安装新版即可：第一次启动时，上一个版本（Slothdown，或更早的 LazyBox）的偏好设置、AI 配置和工作区列表会自动带过来（旧数据原样保留），文章本来就在你自己的文件夹里。
+> **Formerly LazyBox / Slothdown.** Renamed to Capydown in v0.4.0. Existing users just install the new version: on first launch the preferences, AI settings and workspace list of your previous version (Slothdown, or the older LazyBox) are copied over automatically (the old data is left untouched), and your articles stay in your own folders.
 
-<img src="docs/assets/screenshots/01-writing.png" alt="Capydown 写作界面：单栏实时预览" width="100%">
+<img src="docs/assets/screenshots/01-writing.png" alt="Capydown writing view with live preview" width="100%">
 
-## 下载
+> The UI is in Chinese, since Capydown is built for writers publishing on WeChat.
 
-到 **[GitHub Releases](https://github.com/melonlee/capydown/releases)** 下载最新版本。
+## Download
 
-| 系统 | 安装包 | 说明 |
+Get the latest build from **[GitHub Releases](https://github.com/FantasyAILab/capydown/releases)**.
+
+| OS | Package | Notes |
 | --- | --- | --- |
-| macOS（Apple 芯片 / Intel） | `Capydown-<版本>-mac-arm64.dmg` / `-mac-x64.dmg` | 主要开发与测试平台 |
-| Windows 10 / 11 | `Capydown-<版本>-win-x64-setup.exe` | 随版本自动构建，实机测试较少 |
-| Linux | `Capydown-<版本>-linux-<架构>.AppImage` / `.deb` | 随版本自动构建，实机测试较少 |
+| macOS (Apple silicon / Intel) | `Capydown-<version>-mac-arm64.dmg` / `-mac-x64.dmg` | Primary development and test platform |
+| Windows 10 / 11 | `Capydown-<version>-win-x64-setup.exe` | Built automatically with each release; lightly tested |
+| Linux | `Capydown-<version>-linux-<arch>.AppImage` / `.deb` | Built automatically with each release; lightly tested |
 
 > [!IMPORTANT]
-> macOS 安装包**没有签名和公证**（还没有 Apple Developer 账号）。首次打开如果提示「已损坏」或「无法验证开发者」，把应用拖进「应用程序」后在终端执行：
+> The macOS build is **not signed or notarized** yet. If macOS says the app is "damaged" or from an unidentified developer, move it to Applications and run:
 >
 > ```bash
 > xattr -cr /Applications/Capydown.app
 > ```
 
-## 为什么做 Capydown
+## Why
 
-一篇公众号文章常常要在三个地方来回改。先在本地写完，再去网页工具排版，粘进公众号后台才发现还有一段要调整。
+Getting a draft into WeChat often takes three tools. You write in a local editor, format the article on a website and paste it into WeChat, only to find a paragraph that still needs work.
 
-还有一件更要命的事：**文章发出去以后，正文最多只能改 20 个字**。错别字一旦发出去，基本就改不回来了。
+And once an article is published, WeChat lets you change **at most 20 characters** of the body. A typo that ships stays shipped.
 
-在 Capydown 里，左侧是你的文件夹，中间是正在写的文章。打开右侧的公众号预览，就能边改边看排版。定稿前可以逐条确认 AI 找出的错别字，再把排好的全文复制到后台。
+In Capydown, your folders sit beside the draft. Open the WeChat preview to see how a change looks as you write, review any typos the AI flags, then copy the formatted article into WeChat.
 
-<img src="docs/assets/brand/workflow.png" alt="写作 → 校对 → 排版 → 复制到公众号 / 导出 PDF · Word" width="100%">
+<img src="docs/assets/brand/workflow.png" alt="Write → proofread → format → copy to WeChat Official Account / export PDF · Word" width="100%">
 
-## 写作体验
+## Writing
 
-<img src="docs/assets/screenshots/02-outline.png" alt="大纲侧边栏" width="100%">
+<img src="docs/assets/screenshots/02-outline.png" alt="Outline sidebar" width="100%">
 
-- **实时预览**支持在粗体、链接和行内代码中直接编辑，切到源码模式可以查看完整的 Markdown 标记
-- **表格**可以在单元格里直接编辑，按 `Tab` 换格。标题栏和右键的「表格」菜单可以增删、移动行列，也能选中、移动或删除整张表格
-- **HTML 预览**支持 README 中常见的居中段落、粗体、链接和图片。切换到源代码模式可以修改标签和属性
-- **文件原样保存**：打开、不改、关闭，文件逐字节不变；换行符（LF / CRLF）、缩进、表格对齐都不会被「格式化」
-- **源代码模式** `⌘/`、**文件 / 大纲侧边栏** `⇧⌘L`、**专注模式** `F8`、**打字机模式** `F9`
-- **快速打开** `⌘P` 与 **命令面板** `⇧⌘P`：所有菜单命令都能搜到
-- **编辑器主题**：GitHub、Newsprint、Night，可跟随系统深色模式
-- **图片**：粘贴或拖入的图片保存到文档旁的 `assets/` 文件夹，写入相对路径；配置了图床时改为上传图床
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/03-focus.png" alt="专注模式"><p align="center"><sub>专注模式：只有当前段落是清晰的</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/07-quick-open.png" alt="快速打开"><p align="center"><sub><code>⌘P</code> 快速打开工作区里的文章</sub></p></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/05-newsprint.png" alt="Newsprint 主题"><p align="center"><sub>Newsprint 主题</sub></p></td>
-    <td><img src="docs/assets/screenshots/04-night.png" alt="Night 主题"><p align="center"><sub>Night 主题，可跟随系统深色模式</sub></p></td>
-  </tr>
-</table>
-
-### 编辑区里就能排版 <sup>v0.3.0</sup>
-
-没有常驻工具栏，但常用操作就在手边。它们执行的都是菜单里的同一条命令，都能撤销。
-
-- **选区浮动格式条**：选中文字，上方出现加粗、斜体、删除线、行内代码、链接、标题 1–3、引用；悬停显示快捷键
-- **空行「+」**：光标停在空行时左侧出现「+」，插入标题、列表、引用、代码块、表格、图片、分割线、Mermaid 图，方向键 + 回车即可
-- **原生右键菜单**：剪切 / 复制 / 粘贴、段落、格式、插入、发布前校对；链接上可打开 / 复制地址
-- **侧边栏左下角**：设置、浅色 / 深色切换、公众号预览开关
+- **Live preview** lets you edit bold text, links and inline code in place. Switch to source mode to see the complete Markdown.
+- **Tables** support direct cell editing. Press `Tab` to move between cells. The Table menu in the title bar or context menu lets you insert, delete or move rows and columns, or select, move and delete a whole table.
+- **HTML preview** renders common README elements such as centered paragraphs, bold text, links and images. Use source mode to edit the tags and attributes.
+- **Byte-exact files**: open, don't edit, close, and the file is unchanged — line endings, indentation and table alignment are never reformatted
+- **Source mode** `⌘/`, **Files / Outline sidebar** `⇧⌘L`, **Focus mode** `F8`, **Typewriter mode** `F9`
+- **Quick open** `⌘P` and a **command palette** `⇧⌘P` covering every menu command
+- **Editor themes**: GitHub, Newsprint and Night, optionally following the system dark mode
+- **Images**: pasted or dropped images are saved to an `assets/` folder next to the document with a relative path; if an image host is configured they are uploaded instead
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/15-floating-toolbar.png" alt="选区浮动格式条"><p align="center"><sub>选中文字，浮动格式条出现</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/16-insert-menu.png" alt="空行「+」插入菜单"><p align="center"><sub>空行左侧的「+」插入菜单</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/03-focus.png" alt="Focus mode"><p align="center"><sub>Focus mode</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/07-quick-open.png" alt="Quick open"><p align="center"><sub>Quick open</sub></p></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/17-sidebar-actions.png" alt="侧边栏左下角图标"><p align="center"><sub>侧边栏左下角：设置、浅色 / 深色、公众号预览</sub></p></td>
-    <td><img src="docs/assets/screenshots/12-export-menu.png" alt="命令面板里的导出命令"><p align="center"><sub>命令面板搜「导出」：PDF、Word、Markdown、HTML</sub></p></td>
+    <td><img src="docs/assets/screenshots/05-newsprint.png" alt="Newsprint theme"><p align="center"><sub>Newsprint</sub></p></td>
+    <td><img src="docs/assets/screenshots/04-night.png" alt="Night theme"><p align="center"><sub>Night</sub></p></td>
   </tr>
 </table>
 
-## 公众号排版
+### Formatting where you write <sup>v0.3.0</sup>
 
-<img src="docs/assets/screenshots/06-wechat.png" alt="公众号预览面板" width="100%">
+No permanent toolbar, but the common actions are at hand. They all run the same commands as the menus, and all can be undone.
 
-- `⌥⌘P` 打开右侧的公众号预览面板，按公众号的实际效果渲染当前文章
-- 经典、优雅、简洁三套文章主题，可调字体、字号、主题色、代码块样式，支持自定义 CSS
-- **复制到公众号**（`⇧⌘C`）：样式内联后写入剪贴板，到公众号后台编辑器直接粘贴
-- 文中有本地图片时会提醒你：这些图片需要在公众号后台重新上传（或者先配置图床）
-
-## 导出 PDF / Word <sup>v0.3.0</sup>
-
-同一篇稿子，除了发公众号，也能交给要 PDF 或 Word 的人。
-
-- **PDF**：按当前编辑器主题排版（GitHub / Newsprint；Night 导出为浅色），A4、页脚页码；代码高亮、表格、任务列表、本地图片、Mermaid 图表；标题不落在页尾，代码块和图片不跨页断开
-- **Word (.docx)**：标题样式、粗体 / 斜体 / 删除线 / 行内代码、链接、嵌套列表、引用、代码块、表格；图片嵌入并按页宽缩放；中文使用宋体 / 黑体
-- 默认保存到文章所在文件夹、与文章同名；也可以导出带 Front Matter 的 Markdown，或导出 HTML
+- **Floating toolbar on selection**: bold, italic, strikethrough, inline code, link, headings 1–3, quote; hover for the shortcut
+- **"+" on empty lines**: insert a heading, list, quote, code block, table, image, divider or Mermaid diagram; arrow keys + Enter work
+- **Native right-click menu**: cut / copy / paste, paragraph, format, insert, proofread; open or copy links
+- **Sidebar bottom-left**: settings, light / dark toggle, WeChat Official Account preview
 
 <table>
   <tr>
-    <td width="58%"><img src="docs/assets/screenshots/13-export-pdf.png" alt="导出的 PDF"></td>
-    <td width="42%"><img src="docs/assets/screenshots/14-export-docx.png" alt="导出的 Word 文档"></td>
+    <td width="50%"><img src="docs/assets/screenshots/15-floating-toolbar.png" alt="Floating toolbar"><p align="center"><sub>Select text, the toolbar appears</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/16-insert-menu.png" alt="Insert menu"><p align="center"><sub>The "+" insert menu on an empty line</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/17-sidebar-actions.png" alt="Sidebar actions"><p align="center"><sub>Settings, light / dark and WeChat Official Account preview</sub></p></td>
+    <td><img src="docs/assets/screenshots/12-export-menu.png" alt="Export commands"><p align="center"><sub>Export: PDF, Word, Markdown, HTML</sub></p></td>
   </tr>
 </table>
 
-## 用 Capydown 打开 .md <sup>v0.3.0</sup>
+## WeChat Official Account formatting
 
-安装后，Capydown 会登记为 `.md` / `.markdown` 等文件的「打开方式」，但**不抢默认应用**：在访达里右键 `.md` → 打开方式 → Capydown（Windows：「打开方式 → 选择其他应用」；Linux 登记 `text/markdown`）。文件在当前工作区里就直接打开，否则把它所在的文件夹作为工作区打开；应用已在运行时交给已有窗口。打开文件不会改动文件。
+<img src="docs/assets/screenshots/06-wechat.png" alt="WeChat preview panel" width="100%">
 
-## 两个 AI 帮手
+- `⌥⌘P` opens a side panel that renders the article exactly as it will appear in WeChat Official Account
+- Three article themes with adjustable font, size, accent colour and code style, plus custom CSS
+- **Copy to WeChat Official Account** (`⇧⌘C`) puts inline-styled HTML on the clipboard — paste it straight into the WeChat editor
+- Local images are flagged before copying, since they must be re-uploaded in the WeChat backend (or configure an image host)
 
-AI 在 Capydown 里只做两件事，都在发布前用到。默认不开启，用你自己的 API Key（BYOK）。
+## Export to PDF / Word <sup>v0.3.0</sup>
+
+- **PDF** follows the editor theme (GitHub / Newsprint; Night exports light): A4 with page numbers, code highlighting, tables, task lists, local images and Mermaid; headings never sit at a page bottom, code blocks and images don't split across pages
+- **Word (.docx)** keeps heading styles, bold / italic / strikethrough / inline code, links, nested lists, quotes, code blocks and tables, and embeds images scaled to the page width
+- Saved next to the article with the same name by default; Markdown (with front matter) and HTML export are also available
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/08-proofread.png" alt="发布前校对"></td>
-    <td width="50%"><img src="docs/assets/screenshots/09-publish-titles.png" alt="AI 拟标题和摘要"></td>
-  </tr>
-  <tr>
-    <td valign="top"><b>发布前校对</b><br><sub>检查错别字、语病、标点和重复用词。逐条定位、接受或忽略，也可以「全部接受」，一次 <code>⌘Z</code> 就能全部还原。代码块、链接、Front Matter 不会被改动。中英文之间的空格属于可选的「风格建议」，默认不报。</sub></td>
-    <td valign="top"><b>标题 + 摘要</b><br><sub>在发布对话框里，根据全文拟 3～5 个标题（每个不超过 64 字）和一段不超过 120 字的摘要。点击填入，或一键复制。</sub></td>
+    <td width="58%"><img src="docs/assets/screenshots/13-export-pdf.png" alt="Exported PDF"></td>
+    <td width="42%"><img src="docs/assets/screenshots/14-export-docx.png" alt="Exported Word document"></td>
   </tr>
 </table>
 
-### 配置 AI
+## Open with Capydown <sup>v0.3.0</sup>
 
-打开 **偏好设置 → AI**（`⌘,`）：
+After installing, Capydown registers as an "Open With" handler for `.md`, `.markdown` and friends without taking over the default app: right-click a file → Open With → Capydown (Windows: "Open with → Choose another app"; Linux registers `text/markdown`). A file inside the current workspace opens directly; otherwise its folder opens as the workspace. If the app is already running, the existing window takes it. Opening never modifies the file.
 
-1. **服务商**：Claude（Anthropic），或「OpenAI 兼容」——DeepSeek、Kimi、通义千问、OpenAI，以及任何兼容 `chat/completions` 的网关
-2. **Base URL**（OpenAI 兼容时填写）：通常以 `/v1` 结尾，例如 `https://api.deepseek.com/v1`；设置页里有常用服务的一键预填
-3. **API Key** 与 **模型**：例如 `deepseek-chat`、`qwen-plus`、`claude-sonnet-4-6`
-4. 点 **测试连接**，通过后保存
+## Two AI helpers
 
-使用：菜单「文件 → 发布前校对…」，或在命令面板搜「校对」；标题和摘要在发布对话框里点「AI 拟标题和摘要」。
+AI does exactly two things, both right before publishing. It is off until you bring your own API key (BYOK).
 
-> **隐私**：只有在你主动点击校对或拟标题时，文章内容才会发给你配置的服务商。Capydown 没有自己的服务器，不经手你的文章和 Key；费用由你的服务商按用量计算。
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/08-proofread.png" alt="Pre-publish proofreading"></td>
+    <td width="50%"><img src="docs/assets/screenshots/09-publish-titles.png" alt="Titles and summary"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Pre-publish proofreading</b><br><sub>Typos, grammar, punctuation and repeated words. Jump to, accept or ignore each issue, or accept all — a single <code>⌘Z</code> undoes it. Code, links and front matter are never touched. CJK/Latin spacing is an opt-in style suggestion.</sub></td>
+    <td valign="top"><b>Titles + summary</b><br><sub>In the publish dialog: 3–5 title candidates (≤ 64 characters each) and a summary of ≤ 120 characters, matching WeChat's limits.</sub></td>
+  </tr>
+</table>
 
-## 本地优先
+### Setting up AI
 
-- 文章就是你硬盘上的 `.md` 文件，任意文件夹都可以作为工作区；没有账号，没有云同步
-- 图片就在文档旁边的 `assets/` 里，整个文件夹放进 Git、网盘，也可以用其他 Markdown 编辑器打开
-- AI 请求从你的电脑直接发到你选择的服务商；API Key 只保存在本机的应用配置里
-- 应用里没有统计和追踪代码
+**Preferences → AI** (`⌘,`):
 
-## 快捷键
+1. **Provider**: Claude (Anthropic) or "OpenAI-compatible" — DeepSeek, Kimi, Qwen, OpenAI or any `chat/completions` gateway
+2. **Base URL** (OpenAI-compatible): usually ends in `/v1`, e.g. `https://api.deepseek.com/v1`; presets fill it in for common providers
+3. **API key** and **model**, e.g. `deepseek-chat`, `qwen-plus`, `claude-sonnet-4-6`
+4. Click **Test connection**, then save
 
-macOS 下的 `⌘` 在 Windows / Linux 上是 `Ctrl`，`⌥` 是 `Alt`。完整列表见 [使用指南](./docs/usage.md#快捷键)。
+> **Privacy**: article text is sent to your provider only when you start a proofread or ask for titles. Capydown has no server of its own and never sees your text or key.
 
-| 操作 | 快捷键 | 操作 | 快捷键 |
+## Local first
+
+- Articles are plain `.md` files on your disk; any folder can be a workspace. No account, no cloud sync
+- Images live in `assets/` beside the document, so you can keep the folder in Git, sync it to a cloud drive, or open it in another Markdown editor
+- AI requests go straight from your computer to the provider you chose; keys are stored only in the local app config
+- No analytics or tracking
+
+## Shortcuts
+
+`⌘` is `Ctrl` and `⌥` is `Alt` on Windows / Linux. Full list in the [user guide](./docs/usage.md#快捷键).
+
+| Action | Shortcut | Action | Shortcut |
 | --- | --- | --- | --- |
-| 快速打开 | `⌘P` | 命令面板 | `⇧⌘P` |
-| 源代码模式 | `⌘/` | 侧边栏 | `⇧⌘L` |
-| 大纲 / 文件 | `⌃⌘1` / `⌃⌘3` | 公众号预览 | `⌥⌘P` |
-| 专注模式 | `F8` | 打字机模式 | `F9` |
-| 标题 1～6 / 正文 | `⌘1`～`⌘6` / `⌘0` | 加粗 / 斜体 | `⌘B` / `⌘I` |
-| 行内代码 | `⌘E` | 超链接 | `⌥⌘K` |
-| 复制到公众号 | `⇧⌘C` | 偏好设置 | `⌘,` |
+| Quick open | `⌘P` | Command palette | `⇧⌘P` |
+| Source mode | `⌘/` | Sidebar | `⇧⌘L` |
+| Outline / Files | `⌃⌘1` / `⌃⌘3` | WeChat Official Account preview | `⌥⌘P` |
+| Focus mode | `F8` | Typewriter mode | `F9` |
+| Heading 1–6 / Paragraph | `⌘1`–`⌘6` / `⌘0` | Bold / Italic | `⌘B` / `⌘I` |
+| Inline code | `⌘E` | Link | `⌥⌘K` |
+| Copy to WeChat Official Account | `⇧⌘C` | Preferences | `⌘,` |
 
-## 当前限制
+## Current limitations
 
-- 调整表格列对齐方式时，需要在源代码模式编辑分隔行
-- 编辑区里的数学公式按源码显示
-- 从网页粘贴富文本时按纯文本插入，不会转成 Markdown
-- 公众号预览只跟随编辑区滚动（单向同步）
-- 只能复制到剪贴板，还不能直接存进公众号草稿箱
-- 安装包未签名；Windows / Linux 实机测试较少
+- To change table column alignment, edit the delimiter row in source mode.
+- Math expressions appear as source in the editor
+- Pasting rich text from the web inserts plain text
+- The WeChat Official Account preview follows the editor's scroll, not the other way round
+- Publishing is via clipboard; saving straight to the WeChat Official Account draft box is not implemented yet
+- Builds are unsigned; Windows / Linux are lightly tested
 
-## 常见问题
+## FAQ
 
-<details>
-<summary><b>我用的是 Slothdown / LazyBox，要做什么？</b></summary>
+**I use Slothdown or LazyBox — what do I need to do?** Nothing. Both are Capydown's old names. On first launch the new version copies the preferences, AI settings and workspace list of your most recent old version (Slothdown first, otherwise LazyBox) into its new profile (the old one is kept). Your articles live in your own folders and are unaffected, and the default workspace keeps its old folder. Once everything looks right you can delete the old `Slothdown.app` / `LazyBox.app`.
 
-什么都不用做。Slothdown 和 LazyBox 都是 Capydown 的旧名字。安装新版后第一次启动，会把最近一个旧版本（先找 Slothdown，没有再找 LazyBox）的偏好设置、AI 配置、工作区列表复制到新的配置目录（旧目录保留，不删除）；文章在你自己的文件夹里，不受影响，默认工作区也继续用原来的文件夹。确认一切正常后，可以删掉旧的 `Slothdown.app` / `LazyBox.app`。
-</details>
+**Images disappear after pasting into WeChat?** WeChat cannot read files on your computer. Re-upload them in the backend, or configure an image host (GitHub, Aliyun OSS, Tencent COS, Qiniu, MinIO, Cloudflare R2 …) so new images are uploaded on paste.
 
-<details>
-<summary><b>复制到公众号后图片不见了？</b></summary>
+**Do I need AI?** No. Writing, formatting, copying and PDF / Word export work without it.
 
-公众号后台读不到你电脑上的本地图片。复制时如果检测到本地图片，Capydown 会提醒你：到公众号后台重新上传这些图片，或者先在偏好设置里配置图床（GitHub、阿里云 OSS、腾讯云 COS、七牛云、MinIO、Cloudflare R2 等），之后粘贴的图片会直接上传。
-</details>
+**How is it different from doocs/md?** The WeChat Official Account formatting comes from [doocs/md](https://github.com/doocs/md). Capydown wraps it in a local-first desktop editor with live preview, workspaces, pre-publish proofreading and PDF / Word export.
 
-<details>
-<summary><b>不配置 AI 能用吗？</b></summary>
+## Roadmap
 
-可以。写作、排版、复制到公众号、导出 PDF / Word 都不需要 AI。
-</details>
+Planned work includes table column alignment controls, saving to the WeChat Official Account draft box (AppID / AppSecret), math rendering, paste-from-web as Markdown, macOS signing and notarization, Windows / Linux QA. See [docs/ROADMAP.md](./docs/ROADMAP.md).
 
-<details>
-<summary><b>校对会不会乱改我的文章？</b></summary>
+## Development
 
-不会自动修改。每条建议都要你点「接受」才会写入，而且只做字词级的小改动：改动过大、改动 Markdown 标记、落在代码 / 链接 / Front Matter 里的建议都会被丢弃。接受后可以用 `⌘Z` 撤销。
-</details>
-
-<details>
-<summary><b>和 doocs/md 有什么区别？</b></summary>
-
-Capydown 的公众号排版能力来自 [doocs/md](https://github.com/doocs/md)。在此之上，Capydown 是本地优先的桌面写作工具：实时预览编辑器、工作区与文件树、发布前校对、PDF / Word 导出。如果你只想在浏览器里偶尔排一篇，doocs/md 的在线版就很好用。
-</details>
-
-<details>
-<summary><b>macOS 提示「已损坏，无法打开」？</b></summary>
-
-安装包未签名所致，执行上面 [下载](#下载) 一节里的 `xattr -cr /Applications/Capydown.app` 即可。
-</details>
-
-## 路线图
-
-接下来计划改进表格列对齐设置，支持公众号草稿箱直传（AppID / AppSecret）、数学公式渲染、从网页粘贴转 Markdown、macOS 签名与公证、Windows / Linux 实机测试。详见 [docs/ROADMAP.md](./docs/ROADMAP.md)。
-
-## 开发
-
-需要 Node.js 20+ 与 pnpm。
+Requires Node.js 20+ and pnpm.
 
 ```bash
 pnpm install
-pnpm dev          # 开发模式（热更新）
-pnpm build        # 构建
-pnpm test         # 单元测试（Vitest）
-pnpm build:mac    # 打安装包；另有 build:win / build:linux
+pnpm dev          # dev mode with hot reload
+pnpm build        # production build
+pnpm test         # unit tests (Vitest)
+pnpm build:mac    # package; also build:win / build:linux
 ```
 
-技术栈：Electron · Vue 3 · electron-vite · TypeScript · CodeMirror 6 · Pinia · Tailwind / UnoCSS。项目结构见 [CLAUDE.md](./CLAUDE.md)，设计记录见 [docs/dev/](./docs/dev/)，品牌素材与生成脚本在 [docs/assets/brand/](./docs/assets/brand/)。
+Stack: Electron · Vue 3 · electron-vite · TypeScript · CodeMirror 6 · Pinia · Tailwind / UnoCSS. See [CLAUDE.md](./CLAUDE.md) and [docs/dev/](./docs/dev/); brand assets and their generators live in [docs/assets/brand/](./docs/assets/brand/). Website: <https://fantasyailab.github.io/capydown/en/> (source in [`website/`](./website/), auto-deployed to GitHub Pages).
 
-官网：**<https://melonlee.github.io/capydown/>**（源码在 [`website/`](./website/)，无需构建，推送到 main 后由 GitHub Pages 自动发布）。
+## Contributing
 
-## 参与贡献
+Issues and pull requests are welcome. Please run `pnpm test` and `pnpm build` before submitting, and open an issue first for larger roadmap items.
 
-欢迎 Issue 和 Pull Request。提交前请运行 `pnpm test` 与 `pnpm build`；想做路线图里的功能，可以先开 Issue 讨论方案。
+## Acknowledgements
 
-## 致谢
-
-- [doocs/md](https://github.com/doocs/md)：Markdown 渲染与公众号排版能力，Capydown 由它 fork 而来
+- [doocs/md](https://github.com/doocs/md) — Markdown rendering and WeChat Official Account formatting; Capydown is a fork
 - [electron-vite](https://github.com/alex8088/electron-vite)
 - [CodeMirror](https://codemirror.net/)
-- 截图中的配图来自 [Unsplash](https://unsplash.com/)
+- Sample photos in screenshots from [Unsplash](https://unsplash.com/)
 
-## 许可证
+## License
 
-[MIT](./LICENSE)，保留原项目的版权声明。
+[MIT](./LICENSE), retaining the original copyright notice.
 
 ## Star History
 
-<a href="https://www.star-history.com/#melonlee/capydown&Date">
+<a href="https://www.star-history.com/#FantasyAILab/capydown&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=melonlee/capydown&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=melonlee/capydown&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=melonlee/capydown&type=Date" width="600" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=FantasyAILab/capydown&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=FantasyAILab/capydown&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=FantasyAILab/capydown&type=Date" width="600" />
  </picture>
 </a>
 
@@ -265,7 +233,7 @@ pnpm build:mac    # 打安装包；另有 build:win / build:linux
 <div align="center">
   <img src="docs/assets/brand/logo-mark.png" width="36" alt="">
   <br>
-  <sub>图标是一只盘成大写 C 的卡皮巴拉——Capydown 的 C——收笔上趴着一只小卡皮巴拉</sub>
+  <sub>The icon is a capybara coiled into a capital C — the C of Capydown — with a baby capybara perched on its top terminal</sub>
   <br>
   <sub>Capydown · Made by <a href="https://github.com/melonlee">Melon</a> · <a href="https://fantasyailab.com/">FantasyAI Lab</a></sub>
 </div>
