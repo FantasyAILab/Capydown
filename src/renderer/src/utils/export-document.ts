@@ -9,8 +9,10 @@ import { Marked } from 'marked'
 import mermaid from 'mermaid'
 import { stripFrontMatter } from '../../../shared/front-matter'
 import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
+import { markedMath } from '../../../shared/math'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
 import markedAlert from './MDAlert'
+import { mathStyles } from './export-html'
 import { loadLocalImage } from './local-image'
 
 export type PrintTheme = 'github' | 'newsprint'
@@ -99,7 +101,7 @@ const exportMarked = new Marked({
       return `<pre><code class="hljs${valid ? ` language-${valid}` : ''}">${body}</code></pre>\n`
     },
   },
-}, markedFootnotes, markedToc, markedAlert())
+}, markedFootnotes, markedToc, markedMath, markedAlert())
 
 let mermaidSeq = 0
 async function renderMermaidSvg(code: string): Promise<string> {
@@ -169,6 +171,7 @@ export async function buildPrintHtml(opts: PrintDocumentOptions): Promise<string
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'; font-src data:">
 <title>${escapeHtml(opts.title)}</title>
 <style>${printCss(opts.theme)}</style>
+${mathStyles(clean)}
 </head>
 <body>
 ${doc.body.innerHTML}

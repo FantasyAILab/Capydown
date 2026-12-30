@@ -195,15 +195,6 @@
       })()
     </script>
     <div id="app"></div>
-    <script>
-      window.MathJax = {
-        loader: { load: ['[tex]/ams'] },
-        tex: { packages: { '[+]': ['ams'] }, tags: 'ams' },
-        svg: { fontCache: 'none' },
-      }
-    </script>
-    <!-- async：公式渲染库来自 CDN，不能阻塞启动（未加载完成时公式按源码显示，见 utils/MDKatex.js） -->
-    <script id="MathJax-script" async src="https://cdn-doocs.oss-cn-shenzhen.aliyuncs.com/npm/mathjax@3/es5/tex-svg.js"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

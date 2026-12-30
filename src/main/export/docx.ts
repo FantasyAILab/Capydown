@@ -33,6 +33,8 @@ import { alertTokenizer, type AlertVariant } from '../../shared/alerts'
 import { type FootnoteEntry, indexFootnoteTokens, markedFootnotes } from '../../shared/marked-footnotes'
 import { stripFrontMatter } from '../../shared/front-matter'
 import { type IndexedHeading, indexHeadings, markedToc, type TocEntry } from '../../shared/marked-toc'
+import { markedMath } from '../../shared/math'
+import { wordMath } from './math'
 import { fitImage, type ImageInfo, readImageInfo } from './image-size'
 
 // ---------------------------------------------------------------------------- 版式常量
@@ -190,6 +192,9 @@ export function inlineRuns(tokens: Token[] | undefined, style: InlineStyle, ctx:
         break
       case 'del':
         out.push(...inlineRuns(t.tokens, { ...style, strike: true }, ctx))
+        break
+      case 'inlineMath':
+        out.push(wordMath(t.text, false))
         break
       case 'codespan':
         out.push(textRun(decodeEntities(t.text), { ...style, code: true }))
@@ -432,6 +437,15 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
       case 'list':
         out.push(...list(t as Tokens.List, 0, o, ctx))
         break
+      case 'blockMath':
+        out.push(new Paragraph({
+          children: [wordMath(t.text, true)],
+          alignment: AlignmentType.CENTER,
+          indent: { left: o.indent },
+          border: quoteBorder(o),
+          keepLines: true,
+        }))
+        break
       case 'code':
         out.push(codeBlock(t.text, o))
         break
@@ -503,7 +517,7 @@ function headingStyle(sizeHalfPt: number, before: number, after: number): { run:
   }
 }
 
-const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc, { extensions: [alertTokenizer] })
+const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc, markedMath, { extensions: [alertTokenizer] })
 
 function wordTokens(markdown: string) {
   return indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(stripFrontMatter(markdown))))

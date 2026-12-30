@@ -1,6 +1,6 @@
 import type { ExtendedProperties, IOpts, ThemeStyles } from '@renderer/types'
 import type { PropertiesHyphen } from 'csstype'
-import type { Renderer, RendererObject, Tokens } from 'marked'
+import type { RendererObject, Tokens } from 'marked'
 import type { ReadTimeResults } from 'reading-time'
 import { cloneDeep, toMerged } from 'es-toolkit'
 import frontMatter from 'front-matter'
@@ -14,8 +14,7 @@ import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
 import { getStyleString } from '.'
 import markedAlert from './MDAlert'
-
-import { MDKatex } from './MDKatex'
+import { markedMath } from '../../../shared/math'
 
 function buildTheme({ theme: _theme, fonts, size, isUseIndent }: IOpts): ThemeStyles {
   const theme = cloneDeep(_theme)
@@ -237,7 +236,7 @@ export function initRenderer(opts: IOpts) {
 
     listitem(item: Tokens.ListItem): string {
       const prefix = isOrdered ? `${listIndex + 1}. ` : `• `
-      const content = item.tokens.map(t => (this[t.type as keyof Renderer] as <T>(token: T) => string)(t)).join(``)
+      const content = this.parser.parse(item.tokens, false)
       return styledContent(`listitem`, `${prefix}${content}`, `li`)
     },
 
@@ -318,7 +317,7 @@ export function initRenderer(opts: IOpts) {
   }
 
   // Marked.use() stacks hooks. Register each once so repeated edits cost the same as the first.
-  const parser = new Marked({ breaks: true, renderer }, markedFootnotes, markedToc, MDKatex({ nonStandard: true }), markedAlert({
+  const parser = new Marked({ breaks: true, renderer }, markedFootnotes, markedToc, markedMath, markedAlert({
     get styles() { return styleMapping },
   }))
 

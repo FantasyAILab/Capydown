@@ -3,6 +3,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 
 import 'virtual:uno.css'
+import 'katex/dist/katex.min.css'
 import 'codemirror/lib/codemirror.css'
 
 /* 每个页面公共css */

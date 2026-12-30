@@ -16,6 +16,7 @@ import { openSearchPanel, search, searchKeymap } from '@codemirror/search'
 import { Annotation, Compartment, EditorSelection, EditorState, type Extension, Prec, Text, type TransactionSpec } from '@codemirror/state'
 import { drawSelection, dropCursor, EditorView, keymap, placeholder, type ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { type InsertKind, insertSnippet, linkContextAt } from './affordances'
+import { mathMarkdown } from './math'
 import { footnoteMarkdown } from './footnotes'
 import { insertBlock, insertCodeBlock, insertLink, setHeading, toggleInline, toggleList, toggleQuote } from './format'
 import { richPaste } from './html-paste'
@@ -171,7 +172,7 @@ export class MarkdownEditor {
       extensions: [
         readOnly ? readOnlyDocument : [],
         sep ? [EditorState.lineSeparator.of(sep), sep === '\n' ? [] : normalizeInsertedLineBreaks()] : [],
-        markdown({ base: markdownLanguage, extensions: footnoteMarkdown, codeLanguages: languages }),
+        markdown({ base: markdownLanguage, extensions: [footnoteMarkdown, mathMarkdown], codeLanguages: languages }),
         markdownHighlighting,
         history(),
         drawSelection(),
@@ -520,7 +521,7 @@ export function createDocumentState(doc: string): EditorState {
     doc,
     extensions: [
       sep ? [EditorState.lineSeparator.of(sep), sep === '\n' ? [] : normalizeInsertedLineBreaks()] : [],
-      markdown({ base: markdownLanguage, extensions: footnoteMarkdown }),
+      markdown({ base: markdownLanguage, extensions: [footnoteMarkdown, mathMarkdown] }),
       livePreview(),
     ],
   })

@@ -1,3 +1,4 @@
+import { standaloneHtml } from './export-html'
 import { escapeCellText } from '../editor/markdown-utils'
 import type { Block, ExtendedProperties, Inline, Theme } from '@renderer/types'
 
@@ -198,9 +199,7 @@ export function exportHTML(primaryColor: string) {
 
   downLink.download = `content.html`
   downLink.style.display = `none`
-  const blob = new Blob([
-    `<html><head><meta charset="utf-8" /></head><body><div style="width: 750px; margin: auto;">${htmlStr}</div></body></html>`,
-  ])
+  const blob = new Blob([standaloneHtml(htmlStr)])
 
   downLink.href = URL.createObjectURL(blob)
   document.body.appendChild(downLink)

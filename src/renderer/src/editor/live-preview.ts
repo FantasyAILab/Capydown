@@ -16,6 +16,7 @@ import { deleteInlineBoundary } from './format'
 import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainers, type HtmlPreviewOptions, inlineHtmlRanges, insideHtmlSource, renderedEntity } from './html-preview'
 import { deleteHtmlBoundary, htmlEditing, htmlTag } from './html-editing'
 import { alertMarker, type AlertVariant } from '../../../shared/alerts'
+import { renderMath } from '../../../shared/math'
 import { tocHierarchy, tocLine } from '../../../shared/headings'
 import { extractOutline, frontMatterEnd, type OutlineItem } from './markdown-utils'
 import { tableEditing } from './table-editing'
@@ -101,6 +102,28 @@ class ImageWidget extends WidgetType {
 
   ignoreEvent() {
     return true
+  }
+}
+
+class MathWidget extends WidgetType {
+  constructor(readonly tex: string, readonly display: boolean) {
+    super()
+  }
+
+  eq(other: MathWidget) {
+    return this.tex === other.tex && this.display === other.display
+  }
+
+  toDOM(view: EditorView) {
+    const el = document.createElement(this.display ? 'div' : 'span')
+    el.className = 'cm-lp-math'
+    if (this.display) el.style.overflowX = 'auto'
+    el.innerHTML = renderMath(this.tex, this.display)
+    el.addEventListener('mousedown', (event) => {
+      event.preventDefault()
+      placeCursor(view, el, this.display ? 2 : 1)
+    })
+    return el
   }
 }
 
@@ -470,6 +493,17 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           if (open && close)
             hideWrappers(from, open.to, close.from, to)
           return
+        }
+        case 'InlineMath':
+        case 'BlockMath': {
+          if (!sel.some(r => r.from <= to && r.to >= from)) {
+            const display = name === 'BlockMath'
+            const raw = text(from, to).trimEnd()
+            const tex = display ? raw.slice(2, -2).trim() : raw.slice(1, -1)
+            const widget = new MathWidget(tex, display)
+            add(Decoration.replace({ widget, block: display && doc.lineAt(from).from === from }), from, to)
+          }
+          return false
         }
         case 'Escape': {
           if (!editingMark(from, from + 1, true))

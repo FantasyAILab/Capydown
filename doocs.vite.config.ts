@@ -1,3 +1,4 @@
+import { katexDefine } from './scripts/katex-css'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -13,6 +14,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 export default {
   base: process.env.SERVER_ENV === `NETLIFY` ? `/` : `/md/`, // 基本路径, 建议以绝对路径跟随访问目录
   define: {
+    ...katexDefine,
     // 只注入必要的变量。千万不要写成 `'process.env': process.env`——
     // 那会把构建机器上的全部环境变量（包括密钥、Token）打包进安装包。
     'process.env': JSON.stringify({ NODE_ENV: process.env.NODE_ENV ?? 'production' }),
