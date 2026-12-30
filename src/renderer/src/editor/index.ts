@@ -18,6 +18,7 @@ import { drawSelection, dropCursor, EditorView, keymap, placeholder, type ViewPl
 import { type InsertKind, insertSnippet, linkContextAt } from './affordances'
 import { footnoteMarkdown } from './footnotes'
 import { insertBlock, insertCodeBlock, insertLink, setHeading, toggleInline, toggleList, toggleQuote } from './format'
+import { richPaste } from './html-paste'
 import { markdownHighlighting } from './highlight'
 import { linkAt, livePreview, type LivePreviewConfig, livePreviewConfig } from './live-preview'
 import { detectLineSeparator } from './markdown-utils'
@@ -117,6 +118,7 @@ export class MarkdownEditor {
   private readonly insertComp = new Compartment()
   private readonly insertPlugin: ViewPlugin<any>
   private readonly updateListeners = new Set<(u: ViewUpdate) => void>()
+  private plainPaste = false
   private sourceMode = false
   private focus_ = false
   private typewriter = false
@@ -197,14 +199,26 @@ export class MarkdownEditor {
             opts.onSelectionChange?.()
         }),
         EditorView.domEventHandlers({
+          keydown: (e) => {
+            this.plainPaste = e.shiftKey && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v'
+          },
+          keyup: () => { this.plainPaste = false },
+          blur: () => { this.plainPaste = false },
           paste: (e, view) => {
             if (view.state.readOnly) return true
-            const files = Array.from(e.clipboardData?.files ?? []).filter(f => f.type.startsWith('image/'))
-            if (files.length && opts.onPasteFiles?.(files)) {
-              e.preventDefault()
-              return true
+            const data = e.clipboardData
+            if (!data || this.plainPaste) return false
+            const files = Array.from(data.files).filter(f => f.type.startsWith('image/'))
+            if (files.length) {
+              if (!opts.onPasteFiles?.(files)) return false
             }
-            return false
+            else {
+              const markdown = richPaste(view.state, data, this.sourceMode)
+              if (!markdown) return false
+              view.dispatch(view.state.replaceSelection(markdown), { userEvent: 'input.paste', scrollIntoView: true })
+            }
+            e.preventDefault()
+            return true
           },
           drop: (e, view) => {
             if (view.state.readOnly) return true
