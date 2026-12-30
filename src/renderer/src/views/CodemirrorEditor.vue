@@ -25,6 +25,7 @@ import ProofreadPanel from '@renderer/components/workbench/ProofreadPanel.vue'
 import WeChatPanel from '@renderer/components/workbench/WeChatPanel.vue'
 import { loadedTick, useDocument } from '@renderer/composables/useDocument'
 import { useOpenWith } from '@renderer/composables/useOpenWith'
+import { ImageQueue } from '@renderer/editor/image-queue'
 import { dropInsertion, openDroppedMarkdown, planFileDrop } from '@renderer/editor/file-drop'
 import { bindProofreadEditor, useProofread } from '@renderer/composables/useProofread'
 import { registerWeChatHtmlProvider, useWeChatCopy } from '@renderer/composables/useWeChatCopy'
@@ -195,8 +196,6 @@ watch(loadedTick, async () => {
 
 // ------------------------------------------------------------------ 图片上传（粘贴 / 拖入 / 对话框）
 
-const isImgLoading = ref(false)
-
 function beforeUpload(file: File) {
   const error = imageError(file)
   if (error) {
@@ -213,66 +212,42 @@ function beforeUpload(file: File) {
   return true
 }
 
-function uploaded(imageUrl: string) {
-  if (!imageUrl) {
-    toast.error(`上传图片未知异常`)
+function reportImageError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  toast.error(message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+}
+
+const imageQueue = new ImageQueue(
+  path => wb.docPath === path ? editor?.view : undefined,
+  doc.finishInactiveImage,
+  reportImageError,
+)
+
+function imageTransfer(file: File, docPath: string) {
+  const folder = wb.imageFolder
+  const host = localStorage.getItem('imgHost') || 'default'
+  return async () => {
+    const content = await toBase64(file)
+    if (host === 'default')
+      return window.$api.saveImageAsset(docPath, file.name, file.type, content, folder)
+    if (host !== localStorage.getItem('imgHost')) throw new Error('图床已切换，请重新上传')
+    return fileApi.fileUpload(content, file)
+  }
+}
+
+function uploadImage(file: File) {
+  const path = wb.docPath
+  if (!editor || !isWritableDocument(path) || editor.view.state.readOnly) {
+    toast.error('请先打开一篇 Markdown 文档再插入图片')
     return
   }
+  if (!beforeUpload(file)) return
   display.toggleShowUploadImgDialog(false)
-  editor?.replaceSelection(`\n![](${imageUrl})\n`)
-  toast.success(`图片上传成功`)
-}
-
-/** 默认图床 = 本地：像 Typora 一样把图片复制到文档下的指定目录，写入相对路径 */
-function isLocalImageHost() {
-  const host = localStorage.getItem(`imgHost`) || `default`
-  return host === `default`
-}
-
-async function saveImageLocally(file: File, base64: string): Promise<string> {
-  const docPath = store.currentFilePath || wb.docPath
-  if (!isWritableDocument(docPath))
-    throw new Error(`请先打开一篇 Markdown 文档再插入图片`)
-  return window.$api.saveImageAsset(docPath, file.name, file.type, base64, wb.imageFolder)
-}
-
-async function uploadImage(file: File, insert = true): Promise<string | undefined> {
-  const tick = loadedTick.value
-  isImgLoading.value = true
-  try {
-    const content = await toBase64(file)
-    if (loadedTick.value !== tick) return undefined
-    const local = isLocalImageHost()
-    const url = await (local ? saveImageLocally(file, content) : fileApi.fileUpload(content, file))
-    if (insert && loadedTick.value === tick) {
-      if (local) {
-        display.toggleShowUploadImgDialog(false)
-        editor?.replaceSelection(`![](${url})`)
-        toast.success(`图片已保存到 ${url}`, { duration: 1600 })
-      }
-      else {
-        uploaded(url)
-      }
-    }
-    return url
-  }
-  catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    toast.error(message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
-    return undefined
-  }
-  finally {
-    isImgLoading.value = false
-  }
+  return imageQueue.enqueue(path, file.name, imageTransfer(file, path))
 }
 
 function onPasteFiles(files: File[]) {
-  if (isImgLoading.value)
-    return true
-  for (const f of files) {
-    if (beforeUpload(f))
-      uploadImage(f)
-  }
+  files.forEach(uploadImage)
   return true
 }
 
@@ -300,7 +275,7 @@ function onDropFiles(evt: DragEvent) {
   }
   const tick = loadedTick.value
   // Complete imports in the original document before opening a dropped Markdown file.
-  const imports = images.filter(beforeUpload).map(file => uploadImage(file))
+  const imports = images.map(uploadImage)
   const directories = folders.map(async (pending) => {
     const handle = await pending
     if (handle?.kind !== 'directory') {
@@ -356,7 +331,7 @@ async function uploadMarkdownImages(md: { str: string, path: string }, list: { p
   const results = await Promise.all(images.map(async ([, , raw]) => {
     const matchStr = raw.replace(/^\.\//, '')
     const file = list.find(f => f.path === `${root}${matchStr}`)?.file
-    const url = file ? await uploadImage(file, false) : undefined
+    const url = file && beforeUpload(file) ? await imageTransfer(file, wb.docPath)().catch(reportImageError) : undefined
     return { matchStr, url: url ?? raw }
   }))
   if (loadedTick.value !== tick) return

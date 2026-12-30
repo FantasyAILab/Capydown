@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useDisplayStore } from '@renderer/stores'
-import { imageError } from '@renderer/utils/file'
 import { toTypedSchema } from '@vee-validate/yup'
 import { UploadCloud } from 'lucide-vue-next'
 import { Field, Form } from 'vee-validate'
@@ -241,48 +240,19 @@ function changeImgHost() {
   toast.success(`已成功切换图床`)
 }
 
-function beforeImageUpload(file: File) {
-  // check image
-  const error = imageError(file)
-  if (error) {
-    toast.error(error)
-    return false
-  }
-  // check image host
-  let imgHost = localStorage.getItem(`imgHost`)
-  imgHost = imgHost || `default`
-  localStorage.setItem(`imgHost`, imgHost)
+const dragover = ref(false)
+const { open, onChange } = useFileDialog({ accept: 'image/*', multiple: true, reset: true })
 
-  const config = localStorage.getItem(`${imgHost}Config`)
-  const isValidHost = imgHost === `default` || config
-  if (!isValidHost) {
-    toast.error(`请先配置 ${imgHost} 图床参数`)
-    return false
-  }
-  return true
+function submit(files: FileList | null) {
+  for (const file of Array.from(files ?? [])) emit('uploadImage', file)
 }
 
-const dragover = ref(false)
-
-const { open, onChange } = useFileDialog({
-  accept: `image/*`,
-})
-
-onChange((files) => {
-  if (files == null) {
-    return
-  }
-
-  const file = files[0]
-
-  beforeImageUpload(file) && emit(`uploadImage`, file)
-})
+onChange(submit)
 
 function onDrop(e: DragEvent) {
   dragover.value = false
   e.stopPropagation()
-  const file = Array.from(e.dataTransfer!.files)[0]
-  beforeImageUpload(file) && emit(`uploadImage`, file)
+  submit(e.dataTransfer?.files ?? null)
 }
 </script>
 

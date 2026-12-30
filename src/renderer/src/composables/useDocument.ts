@@ -11,9 +11,11 @@ import { useStore, useWorkspaceStore } from '@renderer/stores'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { fileTypeOf, isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
+import { finishImage, type ImageJob, placeholderChange } from '../editor/image-queue'
 import { movedImageChanges } from '../editor/image-links'
 import emitter from '../utils/event'
 
+let imageRevision = 0
 let navigation = 0
 let pendingWorkspaceChange: number | undefined
 let saving: Promise<boolean> | undefined
@@ -181,7 +183,27 @@ export function useDocument() {
       editor()?.sessions.save(wb.docPath, wb.docFingerprint)
   }
 
-  async function loadNode(node: FileNode, request: number, opened?: DocumentSnapshot) {
+  async function finishInactiveImage(job: ImageJob) {
+    const { docPath: path } = job
+    const snapshot = await fileTree.readFileContent(path)
+    const view = editor()?.view
+    if (wb.docPath === path && view) return finishImage(view, job)
+    const change = placeholderChange(snapshot.content, job)
+    if (!change) return
+    const content = snapshot.content.slice(0, change.from) + change.insert + snapshot.content.slice(change.to)
+    const saved = await fileTree.updateFileContent(path, content, snapshot.fingerprint)
+    if (!saved?.ok) throw new Error('无法更新原文档中的图片：' + path)
+    imageRevision++
+    editor()?.sessions.remove(path)
+    // The user may have reopened this file during the version-checked write.
+    if (wb.docPath === path && editor()?.view) {
+      if (wb.docFingerprint === snapshot.fingerprint) wb.docFingerprint = saved.fingerprint
+      finishImage(editor()!.view, job)
+    }
+  }
+
+  async function loadNode(node: FileNode, request: number, opened?: DocumentSnapshot): Promise<boolean> {
+    const revision = imageRevision
     const ed = editor()
     if (!ed || node.type !== 'file' || request !== navigation)
       return false
@@ -200,6 +222,8 @@ export function useDocument() {
       }
       if (request !== navigation || ed !== editor())
         return false
+      if (revision !== imageRevision && snapshot?.content.includes('capydown-uploading://'))
+        return loadNode(node, request)
       cacheCurrent()
       store.currentFileType = type
       store.currentFilePath = node.path
@@ -477,5 +501,5 @@ export function useDocument() {
     return true
   }
 
-  return { openFile, saveAs, fileNode, flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, documentMoved, trashNode, recentFiles }
+  return { openFile, saveAs, fileNode, flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, finishInactiveImage, pathChanged, documentMoved, trashNode, recentFiles }
 }

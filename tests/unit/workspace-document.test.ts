@@ -75,6 +75,16 @@ describe('workspace document navigation', () => {
     vi.useRealTimers()
   })
 
+  it('patches a background image against the latest disk fingerprint only', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    tree.readFileContent.mockResolvedValue(snapshot('external TOKEN'))
+    tree.updateFileContent.mockResolvedValue(saved('after'))
+    await useDocument().finishInactiveImage({ docPath: '/A/old.md', placeholder: 'TOKEN', replacement: '![](ok)' })
+    expect(tree.updateFileContent).toHaveBeenCalledWith('/A/old.md', 'external ![](ok)', 'version-external TOKEN')
+    expect(editor.value).toBe('current')
+    expect(wb.docFingerprint).toBe('base')
+  })
+
   it('flushes dirty edits before opening a standalone file without changing workspace', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()

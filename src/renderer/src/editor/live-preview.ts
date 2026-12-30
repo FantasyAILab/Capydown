@@ -57,6 +57,10 @@ class ImageWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement('span')
     wrap.className = `cm-lp-image${this.editing ? ' is-editing' : ''}`
+    if (this.src.startsWith('capydown-uploading://')) {
+      wrap.textContent = this.alt
+      return wrap
+    }
     const img = document.createElement('img')
     img.alt = this.alt
     img.draggable = false
