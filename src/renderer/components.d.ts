@@ -132,5 +132,6 @@ declare module 'vue' {
     TooltipTrigger: typeof import('./src/components/ui/tooltip/TooltipTrigger.vue')['default']
     UploadImgDialog: typeof import('./src/components/CodemirrorEditor/UploadImgDialog.vue')['default']
     WeChatPanel: typeof import('./src/components/workbench/WeChatPanel.vue')['default']
+    WorkspaceSearch: typeof import('./src/components/workbench/WorkspaceSearch.vue')['default']
   }
 }

@@ -1,3 +1,4 @@
+import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
 import type { OpenFileResult, SaveAsRequest, SaveAsResult, RecoveryEntry, RecoveryDraft, SavedDocument, SaveConflictChoice } from '../shared/document-version'
 import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
@@ -43,6 +44,8 @@ const api = {
   importPost: (): Promise<MarkdownImportResult> => ipcRenderer.invoke('import-post'),
 
   // 新版文件树 API
+  searchWorkspace: (root: string, query: WorkspaceQuery | null): Promise<WorkspaceResults | undefined> =>
+    ipcRenderer.invoke('workspace-search', root, query),
   readDirectoryTree: (workspaceDir?: string, shallow = false) => ipcRenderer.invoke('read-directory-tree', { workspaceDir, shallow }),
   selectWorkspaceFolder: () => ipcRenderer.invoke('select-workspace-folder'),
   createFolder: (parentPath: string, folderName: string) => 

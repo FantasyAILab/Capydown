@@ -4,6 +4,10 @@
  *   标题栏 ─ 侧边栏（文件 / 大纲）─ 单栏实时预览编辑器 ─ 可开关的公众号预览面板
  * 所有操作都通过 runCommand(id) 进入：菜单、快捷键、命令面板共用一套命令表（src/shared/commands.ts）。
  */
+import WorkspaceSearch from '@renderer/components/workbench/WorkspaceSearch.vue'
+import { workspaceSelection } from '@renderer/editor/workspace-match'
+import type { WorkspaceMatch } from '../../../shared/workspace-search'
+import { EditorView } from '@codemirror/view'
 import { batchImages } from '@renderer/editor/image-batch'
 import { isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
 import type { PaletteItem, PaletteMode } from '@renderer/components/workbench/CommandPalette.vue'
@@ -319,6 +323,26 @@ function startProofread() {
 
 // ------------------------------------------------------------------ 命令面板
 
+const searching = ref(false)
+
+async function openMatch(path: string, match: WorkspaceMatch) {
+  const root = fileTree.currentWorkspacePath
+  searching.value = false
+  if (!await doc.flushSave() || fileTree.currentWorkspacePath !== root) return
+  if (!await doc.openPath(path)) {
+    toast.info('无法打开搜索结果，请刷新文件树后重试')
+    return
+  }
+  await nextTick()
+  if (!editor || wb.docPath !== path) return
+  const selection = workspaceSelection(editor.view.state.doc, match)
+  if (selection)
+    editor.view.dispatch({ selection, effects: EditorView.scrollIntoView(selection.anchor, { y: 'center' }) })
+  else
+    toast.info('文件已更改，请重新搜索')
+  editor.focus()
+}
+
 const palette = reactive({ open: false, mode: 'files' as PaletteMode, hasSelection: false })
 
 function openPalette(mode: PaletteMode) {
@@ -490,6 +514,10 @@ function runCommand(id: string) {
 
     case 'edit.undo': editor?.undo(); break
     case 'edit.redo': editor?.redo(); break
+    case 'edit.workspaceSearch':
+      palette.open = false
+      searching.value = true
+      return
     case 'edit.find': editor?.openSearch(); break
     case 'edit.format': store.formatContent(); break
 
@@ -826,6 +854,14 @@ onBeforeUnmount(() => {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    <WorkspaceSearch
+      v-if="searching"
+      :root="fileTree.currentWorkspacePath"
+      :flush-save="doc.flushSave"
+      @close="searching = false"
+      @choose="openMatch"
+    />
 
     <CommandPalette
       v-model="palette.open"

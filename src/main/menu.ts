@@ -106,6 +106,7 @@ function template(): MenuItemConstructorOptions[] {
         { role: 'selectAll', label: '全选' },
         sep,
         cmd('edit.find', { label: '查找与替换' }),
+        cmd('edit.workspaceSearch'),
         cmd('edit.format'),
       ],
     },

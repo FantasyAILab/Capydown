@@ -1,3 +1,4 @@
+import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
 import type { OpenFileResult, SaveAsRequest, SaveAsResult, RecoveryEntry, RecoveryDraft, DocumentSnapshot, SavedDocument, SaveConflictChoice, SaveResult } from '../shared/document-version'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
 
@@ -35,6 +36,7 @@ interface CapydownAPI {
   importPost: () => Promise<import('../shared/markdown-import').MarkdownImportResult>
 
   // 新版文件树 API
+  searchWorkspace: (root: string, query: WorkspaceQuery | null) => Promise<WorkspaceResults | undefined>
   readDirectoryTree: (workspaceDir?: string, shallow?: boolean) => Promise<FileNodeData[]>
   selectWorkspaceFolder: () => Promise<string>
   createFolder: (parentPath: string, folderName: string) => Promise<string>

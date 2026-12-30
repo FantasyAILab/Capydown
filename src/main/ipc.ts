@@ -1,3 +1,5 @@
+import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
+import startSearch from './workspace-search-worker?nodeWorker'
 import { openFileDialog, saveAsDialog } from './file-dialogs'
 import type { SaveAsRequest, SaveConflictChoice } from '../shared/document-version'
 import { readDocument, saveConflictCopy } from './document-version'
@@ -75,6 +77,29 @@ export const initIpcMain = () => {
     catch (error) {
       return { canceled: false, error: String(error) }
     }
+  })
+
+  // Keep expensive regular expressions off the event loop. Each window owns one search.
+  const searches = new Map<number, ReturnType<typeof startSearch>>()
+  ipcMain.handle('workspace-search', ({ sender }, root: string, query: WorkspaceQuery | null) => {
+    const id = sender.id
+    void searches.get(id)?.terminate()
+    if (!query) return
+    const worker = startSearch({ workerData: { root, query } })
+    searches.set(id, worker)
+    return new Promise<WorkspaceResults>((resolve, reject) => {
+      const stop = () => { void worker.terminate() }
+      const timeout = setTimeout(stop, 30000)
+      sender.once('destroyed', stop)
+      worker.once('message', resolve)
+      worker.once('error', reject)
+      worker.once('exit', () => {
+        clearTimeout(timeout)
+        sender.off('destroyed', stop)
+        if (searches.get(id) === worker) searches.delete(id)
+        reject(new Error('搜索已中断或超时'))
+      })
+    })
   })
 
   // 新版文件树操作

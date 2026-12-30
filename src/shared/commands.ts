@@ -46,6 +46,7 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'edit.undo', label: '撤销', category: '编辑', accelerator: 'CmdOrCtrl+Z', editor: true, palette: false },
   { id: 'edit.redo', label: '重做', category: '编辑', accelerator: 'Shift+CmdOrCtrl+Z', editor: true, palette: false },
   { id: 'edit.find', label: '查找', category: '编辑', accelerator: 'CmdOrCtrl+F', editor: true },
+  { id: 'edit.workspaceSearch', label: '在工作区中查找…', category: '编辑', accelerator: 'CmdOrCtrl+Shift+F' },
   { id: 'edit.format', label: '格式化文档', category: '编辑', accelerator: 'Alt+Shift+F', editor: true },
 
   // 段落

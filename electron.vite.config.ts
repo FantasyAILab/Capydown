@@ -13,7 +13,8 @@ export default defineConfig({
         },
         output: {
           format: 'cjs',
-          entryFileNames: '[name].cjs'
+          entryFileNames: '[name].cjs',
+          chunkFileNames: 'chunks/[name]-[hash].cjs'
         }
       }
     }
