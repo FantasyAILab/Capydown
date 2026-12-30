@@ -15,7 +15,7 @@ import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainer
 import { deleteHtmlBoundary, htmlEditing, htmlTag } from './html-editing'
 import { alertMarker, type AlertVariant } from '../../../shared/alerts'
 import { tocHierarchy, tocLine } from '../../../shared/headings'
-import { extractOutline, frontMatterLength, type OutlineItem } from './markdown-utils'
+import { extractOutline, frontMatterEnd, type OutlineItem } from './markdown-utils'
 import { tableEditing } from './table-editing'
 import { tableMouseSelection } from './table-pointer'
 
@@ -412,7 +412,7 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
   const text = (from: number, to: number) => doc.sliceString(from, to)
 
   // Front Matter：整体按元数据样式显示，不参与 Markdown 解析
-  const fm = /^\uFEFF?---/.test(doc.sliceString(0, 4)) ? frontMatterLength(doc.sliceString(0, Math.min(doc.length, 20000))) : 0
+  const fm = frontMatterEnd(state.doc)
   if (fm > (block?.from ?? 0))
     lineClass(block?.from ?? 0, Math.min(fm - 1, block?.to ?? doc.length), 'cm-lp-frontmatter')
 
@@ -421,8 +421,8 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
     to: block?.to,
     enter: (ref): boolean | void => {
       const { name, from, to } = ref
-      if (fm > 0 && from < fm && name !== 'Document')
-        return false
+      if (from < fm && name !== 'Document')
+        return to <= fm ? false : undefined
       const node = ref.node
       if ((name === 'QuoteMark' || name === 'Link') && alertLines.has(doc.lineAt(from).from))
         return false

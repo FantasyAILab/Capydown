@@ -31,6 +31,7 @@ import {
 import { Marked, type Token, type Tokens } from 'marked'
 import { alertTokenizer, type AlertVariant } from '../../shared/alerts'
 import { type FootnoteEntry, indexFootnoteTokens, markedFootnotes } from '../../shared/marked-footnotes'
+import { stripFrontMatter } from '../../shared/front-matter'
 import { type IndexedHeading, indexHeadings, markedToc, type TocEntry } from '../../shared/marked-toc'
 import { fitImage, type ImageInfo, readImageInfo } from './image-size'
 
@@ -465,8 +466,6 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
 
 // ---------------------------------------------------------------------------- 文档
 
-const FRONT_MATTER = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/
-
 function collectImageSources(tokens: Token[]): string[] {
   const set = new Set<string>()
   walk(tokens, (t) => {
@@ -507,7 +506,7 @@ function headingStyle(sizeHalfPt: number, before: number, after: number): { run:
 const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc, { extensions: [alertTokenizer] })
 
 function wordTokens(markdown: string) {
-  return indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(markdown.replace(FRONT_MATTER, ''))))
+  return indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(stripFrontMatter(markdown))))
 }
 
 export function buildDocument(markdown: string, images: Map<string, LoadedImage | null>): Document {

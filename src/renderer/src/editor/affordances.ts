@@ -5,7 +5,7 @@
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
 import { insertBlock } from './format'
-import { frontMatterLength } from './markdown-utils'
+import { frontMatterEnd } from './markdown-utils'
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
 
@@ -130,7 +130,7 @@ export function emptyLineEligible(state: EditorState): boolean {
   const line = state.doc.lineAt(pos)
   if (line.text.trim() !== '')
     return false
-  const fm = frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  const fm = frontMatterEnd(state.doc)
   if (fm > 0 && line.from < fm)
     return false
   const tree = syntaxTree(state)
@@ -236,7 +236,7 @@ function referenceIndex(state: EditorState) {
   if (cached)
     return cached
   const index = new Map<string, Destination>()
-  const fm = frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  const fm = frontMatterEnd(state.doc)
   tree.iterate({
     enter(ref) {
       if (ref.name !== 'LinkReference' || ref.from < fm)

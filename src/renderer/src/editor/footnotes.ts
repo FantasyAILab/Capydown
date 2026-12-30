@@ -2,7 +2,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState } from '@codemirror/state'
 import type { MarkdownConfig } from '@lezer/markdown'
 import { definitionText, noteDefinition, noteIndent, noteReference, numberFootnotes } from '../../../shared/footnotes'
-import { frontMatterLength } from './markdown-utils'
+import { frontMatterEnd } from './markdown-utils'
 
 export const footnoteMarkdown: MarkdownConfig = {
   defineNodes: ['FootnoteReference', { name: 'FootnoteDefinition', block: true }],
@@ -51,7 +51,7 @@ export function footnoteAt(state: EditorState, from: number): NoteTarget | undef
   const cached = targets.get(tree)
   if (cached)
     return cached.get(from)
-  const fm = frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  const fm = frontMatterEnd(state.doc)
   const definitions: { label: string, from: number, text: string }[] = []
   const references: { label: string, from: number }[] = []
   tree.iterate({

@@ -4,7 +4,7 @@ import { EditorSelection, type EditorState, Prec, Text, type Range, type Transac
 import { Decoration, EditorView, keymap } from '@codemirror/view'
 import type { TableAvailability, TableCommand } from '../../../shared/table-actions'
 import { toast } from '../utils/toast'
-import { escapeCellText, frontMatterLength } from './markdown-utils'
+import { escapeCellText, frontMatterEnd } from './markdown-utils'
 
 export type { TableCommand } from '../../../shared/table-actions'
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
@@ -88,7 +88,7 @@ function activeTable(state: EditorState): ActiveTable | null {
     return null
   const first = state.doc.lineAt(table.from)
   const last = state.doc.lineAt(table.to)
-  const metadataEnd = frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  const metadataEnd = frontMatterEnd(state.doc)
   if (sel.from < first.from || sel.to > last.to || first.from < metadataEnd)
     return null
   const header = table.getChild('TableHeader')!

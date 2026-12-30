@@ -227,7 +227,7 @@ export const useStore = defineStore(`store`, () => {
 
     const { markdownContent, readingTime: readingTimeResult } = renderer.parseFrontMatterAndContent(editor.value!.getValue())
     readingTime.value = readingTimeResult
-    let outputTemp = renderer.parse(markdownContent)
+    let outputTemp = renderer.parseBody(markdownContent)
     outputTemp = DOMPurify.sanitize(outputTemp)
 
     // 阅读时间及字数统计

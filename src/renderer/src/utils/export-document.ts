@@ -7,14 +7,13 @@ import DOMPurify from 'dompurify'
 import hljs from 'highlight.js'
 import { Marked } from 'marked'
 import mermaid from 'mermaid'
+import { stripFrontMatter } from '../../../shared/front-matter'
 import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
 import markedAlert from './MDAlert'
 import { loadLocalImage } from './local-image'
 
 export type PrintTheme = 'github' | 'newsprint'
-
-const FRONT_MATTER = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -119,7 +118,7 @@ export interface PrintDocumentOptions {
 
 export function parsePrintMarkdown(markdown: string) {
   pendingMermaid = []
-  const raw = exportMarked.parse(markdown.replace(FRONT_MATTER, ''), { async: false })
+  const raw = exportMarked.parse(stripFrontMatter(markdown), { async: false })
   return { raw, mermaidSources: pendingMermaid }
 }
 

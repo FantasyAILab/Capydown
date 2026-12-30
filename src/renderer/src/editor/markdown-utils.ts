@@ -1,3 +1,5 @@
+import type { Text } from '@codemirror/state'
+import { frontMatterLength } from '../../../shared/front-matter'
 import { stripInlineMarkdown, tocLine } from '../../../shared/headings'
 
 /**
@@ -12,15 +14,18 @@ export interface OutlineItem {
   line: number
 }
 
-const FRONT_MATTER_RE = /^(?:﻿)?---[ \t]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/
+// All editor extensions share one scan per immutable CodeMirror document.
+const metadataEnds = new WeakMap<Text, number>()
 
-/** Front Matter 结束处的字符偏移（不存在时为 0） */
-export function frontMatterLength(text: string): number {
-  const m = FRONT_MATTER_RE.exec(text)
-  return m ? m[0].length : 0
+export function frontMatterEnd(doc: Text): number {
+  const cached = metadataEnds.get(doc)
+  if (cached !== undefined) return cached
+  const end = /^\uFEFF?---/.test(doc.sliceString(0, 4)) ? frontMatterLength(doc.toString()) : 0
+  metadataEnds.set(doc, end)
+  return end
 }
 
-export { stripInlineMarkdown }
+export { frontMatterLength, stripInlineMarkdown }
 
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/
 const ATX_RE = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/

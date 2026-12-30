@@ -10,6 +10,7 @@
  */
 
 import * as fs from 'fs/promises'
+import { stripFrontMatter } from '../../shared/front-matter'
 import { prepareWeChatContent, WECHAT_COPIED_MESSAGE } from './wechat'
 
 /** 发布方式 */
@@ -121,10 +122,7 @@ export function generateFrontMatter(metadata: PublishMetadata): string {
   return parts.join('\n')
 }
 
-/** 去掉原文已有的 Front Matter，避免导出后出现两段 */
-export function stripFrontMatter(markdown: string): string {
-  return markdown.replace(/^﻿?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
-}
+export { stripFrontMatter }
 
 export class MarkdownFileAdapter implements PublishAdapter {
   name = 'markdown'

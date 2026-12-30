@@ -4,6 +4,7 @@ import type { Renderer, RendererObject, Tokens } from 'marked'
 import type { ReadTimeResults } from 'reading-time'
 import { cloneDeep, toMerged } from 'es-toolkit'
 import frontMatter from 'front-matter'
+import { parseFrontMatter, stripFrontMatter } from '../../../shared/front-matter'
 
 import hljs from 'highlight.js'
 import { Marked } from 'marked'
@@ -116,27 +117,16 @@ interface ParseResult {
 }
 
 function parseFrontMatterAndContent(markdownText: string): ParseResult {
-  try {
-    const parsed = frontMatter(markdownText)
-    const yamlData = parsed.attributes
-    const markdownContent = parsed.body
-
-    const readingTimeResult = readingTime(markdownContent)
-
-    return {
-      yamlData: yamlData as Record<string, any>,
-      markdownContent,
-      readingTime: readingTimeResult,
+  const { yaml, body } = parseFrontMatter(markdownText)
+  let yamlData: Record<string, unknown> = {}
+  if (yaml) {
+    try {
+      // Decode attributes only. Invalid YAML must never put metadata back into the body.
+      yamlData = frontMatter<Record<string, unknown>>(`---\n${yaml}---`).attributes
     }
+    catch {}
   }
-  catch (error) {
-    console.error(`Error parsing front-matter:`, error)
-    return {
-      yamlData: {},
-      markdownContent: markdownText,
-      readingTime: readingTime(markdownText),
-    }
-  }
+  return { yamlData, markdownContent: body, readingTime: readingTime(body) }
 }
 
 export function initRenderer(opts: IOpts) {
@@ -332,10 +322,13 @@ export function initRenderer(opts: IOpts) {
     get styles() { return styleMapping },
   }))
 
+  const parseBody = (body: string) => parser.parse(body, { async: false })
+
   return {
     buildAddition,
     buildFootnotes,
-    parse: (source: string) => parser.parse(source, { async: false }),
+    parse: (source: string) => parseBody(stripFrontMatter(source)),
+    parseBody,
     setOptions,
     reset,
     parseFrontMatterAndContent,

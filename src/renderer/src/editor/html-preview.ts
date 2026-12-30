@@ -3,7 +3,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorState, StateField } from '@codemirror/state'
 import { BlockWrapper, Decoration, EditorView, WidgetType } from '@codemirror/view'
 import DOMPurify from 'dompurify'
-import { frontMatterLength } from './markdown-utils'
+import { frontMatterEnd } from './markdown-utils'
 import { emptyHtmlSlot, htmlEntity, htmlTag } from './html-editing'
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
@@ -734,9 +734,7 @@ function collectContainers(state: EditorState) {
   const stack: { name: string, from: number, align: string }[] = []
   const tags = new Map<number, Decoration>()
   const wrappers: Range<BlockWrapper>[] = []
-  const fm = /^\uFEFF?---/.test(state.doc.sliceString(0, 4))
-    ? frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
-    : 0
+  const fm = frontMatterEnd(state.doc)
   for (let block = syntaxTree(state).topNode.firstChild; block; block = block.nextSibling) {
     if (block.name !== 'HTMLBlock' || block.from < fm)
       continue

@@ -2,7 +2,7 @@ import type { Range, RangeSet, TransactionSpec } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, StateEffect, StateField, Text } from '@codemirror/state'
 import { BlockWrapper, Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
-import { escapeCellText, frontMatterLength } from './markdown-utils'
+import { escapeCellText, frontMatterEnd } from './markdown-utils'
 import { pasteTableCells, rowCells, runTableCommand, tableContext, tableSelectionExtension } from './table-commands'
 import { openTableMenu, tableHandleIcon } from './table-menu'
 
@@ -400,7 +400,7 @@ function tableDecorations(state: EditorState): {
   const layout: Range<Decoration>[] = []
   const syntax = Decoration.mark({ class: 'cm-lp-table-syntax' })
   const tree = syntaxTree(state)
-  const fm = frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  const fm = frontMatterEnd(state.doc)
   function decorateTable(table: SyntaxNode): void {
     const firstLine = state.doc.lineAt(table.from)
     wrappers.push(wrapper.range(firstLine.from, table.to))
