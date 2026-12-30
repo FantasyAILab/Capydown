@@ -7,6 +7,7 @@ import DOMPurify from 'dompurify'
 import hljs from 'highlight.js'
 import { Marked } from 'marked'
 import mermaid from 'mermaid'
+import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
 import { loadLocalImage } from './local-image'
 
@@ -84,6 +85,9 @@ let pendingMermaid: string[] = []
 const exportMarked = new Marked({
   gfm: true,
   renderer: {
+    heading({ depth, tokens, id }: IndexedHeading) {
+      return `<h${depth}${id ? ` id="${id}"` : ''}>${this.parser.parseInline(tokens)}</h${depth}>\n`
+    },
     code({ text, lang }) {
       const language = (lang || '').trim().split(/\s+/)[0].toLowerCase()
       if (language === 'mermaid') {
@@ -95,7 +99,7 @@ const exportMarked = new Marked({
       return `<pre><code class="hljs${valid ? ` language-${valid}` : ''}">${body}</code></pre>\n`
     },
   },
-}, markedFootnotes)
+}, markedFootnotes, markedToc)
 
 let mermaidSeq = 0
 async function renderMermaidSvg(code: string): Promise<string> {

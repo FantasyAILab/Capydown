@@ -1,3 +1,5 @@
+import { stripInlineMarkdown, tocLine } from '../../../shared/headings'
+
 /**
  * 与编辑器 UI 无关的纯函数：大纲提取、字数统计、换行符检测、模糊匹配。
  * 全部可以在 Node 环境下单元测试（tests/unit/editor.test.ts）。
@@ -18,20 +20,7 @@ export function frontMatterLength(text: string): number {
   return m ? m[0].length : 0
 }
 
-/** 去掉标题文字里的行内 Markdown 标记，用于大纲显示 */
-export function stripInlineMarkdown(text: string): string {
-  return text
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(\*|_)(.+?)\1/g, '$2')
-    .replace(/~~(.+?)~~/g, '$1')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/\\([\\`*_{}[\]()#+\-.!~|>])/g, '$1')
-    .trim()
-}
+export { stripInlineMarkdown }
 
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/
 const ATX_RE = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/
@@ -63,7 +52,7 @@ export function extractOutline(markdown: string): OutlineItem[] {
       paraStart = -1
       continue
     }
-    if (/^\s*$/.test(line)) {
+    if (/^\s*$/.test(line) || tocLine.test(line)) {
       paraStart = -1
       continue
     }

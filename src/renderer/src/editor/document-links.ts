@@ -1,7 +1,7 @@
 import type { EditorState } from '@codemirror/state'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { ensureSyntaxTree, language } from '@codemirror/language'
-import GithubSlugger from 'github-slugger'
+import { headingSlugger } from '../../../shared/headings'
 import * as path from 'path-browserify'
 import { frontMatterLength, stripInlineMarkdown } from './markdown-utils'
 
@@ -56,7 +56,7 @@ export function documentAnchorLine(state: EditorState, fragment: string): number
     ? ensureSyntaxTree(state, state.doc.length, 100) ?? activeLanguage.parser.parse(source)
     : markdown({ base: markdownLanguage }).language.parser.parse(source)
 
-  const slugger = new GithubSlugger()
+  const slugger = headingSlugger()
   let line: number | undefined
   tree.iterate({
     from: frontMatterLength(source),
@@ -70,7 +70,7 @@ export function documentAnchorLine(state: EditorState, fragment: string): number
         const from = atx ? marks[0].to : node.from
         const to = atx ? marks[1]?.from ?? node.to : marks[0].from
         const heading = stripInlineMarkdown(state.doc.sliceString(from, to).replace(/\s*\n\s*/g, ' '))
-        if (slugger.slug(heading) === fragment) {
+        if (slugger(heading) === fragment) {
           line = state.doc.lineAt(node.from).number - 1
           return false
         }

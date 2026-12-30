@@ -408,6 +408,23 @@
   color: var(--lb-muted);
 }
 
+.lb-editor .cm-lp-toc {
+  padding: 0.6em 1em;
+  color: var(--lb-muted);
+  border-left: 2px solid var(--lb-quote-border);
+}
+
+.lb-editor .cm-lp-toc button {
+  display: block;
+  color: var(--lb-link);
+  cursor: pointer;
+  text-align: left;
+}
+
+.lb-editor .cm-lp-toc button:hover {
+  text-decoration: underline;
+}
+
 /* 作者脚注 */
 .lb-editor .cm-lp-footnote {
   vertical-align: super;

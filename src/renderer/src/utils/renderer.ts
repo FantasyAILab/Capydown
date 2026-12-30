@@ -9,6 +9,7 @@ import hljs from 'highlight.js'
 import { Marked } from 'marked'
 import readingTime from 'reading-time'
 
+import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
 import { getStyleString } from '.'
 import markedAlert from './MDAlert'
@@ -199,10 +200,10 @@ export function initRenderer(opts: IOpts) {
   }
 
   const renderer: RendererObject = {
-    heading({ tokens, depth }: Tokens.Heading) {
+    heading({ tokens, depth, id }: IndexedHeading) {
       const text = this.parser.parseInline(tokens)
       const tag = `h${depth}`
-      return styledContent(tag, text)
+      return `<${tag} ${styles(tag)}${id ? ` id="${id}"` : ''}>${text}</${tag}>`
     },
 
     paragraph({ tokens }: Tokens.Paragraph): string {
@@ -327,7 +328,7 @@ export function initRenderer(opts: IOpts) {
   }
 
   // Marked.use() stacks hooks. Register each once so repeated edits cost the same as the first.
-  const parser = new Marked({ breaks: true, renderer }, markedFootnotes, MDKatex({ nonStandard: true }), markedAlert({
+  const parser = new Marked({ breaks: true, renderer }, markedFootnotes, markedToc, MDKatex({ nonStandard: true }), markedAlert({
     get styles() { return styleMapping },
   }))
 

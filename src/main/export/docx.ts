@@ -30,6 +30,7 @@ import {
 } from 'docx'
 import { Marked, type Token, type Tokens } from 'marked'
 import { type FootnoteEntry, indexFootnoteTokens, markedFootnotes } from '../../shared/marked-footnotes'
+import { type IndexedHeading, indexHeadings, markedToc, type TocEntry } from '../../shared/marked-toc'
 import { fitImage, type ImageInfo, readImageInfo } from './image-size'
 
 // ---------------------------------------------------------------------------- 版式常量
@@ -377,13 +378,25 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
         break
       case 'footnoteDefinition':
         break
-      case 'heading':
+      case 'toc':
+        for (const { id, depth, text } of (t.entries ?? []) as TocEntry[]) {
+          out.push(new Paragraph({
+            indent: { left: depth * INDENT_STEP },
+            spacing: { after: 40 },
+            children: [new InternalHyperlink({ anchor: id, children: [textRun(text || id)] })],
+          }))
+        }
+        break
+      case 'heading': {
+        const { id } = t as IndexedHeading
+        const runs = inlineRuns(t.tokens, {}, ctx)
         out.push(new Paragraph({
           heading: HEADINGS[Math.min(Math.max(t.depth, 1), 6) - 1],
-          children: inlineRuns(t.tokens, {}, ctx),
+          children: id ? [new Bookmark({ id, children: runs })] : runs,
           indent: o.indent ? { left: o.indent } : undefined,
         }))
         break
+      }
       case 'paragraph': {
         const imageOnly = isImageOnly(t.tokens)
         out.push(new Paragraph({
@@ -477,10 +490,10 @@ function headingStyle(sizeHalfPt: number, before: number, after: number): { run:
   }
 }
 
-const wordMarkdown = new Marked({ gfm: true }, markedFootnotes)
+const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc)
 
 function wordTokens(markdown: string) {
-  return indexFootnoteTokens(wordMarkdown.lexer(markdown.replace(FRONT_MATTER, '')))
+  return indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(markdown.replace(FRONT_MATTER, ''))))
 }
 
 export function buildDocument(markdown: string, images: Map<string, LoadedImage | null>): Document {

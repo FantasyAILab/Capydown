@@ -13,7 +13,8 @@ import { footnoteAt } from './footnotes'
 import { deleteInlineBoundary } from './format'
 import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainers, type HtmlPreviewOptions, inlineHtmlRanges, insideHtmlSource, renderedEntity } from './html-preview'
 import { deleteHtmlBoundary, htmlEditing, htmlTag } from './html-editing'
-import { frontMatterLength } from './markdown-utils'
+import { tocHierarchy, tocLine } from '../../../shared/headings'
+import { extractOutline, frontMatterLength, type OutlineItem } from './markdown-utils'
 import { tableEditing } from './table-editing'
 import { tableMouseSelection } from './table-pointer'
 
@@ -117,6 +118,35 @@ class BulletWidget extends WidgetType {
     el.className = 'cm-lp-bullet'
     el.textContent = BULLETS[this.depth % BULLETS.length]
     return el
+  }
+}
+
+class TocWidget extends WidgetType {
+  constructor(readonly entries: (OutlineItem & { depth: number })[]) {
+    super()
+  }
+
+  toDOM(view: EditorView) {
+    const nav = document.createElement('nav')
+    nav.className = 'cm-lp-toc'
+    nav.setAttribute('aria-label', '目录')
+    if (!this.entries.length) nav.textContent = '暂无标题'
+    for (const { line, depth, text } of this.entries) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = text || '未命名标题'
+      button.style.marginLeft = `${depth * 1.5}em`
+      button.addEventListener('mousedown', e => e.preventDefault())
+      button.addEventListener('click', () => {
+        view.dispatch({ selection: { anchor: view.state.doc.line(line + 1).from }, scrollIntoView: true })
+        view.focus()
+      })
+      nav.append(button)
+    }
+    nav.addEventListener('click', (e) => {
+      if (e.target === nav) placeCursor(view, nav)
+    })
+    return nav
   }
 }
 
@@ -330,6 +360,7 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
   const config = state.facet(livePreviewConfig)
   const sel = state.selection.ranges
   const decos: Range<Decoration>[] = []
+  let toc: TocWidget | undefined
 
   const selectionInside = (from: number, to: number) => sel.some(r => r.from >= from && r.to <= to)
   // The text-facing edge belongs to the visible content. A caret at the end of
@@ -444,6 +475,14 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           return false
         }
         case 'Link': {
+          const line = doc.lineAt(from)
+          if (to - from === 5 && tocLine.test(line.text)) {
+            if (!selectionInsideLine(from)) {
+              toc ??= new TocWidget(tocHierarchy(extractOutline(doc.toString())))
+              add(Decoration.replace({ widget: toc, block: true }), line.from, line.to)
+            }
+            return false
+          }
           const marks = node.getChildren('LinkMark')
           if (marks.length < 2)
             return
