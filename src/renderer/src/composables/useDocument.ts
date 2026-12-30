@@ -35,17 +35,64 @@ export function useDocument() {
 
   async function writeDirtyDocument() {
     const ed = editor()
-    const path = wb.docPath
-    if (!ed || !path || store.currentFileType !== 'markdown')
+    let path = wb.docPath
+    if (!ed || !path || !wb.docFingerprint || store.currentFileType !== 'markdown')
       return false
-    while (wb.dirty && wb.docPath === path && editor() === ed) {
+    const active = () => wb.docPath === path && editor() === ed
+    let expected: string | null = wb.docFingerprint
+    while (wb.dirty && active()) {
       const content = ed.getValue()
-      if (!await fileTree.updateFileContent(path, content))
-        return false
-      if (wb.docPath === path && editor() === ed && ed.getValue() === content)
-        wb.dirty = false
+      let result = await fileTree.updateFileContent(path, content, expected)
+      if (!result || !active()) return false
+      if (!result.ok) {
+        clearTimeout(saveTimer)
+        wb.autosavePaused = true
+        const choice = await window.$api.resolveSaveConflict(path, result.diskFingerprint === null)
+        if (!active()) return false
+        if (choice === 'overwrite') {
+          // Confirm only the observed version. A second external edit must prompt again.
+          expected = result.diskFingerprint
+          continue
+        }
+        if (choice === 'reload' && result.diskContent !== null && ed.getValue() === content) {
+          ed.loadDocument(result.diskContent)
+          wb.docFingerprint = result.diskFingerprint
+          wb.autosavePaused = false
+          wb.dirty = false
+          loadedTick.value++
+          toast.success('已从磁盘重新加载')
+          return true
+        }
+        if (choice !== 'copy') {
+          toast.error('自动保存已暂停，请手动保存以解决冲突')
+          return false
+        }
+        result = await window.$api.saveConflictCopy(path, content)
+        if (!active()) return false
+        path = result.path
+        wb.docPath = path
+        store.currentFilePath = path
+        remember(path)
+        toast.success(`已另存副本：${path}`)
+        void revealCopy(path)
+      }
+      expected = result.fingerprint
+      wb.docFingerprint = expected
+      wb.autosavePaused = false
+      if (ed.getValue() === content) wb.dirty = false
     }
     return !wb.dirty
+  }
+
+  async function revealCopy(path: string) {
+    try {
+      if (!await fileTree.loadFileTree()) return
+      const node = await fileTree.findPath(path)
+      if (node && wb.docPath === path) fileTree.selectNode(node)
+    }
+    catch {
+      toast.error('副本已保存，请刷新文件树')
+    }
   }
 
   function flushSave(): Promise<boolean> {
@@ -55,7 +102,10 @@ export function useDocument() {
     if (!wb.dirty)
       return Promise.resolve(true)
     wb.saving = true
-    saving = writeDirtyDocument().finally(() => {
+    saving = writeDirtyDocument().catch((error) => {
+      toast.error(`保存文件失败：${error}`)
+      return false
+    }).finally(() => {
       wb.saving = false
       saving = undefined
     })
@@ -67,7 +117,7 @@ export function useDocument() {
       return
     wb.dirty = true
     clearTimeout(saveTimer)
-    saveTimer = setTimeout(flushSave, SAVE_DELAY)
+    if (!wb.autosavePaused) saveTimer = setTimeout(flushSave, SAVE_DELAY)
   }
 
   function remember(path: string) {
@@ -84,7 +134,7 @@ export function useDocument() {
     const type = fileTypeOf(node.name)
     fileTree.selectNode(node)
     try {
-      const content = type === 'markdown' || type === 'other' ? await fileTree.readFileContent(node.path) : ''
+      const snapshot = type === 'markdown' || type === 'other' ? await fileTree.readFileContent(node.path) : null
       if (request !== navigation || ed !== editor())
         return false
       if (wb.dirty && !await flushSave()) {
@@ -97,7 +147,9 @@ export function useDocument() {
       store.currentFileType = type
       store.currentFilePath = node.path
       wb.docPath = node.path
-      ed.loadDocument(content, !isWritableDocument(node.path))
+      wb.docFingerprint = snapshot?.fingerprint ?? null
+      wb.autosavePaused = false
+      ed.loadDocument(snapshot?.content ?? '', !isWritableDocument(node.path))
       wb.dirty = false
       if (type === 'markdown')
         remember(node.path)
@@ -218,6 +270,8 @@ export function useDocument() {
     clearTimeout(saveTimer)
     wb.dirty = false
     wb.docPath = ''
+    wb.docFingerprint = null
+    wb.autosavePaused = false
     store.currentFilePath = ''
     store.currentFileType = 'markdown'
     editor()?.loadDocument('', true)

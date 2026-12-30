@@ -335,25 +335,14 @@ export const useFileTreeStore = defineStore('fileTree', () => {
     return null
   }
 
-  // 读取文件内容
-  const readFileContent = async (filePath: string) => {
-    return window.$api.readFile(filePath)
-  }
-
-  // 更新文件内容
-  const updateFileContent = async (filePath: string, content: string) => {
+  const readFileContent = (filePath: string) => window.$api.readFile(filePath, true)
+  const updateFileContent = async (filePath: string, content: string, expected: string | null) => {
     try {
-      const result = await window.$api.updateFile(filePath, content)
-      if (result) {
-        return result
-      } else {
-        toast.error('保存文件失败')
-        return ''
-      }
-    } catch (e) {
-      console.error('updateFileContent error', e)
-      toast.error('保存文件失败')
-      return ''
+      return await window.$api.updateFile(filePath, content, expected)
+    }
+    catch (error) {
+      toast.error(`保存文件失败：${error}`)
+      return null
     }
   }
 

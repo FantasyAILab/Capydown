@@ -1,3 +1,6 @@
+import type { DocumentSnapshot, SavedDocument, SaveConflictChoice, SaveResult } from '../shared/document-version'
+import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
+
 interface FileNodeData {
   id: string
   name: string
@@ -40,16 +43,20 @@ interface CapydownAPI {
   createFile: (dirPath: string, fileName: string, content: string) => Promise<string>
   renameFile: (filePath: string, newName: string) => Promise<string>
   removeFile: (filePath: string) => Promise<string>
-  readFile: (filePath: string) => Promise<string>
+  readFile(filePath: string): Promise<string>
+  readFile(filePath: string, versioned: true): Promise<DocumentSnapshot>
   readImageAsBase64: (filePath: string) => Promise<string>
   /** 图片保存到文档旁的 assets/，返回 Markdown 相对路径 */
   saveImageAsset: (docPath: string, fileName: string, mime: string, base64: string) => Promise<string>
   readPdfAsBase64: (filePath: string) => Promise<string>
-  updateFile: (filePath: string, content: string) => Promise<string>
-  moveFileOrFolder: (sourcePath: string, targetPath: string, strategy?: import('../shared/file-transfer').ConflictStrategy) => Promise<import('../shared/file-transfer').TransferResult>
-  copyFile: (sourcePath: string, targetPath: string, strategy?: import('../shared/file-transfer').ConflictStrategy) => Promise<import('../shared/file-transfer').TransferResult>
+  updateFile(filePath: string, content: string): Promise<string>
+  updateFile(filePath: string, content: string, expected: string | null): Promise<SaveResult>
+  resolveSaveConflict: (filePath: string, deleted: boolean) => Promise<SaveConflictChoice>
+  saveConflictCopy: (filePath: string, content: string) => Promise<SavedDocument>
+  moveFileOrFolder: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy) => Promise<TransferResult>
+  copyFile: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy) => Promise<TransferResult>
 
-  resolveTransferConflict: (targetPath: string, canReplace: boolean) => Promise<import('../shared/file-transfer').ConflictStrategy>
+  resolveTransferConflict: (targetPath: string, canReplace: boolean) => Promise<ConflictStrategy>
 
   // 工作空间 API
   createWorkspace: (path: string) => Promise<boolean>

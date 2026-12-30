@@ -398,7 +398,7 @@ async function renameCurrent(name: string) {
   const node = fileTree.findNodeByPath(fileTree.fileTree, wb.docPath)
   if (!node)
     return
-  await doc.flushSave()
+  if (!await doc.flushSave()) return
   const oldPath = node.path
   const result = await fileTree.renameNode(node, name)
   if (result) {
@@ -508,10 +508,13 @@ function runCommand(id: string) {
     case 'file.new': emitter.emit('new-file'); break
     case 'file.quickOpen': openPalette('files'); break
     case 'app.commandPalette': openPalette('commands'); break
-    case 'file.save':
+    case 'file.save': {
       if (!isWritableDocument(wb.docPath)) break
-      doc.flushSave().then(ok => ok && wb.docPath && toast.success('已保存', { duration: 1200 }))
+      const tick = loadedTick.value
+      const path = wb.docPath
+      doc.flushSave().then(ok => ok && tick === loadedTick.value && path === wb.docPath && toast.success('已保存', { duration: 1200 }))
       break
+    }
     case 'file.rename': renaming.value = !!wb.docPath; break
     case 'file.import': store.importMarkdownContent(); break
     case 'file.exportMd': store.exportEditorContent2MD(); break
@@ -650,7 +653,7 @@ watch(() => wb.wechatOpen, async (open) => {
 // 新工作区先清除旧文档；根目录和编辑器就绪后恢复该工作区的文档。
 watch(() => fileTree.currentWorkspacePath, () => doc.resetDocument(), { flush: 'sync' })
 watch([editorRef, () => fileTree.readyWorkspaceRevision], ([ed]) => {
-  if (ed && fileTree.readyWorkspace && fileTree.readyWorkspace === fileTree.currentWorkspacePath)
+  if (ed && !wb.docPath && fileTree.readyWorkspace && fileTree.readyWorkspace === fileTree.currentWorkspacePath)
     void doc.openInitial().finally(markAppReady)
 })
 

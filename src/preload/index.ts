@@ -1,3 +1,4 @@
+import type { SavedDocument, SaveConflictChoice } from '../shared/document-version'
 import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
 import type { MarkdownImportResult } from '../shared/markdown-import'
@@ -56,16 +57,20 @@ const api = {
     ipcRenderer.invoke('rename-file', { filePath, newName }),
   removeFile: (filePath: string) => 
     ipcRenderer.invoke('remove-file', { filePath }),
-  readFile: (filePath: string) => 
-    ipcRenderer.invoke('read-file', { filePath }),
+  readFile: (filePath: string, versioned = false) =>
+    ipcRenderer.invoke('read-file', { filePath, versioned }),
   readImageAsBase64: (filePath: string) => 
     ipcRenderer.invoke('read-image-as-base64', { filePath }),
   saveImageAsset: (docPath: string, fileName: string, mime: string, base64: string) =>
     ipcRenderer.invoke('save-image-asset', { docPath, fileName, mime, base64 }),
   readPdfAsBase64: (filePath: string) => 
     ipcRenderer.invoke('read-pdf-as-base64', { filePath }),
-  updateFile: (filePath: string, content: string) => 
-    ipcRenderer.invoke('update-file', { filePath, content }),
+  updateFile: (filePath: string, content: string, expected?: string | null) =>
+    ipcRenderer.invoke('update-file', { filePath, content, expected }),
+  resolveSaveConflict: (filePath: string, deleted: boolean): Promise<SaveConflictChoice> =>
+    ipcRenderer.invoke('resolve-save-conflict', { filePath, deleted }),
+  saveConflictCopy: (filePath: string, content: string): Promise<SavedDocument> =>
+    ipcRenderer.invoke('save-conflict-copy', { filePath, content }),
   moveFileOrFolder: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy): Promise<TransferResult> =>
     ipcRenderer.invoke('move-file-or-folder', { sourcePath, targetPath, strategy }),
   copyFile: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy): Promise<TransferResult> =>

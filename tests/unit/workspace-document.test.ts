@@ -4,14 +4,23 @@ import { ref } from 'vue'
 import type { FileNode } from '../../src/renderer/src/types'
 
 const { tree, wb, workspace, editor, store } = vi.hoisted(() => {
-  const editor = { value: '', readOnly: false, getValue() { return this.value }, loadDocument(content: string, readOnly = false) { this.value = content; this.readOnly = readOnly }, focus: vi.fn() }
+  const editor = {
+    value: '',
+    readOnly: false,
+    getValue() { return this.value },
+    loadDocument(content: string, readOnly = false) {
+      this.value = content
+      this.readOnly = readOnly
+    },
+    focus: vi.fn(),
+  }
   return {
     editor,
     store: { editor, currentFileType: 'markdown', currentFilePath: '' },
-    wb: { docPath: '', dirty: false, saving: false },
+    wb: { docFingerprint: 'base', autosavePaused: false, docPath: '', dirty: false, saving: false },
     workspace: { currentWorkspaceId: 'A', setCurrentWorkspace: vi.fn(() => true), closeCurrentWorkspace: vi.fn() },
     tree: {
-      fileTree: [], currentWorkspacePath: '/A', selectNode: vi.fn(),
+      fileTree: [] as FileNode[], loadFileTree: vi.fn(), currentWorkspacePath: '/A', selectNode: vi.fn(),
       readFileContent: vi.fn(), updateFileContent: vi.fn(), findNodeByPath: vi.fn(),
       findPath: vi.fn(), loadChildren: vi.fn(),
     },
@@ -29,13 +38,20 @@ function deferred<T>(): { resolve: (result: T) => void, promise: Promise<T> } {
   return { resolve, promise }
 }
 
+const snapshot = (content: string) => ({ content, fingerprint: 'version-' + content })
+const saved = (fingerprint: string) => ({ ok: true, path: '/A/current.md', fingerprint })
+const conflict = { ok: false, conflict: true, diskContent: 'external', diskFingerprint: 'changed' }
+
 describe('workspace document navigation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.stubGlobal('ref', ref)
     vi.stubGlobal('useStorage', (_key: string, value: string[]) => ref(value))
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem: vi.fn() })
-    vi.stubGlobal('toast', { error: vi.fn() })
+    vi.stubGlobal('toast', { error: vi.fn(), success: vi.fn() })
+    vi.stubGlobal('window', { $api: { resolveSaveConflict: vi.fn(), saveConflictCopy: vi.fn() } })
+    wb.docFingerprint = 'base'
+    wb.autosavePaused = false
     tree.fileTree = []
     tree.loadChildren.mockReset()
     tree.readFileContent.mockReset()
@@ -47,27 +63,31 @@ describe('workspace document navigation', () => {
     store.currentFileType = 'markdown'
     editor.value = 'current'
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 
   it.each(['md', 'MARKDOWN', 'mdown', 'mkd', 'MkDn'])('loads and saves .%s as Markdown', async (ext) => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
     const path = '/A/test.' + ext
-    tree.readFileContent.mockResolvedValue('original')
-    tree.updateFileContent.mockResolvedValue(path)
+    tree.readFileContent.mockResolvedValue(snapshot('original'))
+    tree.updateFileContent.mockResolvedValue(saved('new'))
     await doc.openNode(file(path))
     expect(editor.readOnly).toBe(false)
     editor.value = 'edited'
     doc.markDirty()
     expect(wb.dirty).toBe(true)
     expect(await doc.flushSave()).toBe(true)
-    expect(tree.updateFileContent).toHaveBeenCalledWith(path, 'edited')
+    expect(tree.updateFileContent).toHaveBeenCalledWith(path, 'edited', 'version-original')
+    expect(wb.docFingerprint).toBe('new')
   })
 
   it.each(['notes.txt', 'md', 'notes.md.bak', '.md', 'data.json'])('opens %s read-only', async (name) => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    tree.readFileContent.mockResolvedValue('original')
+    tree.readFileContent.mockResolvedValue(snapshot('original'))
     await doc.openNode(file('/A/' + name))
     expect(editor.readOnly).toBe(true)
     doc.markDirty()
@@ -79,7 +99,7 @@ describe('workspace document navigation', () => {
   it.each([true, false])('waits for a pending dirty save before closing (success: %s)', async (ok) => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    const save = deferred<string>()
+    const save = deferred<ReturnType<typeof saved> | null>()
     tree.updateFileContent.mockReturnValueOnce(save.promise)
     doc.markDirty()
     const close = vi.fn()
@@ -92,20 +112,111 @@ describe('workspace document navigation', () => {
     const closing = guard.onClose({ preventDefault: vi.fn() })
     expect(tree.updateFileContent).toHaveBeenCalledOnce()
     expect(close).not.toHaveBeenCalled()
-    save.resolve(ok ? wb.docPath : '')
+    save.resolve(ok ? saved('new') : null)
     await closing
     expect(wb.dirty).toBe(!ok)
     expect(close).toHaveBeenCalledTimes(Number(ok))
   })
 
+  it('retries an overwrite only against the version explicitly confirmed', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValueOnce(conflict).mockResolvedValueOnce(saved('new'))
+    vi.mocked(window.$api.resolveSaveConflict).mockResolvedValue('overwrite')
+    expect(await doc.flushSave()).toBe(true)
+    expect(tree.updateFileContent.mock.calls).toEqual([
+      [wb.docPath, 'current', 'base'], [wb.docPath, 'current', 'changed'],
+    ])
+    expect(wb.docFingerprint).toBe('new')
+    expect(wb.dirty).toBe(false)
+  })
+
+  it('reloads the disk snapshot including empty files without saving local edits', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValue({ ...conflict, diskContent: '' })
+    vi.mocked(window.$api.resolveSaveConflict).mockResolvedValue('reload')
+    expect(await useDocument().flushSave()).toBe(true)
+    expect(tree.updateFileContent).toHaveBeenCalledOnce()
+    expect(editor.value).toBe('')
+    expect(wb.docFingerprint).toBe('changed')
+    expect(wb.dirty).toBe(false)
+  })
+
+  it('continues editing a saved copy with its own baseline', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    wb.dirty = true
+    const copy = '/A/copy.md'
+    tree.updateFileContent.mockResolvedValueOnce(conflict).mockResolvedValueOnce(saved('edited'))
+    vi.mocked(window.$api.resolveSaveConflict).mockResolvedValue('copy')
+    vi.mocked(window.$api.saveConflictCopy).mockResolvedValue({ ok: true, path: copy, fingerprint: 'copy' })
+    expect(await doc.flushSave()).toBe(true)
+    expect(window.$api.saveConflictCopy).toHaveBeenCalledWith('/A/current.md', 'current')
+    expect(wb.docPath).toBe(copy)
+    expect(store.currentFilePath).toBe(copy)
+    expect(wb.dirty).toBe(false)
+    editor.value = 'more'
+    doc.markDirty()
+    await doc.flushSave()
+    expect(tree.updateFileContent).toHaveBeenLastCalledWith(copy, 'more', 'copy')
+  })
+
+  it('pauses autosave on cancel, retaining both the baseline and dirty edits', async () => {
+    vi.useFakeTimers()
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    tree.updateFileContent.mockResolvedValue(conflict)
+    vi.mocked(window.$api.resolveSaveConflict).mockResolvedValue('cancel')
+    doc.markDirty()
+    await vi.advanceTimersByTimeAsync(650)
+    doc.markDirty()
+    await vi.advanceTimersByTimeAsync(650)
+    expect(tree.updateFileContent).toHaveBeenCalledOnce()
+    expect(editor.value).toBe('current')
+    expect(wb.docFingerprint).toBe('base')
+    expect(wb.dirty).toBe(true)
+    expect(await doc.flushSave()).toBe(false)
+    expect(tree.updateFileContent).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps newer edits made while the conflict dialog is pending', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValue(conflict)
+    vi.mocked(window.$api.resolveSaveConflict).mockImplementation(async () => {
+      editor.value = 'newer edit'
+      return 'reload' as const
+    })
+    expect(await doc.flushSave()).toBe(false)
+    expect(editor.value).toBe('newer edit')
+    expect(wb.dirty).toBe(true)
+    expect(wb.autosavePaused).toBe(true)
+  })
+
+  it('retains the original path and unsaved text when a conflict copy fails', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValue(conflict)
+    vi.mocked(window.$api.resolveSaveConflict).mockResolvedValue('copy')
+    vi.mocked(window.$api.saveConflictCopy).mockRejectedValue(new Error('disk full'))
+    expect(await useDocument().flushSave()).toBe(false)
+    expect(wb.docPath).toBe('/A/current.md')
+    expect(wb.dirty).toBe(true)
+    expect(editor.value).toBe('current')
+    expect(wb.docFingerprint).toBe('base')
+  })
+
   it('never lets a late file read replace a later click', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    const slow = deferred<string>()
-    tree.readFileContent.mockReturnValueOnce(slow.promise).mockResolvedValueOnce('fast')
+    const slow = deferred<ReturnType<typeof snapshot>>()
+    tree.readFileContent.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(snapshot('fast'))
     const previous = doc.openNode(file('/A/slow.md'))
     await doc.openNode(file('/A/fast.md'))
-    slow.resolve('slow')
+    slow.resolve(snapshot('slow'))
     await previous
     expect(wb.docPath).toBe('/A/fast.md')
     expect(editor.value).toBe('fast')
@@ -114,17 +225,17 @@ describe('workspace document navigation', () => {
   it('saves edits typed during an in-flight save before switching to the last selected workspace', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    const save = deferred<string>()
-    tree.updateFileContent.mockReturnValueOnce(save.promise).mockResolvedValueOnce('/A/current.md')
+    const save = deferred<ReturnType<typeof saved> | null>()
+    tree.updateFileContent.mockReturnValueOnce(save.promise).mockResolvedValueOnce(saved('second'))
     wb.dirty = true
     const first = doc.changeWorkspace('B')
     editor.value = 'updated while saving'
     const second = doc.changeWorkspace('C')
-    save.resolve('/A/current.md')
+    save.resolve(saved('first'))
     expect(await Promise.all([first, second])).toEqual([false, true])
     expect(tree.updateFileContent.mock.calls).toEqual([
-      ['/A/current.md', 'current'],
-      ['/A/current.md', 'updated while saving'],
+      ['/A/current.md', 'current', 'base'],
+      ['/A/current.md', 'updated while saving', 'first'],
     ])
     expect(workspace.setCurrentWorkspace.mock.calls).toEqual([['C']])
     expect(wb.dirty).toBe(false)
@@ -133,12 +244,12 @@ describe('workspace document navigation', () => {
   it('cancels a pending switch when the current workspace is reselected during a save', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    const save = deferred<string>()
+    const save = deferred<ReturnType<typeof saved> | null>()
     tree.updateFileContent.mockReturnValueOnce(save.promise)
     wb.dirty = true
     const pending = doc.changeWorkspace('B')
     expect(await doc.changeWorkspace('A')).toBe(true)
-    save.resolve('/A/current.md')
+    save.resolve(saved('first'))
     expect(await pending).toBe(false)
     expect(workspace.setCurrentWorkspace).not.toHaveBeenCalled()
     expect(wb.dirty).toBe(false)
@@ -147,7 +258,7 @@ describe('workspace document navigation', () => {
   it('retains the edited document when writing fails during a switch or close', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    tree.updateFileContent.mockResolvedValue('')
+    tree.updateFileContent.mockResolvedValue(null)
     wb.dirty = true
     expect(await doc.changeWorkspace('B')).toBe(false)
     expect(await doc.changeWorkspace(null)).toBe(false)
@@ -161,12 +272,12 @@ describe('workspace document navigation', () => {
   it('reports only the latest failed switch when requests overlap', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
     const doc = useDocument()
-    const save = deferred<string>()
+    const save = deferred<ReturnType<typeof saved> | null>()
     tree.updateFileContent.mockReturnValue(save.promise)
     wb.dirty = true
     const first = doc.changeWorkspace('B')
     const latest = doc.changeWorkspace('C')
-    save.resolve('')
+    save.resolve(null)
 
     expect(await Promise.all([first, latest])).toEqual([false, false])
     expect(workspace.setCurrentWorkspace).not.toHaveBeenCalled()
@@ -185,7 +296,7 @@ describe('workspace document navigation', () => {
     tree.loadChildren
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise)
-    tree.readFileContent.mockResolvedValue('nested')
+    tree.readFileContent.mockResolvedValue(snapshot('nested'))
 
     const opening = doc.openInitial()
     await Promise.resolve()

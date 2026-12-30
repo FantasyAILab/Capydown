@@ -1,3 +1,5 @@
+import type { SaveConflictChoice } from '../shared/document-version'
+import { readDocument, saveConflictCopy } from './document-version'
 import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy } from '../shared/file-transfer'
 import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
@@ -119,8 +121,8 @@ export const initIpcMain = () => {
     return removeFile(dirName, fileName);
   })
 
-  ipcMain.handle('read-file', async (_, { filePath }) => {
-    return fs.readFile(filePath, 'utf8');
+  ipcMain.handle('read-file', async (_, { filePath, versioned }) => {
+    return versioned ? readDocument(filePath) : fs.readFile(filePath, 'utf8')
   })
 
   ipcMain.handle('read-image-as-base64', async (_, { filePath }) => {
@@ -199,10 +201,23 @@ export const initIpcMain = () => {
     }
   })
 
-  ipcMain.handle('update-file', async (_, { filePath, content }) => {
-    const dirName = path.dirname(filePath);
-    const fileName = path.basename(filePath);
-    return updateContent2File(dirName, fileName, content);
+  ipcMain.handle('update-file', async (_, { filePath, content, expected }) => {
+    return updateContent2File(path.dirname(filePath), path.basename(filePath), content, expected)
+  })
+
+  ipcMain.handle('save-conflict-copy', (_, { filePath, content }) => saveConflictCopy(filePath, content))
+
+  ipcMain.handle('resolve-save-conflict', async (event, { filePath, deleted }): Promise<SaveConflictChoice> => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return 'cancel'
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: `“${path.basename(filePath)}”已在外部${deleted ? '删除' : '修改'}`,
+      detail: deleted ? '可以另存副本或重新创建原文件。' : '重新加载将放弃本地修改。覆盖磁盘将替换外部修改。另存副本可保留两个版本。',
+      buttons: deleted ? ['取消', '另存副本', '重新创建'] : ['取消', '另存副本', '覆盖磁盘', '从磁盘重新加载'],
+      defaultId: 1, cancelId: 0,
+    })
+    return response === 1 ? 'copy' : response === 2 ? 'overwrite' : response === 3 ? 'reload' : 'cancel'
   })
 
   ipcMain.handle('move-file-or-folder', async (_, { sourcePath, targetPath, strategy }) => {

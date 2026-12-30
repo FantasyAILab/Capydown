@@ -2,8 +2,6 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive, ref, watch } from 'vue'
 import { createPinia, defineStore, setActivePinia } from 'pinia'
 import type { FileNode } from '../../src/renderer/src/types'
-import type { useWorkspaceStore } from '../../src/renderer/src/stores/workspace'
-import type { useFileTreeStore } from '../../src/renderer/src/stores/fileTree'
 
 const file = (path: string, type: FileNode['type'] = 'file'): FileNode => ({
   id: path, name: path.split('/').pop()!, type, path,
@@ -15,9 +13,9 @@ function deferred<T>(): { resolve: (result: T) => void, promise: Promise<T> } {
   return { resolve, promise }
 }
 
-const read = vi.fn<(path: string, shallow: boolean) => Promise<FileNode[]>>()
+const read = vi.fn<[string, boolean], Promise<FileNode[]>>()
 
-async function stores(): Promise<{ workspace: ReturnType<typeof useWorkspaceStore>, tree: ReturnType<typeof useFileTreeStore> }> {
+async function stores() {
   const { useWorkspaceStore } = await import('../../src/renderer/src/stores/workspace')
   const { useFileTreeStore } = await import('../../src/renderer/src/stores/fileTree')
   return { workspace: useWorkspaceStore(), tree: useFileTreeStore() }
@@ -39,7 +37,21 @@ describe('workspace file tree', () => {
     read.mockReset()
     vi.stubGlobal('window', { $api: { readDirectoryTree: read } })
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('requests versioned reads and forwards the baseline and conflict unchanged', async () => {
+    read.mockResolvedValue([])
+    const snapshot = { content: 'text', fingerprint: 'version' }
+    const conflict = { ok: false, conflict: true, diskContent: 'external', diskFingerprint: 'other' }
+    const readFile = vi.fn().mockResolvedValue(snapshot)
+    const updateFile = vi.fn().mockResolvedValue(conflict)
+    Object.assign(window.$api, { readFile, updateFile })
+    const { tree } = await stores()
+    expect(await tree.readFileContent('/A/file.md')).toEqual(snapshot)
+    expect(readFile).toHaveBeenCalledWith('/A/file.md', true)
+    expect(await tree.updateFileContent('/A/file.md', 'local', 'version')).toEqual(conflict)
+    expect(updateFile).toHaveBeenCalledWith('/A/file.md', 'local', 'version')
+  })
 
   it.each(['abort', 'keep-both', 'replace'])('respects the transfer conflict choice %s', async (strategy) => {
     read.mockResolvedValue([])

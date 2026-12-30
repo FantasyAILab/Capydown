@@ -3,6 +3,7 @@
  */
 
 import type { ConflictStrategy } from '../shared/file-transfer'
+import { saveDocument } from './document-version'
 import { transferNode } from './file-transfer'
 import * as fs from 'fs';
 import * as path from 'path';
@@ -69,9 +70,11 @@ export const writeContent2File = async (dirname: string, filename: string, conte
   }
 }
 
-export const updateContent2File = async (dirname: string, filename: string, content: string) => {
+export const updateContent2File = async (dirname: string, filename: string, content: string, expected?: string | null) => {
+  const filePath = path.join(dirname, filename)
+  if (expected !== undefined) return saveDocument(filePath, content, expected)
+  // Legacy post API returns a path or an empty string.
   try {
-    const filePath = path.join(dirname, filename);
     await promiseFs.writeFile(filePath, content, { encoding: 'utf-8' });
     return filePath;
   } catch(e) {

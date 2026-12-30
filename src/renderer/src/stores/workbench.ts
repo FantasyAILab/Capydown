@@ -73,6 +73,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
 
   // ------------------------------------------------------------- 当前文档
   const docPath = ref('')
+  const docFingerprint = ref<string | null>(null)
+  const autosavePaused = ref(false)
   const docName = computed(() => {
     const base = docPath.value.split(/[\\/]/).pop() || ''
     return stripMarkdownExtension(base)
@@ -111,6 +113,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     setTheme,
     toggleDark,
     docPath,
+    docFingerprint,
+    autosavePaused,
     docName,
     dirty,
     saving,
