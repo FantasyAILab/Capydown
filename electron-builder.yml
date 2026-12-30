@@ -13,7 +13,7 @@ files:
   - '!tests/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{vitest.config.ts,doocs.vite.config.ts,eslint.config.mjs,components.json,uno.config.ts,tailwind.config.cjs,postcss.config.mjs}'
-  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md,README.en.md,CLAUDE.md}'
+  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md,README.zh-CN.md,CLAUDE.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml,pnpm-workspace.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
@@ -105,6 +105,6 @@ npmRebuild: false
 # electron-updater 读取的发布源（应用内目前尚未启用自动更新）
 publish:
   provider: github
-  owner: melonlee
+  owner: FantasyAILab
   repo: capydown
   releaseType: draft
