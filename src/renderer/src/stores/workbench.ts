@@ -42,6 +42,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const sourceMode = ref(false)
   const focusMode = useStorage('lb-focus-mode', false)
   const typewriterMode = useStorage('lb-typewriter-mode', false)
+  const spellcheck = useStorage('lb-spellcheck', false)
 
   // ------------------------------------------------------------- 主题
   const editorTheme = useStorage<EditorThemeName>('lb-editor-theme', 'github')
@@ -102,6 +103,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     sourceMode: sourceMode.value,
     focusMode: focusMode.value,
     typewriterMode: typewriterMode.value,
+    spellcheck: spellcheck.value,
     sidebar: sidebarOpen.value,
     sidebarTab: sidebarTab.value,
     statusBar: statusBarVisible.value,
@@ -120,6 +122,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     sourceMode,
     focusMode,
     typewriterMode,
+    spellcheck,
     editorTheme,
     followSystem,
     effectiveTheme,

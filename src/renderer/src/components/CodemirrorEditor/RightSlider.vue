@@ -74,6 +74,15 @@ const formatOptions = ref<Format[]>([`rgb`, `hex`, `hsl`, `hsv`])
       </section>
 
       <section class="lb-prefs-section">
+        <h2>写作</h2>
+        <label class="lb-prefs-row">
+          <span>系统拼写检查</span>
+          <Switch :checked="wb.spellcheck" @update:checked="(v: boolean) => (wb.spellcheck = v)" />
+        </label>
+        <p class="lb-prefs-note">使用系统词典检查正文，跳过代码、链接和公式。</p>
+      </section>
+
+      <section class="lb-prefs-section">
         <h2>本地图片目录</h2>
         <input v-model.trim="wb.imageFolder" class="w-full rounded border bg-transparent p-2" list="image-folders" placeholder="./assets" aria-label="本地图片目录">
         <datalist id="image-folders">

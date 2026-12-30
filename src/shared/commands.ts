@@ -82,6 +82,7 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'view.files', label: '文件', category: '视图', accelerator: 'Ctrl+CmdOrCtrl+3', acceleratorOther: 'Shift+CmdOrCtrl+3' },
   { id: 'view.focus', label: '专注模式', category: '视图', accelerator: 'F8' },
   { id: 'view.typewriter', label: '打字机模式', category: '视图', accelerator: 'F9' },
+  { id: 'view.spellcheck', label: '系统拼写检查', category: '视图' },
   { id: 'view.statusBar', label: '显示 / 隐藏状态栏', category: '视图' },
   { id: 'view.wechat', label: '公众号预览', category: '视图', accelerator: 'Alt+CmdOrCtrl+P' },
 
@@ -114,6 +115,7 @@ export interface MenuState {
   sourceMode: boolean
   focusMode: boolean
   typewriterMode: boolean
+  spellcheck: boolean
   sidebar: boolean
   sidebarTab: 'files' | 'outline'
   statusBar: boolean

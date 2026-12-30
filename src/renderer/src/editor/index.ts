@@ -5,6 +5,7 @@
  * （getValue / setValue / getSelection / replaceSelection / getCursor / replaceRange …），
  * 这样插入表格、AI、导入导出等功能不必重写。
  */
+import { spellcheckExtension } from './spellcheck'
 import { DocumentSessions } from './document-sessions'
 import { readOnlyDocument } from './read-only'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
@@ -118,6 +119,7 @@ export class MarkdownEditor {
   private preview: LivePreviewConfig
   private readonly sourceComp = new Compartment()
   private readonly focusComp = new Compartment()
+  private readonly spellcheckComp = new Compartment()
   private readonly typewriterComp = new Compartment()
   private readonly insertComp = new Compartment()
   private readonly insertPlugin: ViewPlugin<any>
@@ -125,6 +127,7 @@ export class MarkdownEditor {
   private plainPaste = false
   private sourceMode = false
   private focus_ = false
+  private spellcheck = false
   private typewriter = false
 
   constructor(opts: MarkdownEditorOptions) {
@@ -184,7 +187,7 @@ export class MarkdownEditor {
         closeBrackets(),
         search({ top: true }),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
+        this.spellcheckComp.of(spellcheckExtension(this.spellcheck)),
         placeholder(opts.placeholder ?? '开始写作…'),
         Prec.highest(keymap.of(editorKeys)),
         keymap.of([...closeBracketsKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
@@ -282,6 +285,7 @@ export class MarkdownEditor {
       this.setMermaidTheme(this.preview.mermaidTheme ?? 'light')
       this.setSourceMode(this.sourceMode)
       this.setFocusMode(this.focus_)
+      this.setSpellcheck(this.spellcheck)
       this.setTypewriterMode(this.typewriter)
     })
   }
@@ -451,6 +455,11 @@ export class MarkdownEditor {
         this.insertComp.reconfigure(this.view.state.readOnly || on || !this.opts.onInsertButton ? [] : this.insertPlugin),
       ],
     })
+  }
+
+  setSpellcheck(on: boolean) {
+    this.spellcheck = on
+    this.view.dispatch({ effects: this.spellcheckComp.reconfigure(spellcheckExtension(on)) })
   }
 
   setTypewriterMode(on: boolean) {

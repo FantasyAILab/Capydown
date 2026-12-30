@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { useStorage } from '@vueuse/core'
-import { createPinia } from 'pinia'
+import { workbenchSettings } from './workbench-settings'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { EDITOR_THEMES, isDarkEditorTheme, useWorkbenchStore } from '../../src/renderer/src/stores/workbench'
+import { nextTick } from 'vue'
+import { EDITOR_THEMES, isDarkEditorTheme } from '../../src/renderer/src/stores/workbench'
 import { APP_COMMANDS } from '../../src/shared/commands'
 
 function tokens(file: string, selector: string) {
@@ -74,17 +73,7 @@ describe('editor themes', () => {
   })
 
   it('remembers both manual choices across restarts and allows system Night again', async () => {
-    const data = new Map<string, string>()
-    const storage = {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem: (key: string, value: string) => data.set(key, value),
-      removeItem: (key: string) => data.delete(key),
-    }
-    const prefersDark = ref(false)
-    for (const [name, fn] of Object.entries({ computed, ref, shallowRef, watch, usePreferredDark: () => prefersDark }))
-      vi.stubGlobal(name, fn)
-    vi.stubGlobal('useStorage', (key: string, initial: string) => useStorage(key, initial, storage))
-    const wb = useWorkbenchStore(createPinia())
+    const { wb, restart, prefersDark } = workbenchSettings()
     expect(wb.effectiveTheme).toBe('github')
     wb.setTheme('newsprint')
     wb.setTheme('marvel')
@@ -92,7 +81,7 @@ describe('editor themes', () => {
     wb.toggleDark()
     expect(wb.effectiveTheme).toBe('newsprint')
     await nextTick()
-    const restored = useWorkbenchStore(createPinia())
+    const restored = restart()
     restored.toggleDark()
     expect(restored.effectiveTheme).toBe('marvel')
     prefersDark.value = true

@@ -535,6 +535,7 @@ function runCommand(id: string) {
     case 'view.files': toggleSidebarTab('files'); break
     case 'view.focus': wb.focusMode = !wb.focusMode; break
     case 'view.typewriter': wb.typewriterMode = !wb.typewriterMode; break
+    case 'view.spellcheck': wb.spellcheck = !wb.spellcheck; break
     case 'view.statusBar': wb.statusBarVisible = !wb.statusBarVisible; break
     case 'view.wechat': wb.wechatOpen = !wb.wechatOpen; break
 
@@ -624,6 +625,7 @@ watch(() => wb.sourceMode, (on) => {
 })
 watch(() => wb.focusMode, on => editor?.setFocusMode(on))
 watch(() => wb.typewriterMode, on => editor?.setTypewriterMode(on))
+watch(() => wb.spellcheck, on => editor?.setSpellcheck(on))
 
 watch(() => wb.menuState, state => window.$api.updateMenuState?.(JSON.parse(JSON.stringify(state))), { immediate: true, deep: true })
 
@@ -739,6 +741,7 @@ onMounted(() => {
   editor.setSourceMode(wb.sourceMode)
   editor.setFocusMode(wb.focusMode)
   editor.setTypewriterMode(wb.typewriterMode)
+  editor.setSpellcheck(wb.spellcheck)
   refreshAll()
 
   window.addEventListener('keydown', onKeydown, true)
