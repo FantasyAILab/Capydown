@@ -8,6 +8,7 @@ import type { Extension, Range, SelectionRange } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
+import { linkContextAt, resolveLink } from './affordances'
 import { deleteInlineBoundary } from './format'
 import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainers, type HtmlPreviewOptions, inlineHtmlRanges, insideHtmlSource, renderedEntity } from './html-preview'
 import { deleteHtmlBoundary, htmlEditing, htmlTag } from './html-editing'
@@ -405,14 +406,18 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
         }
         case 'Link': {
           const marks = node.getChildren('LinkMark')
-          const url = node.getChild('URL')
-          const isRef = !!node.getChild('LinkLabel')
-          if (marks.length < 2 || (!url && !isRef && marks.length < 4))
+          if (marks.length < 2)
             return
-          const href = url ? text(url.from, url.to).replace(/^<|>$/g, '') : ''
+          const target = resolveLink(state, node)
+          if (!target && marks.length === 2) {
+            add(Decoration.mark({ class: 'cm-lp-link-unresolved', attributes: { title: '未找到引用链接定义' } }), from, to)
+            return
+          }
           hideWrappers(from, marks[0].to, marks[1].from, to)
-          if (marks[1].from > marks[0].to)
-            add(Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': href, 'title': `${href}\n⌘ + 点击打开` } }), marks[0].to, marks[1].from)
+          if (marks[1].from > marks[0].to && target) {
+            const title = [target.title, target.url, '⌘ + 点击打开'].filter(Boolean).join('\n')
+            add(Decoration.mark({ class: 'cm-lp-link', attributes: { 'data-href': target.url, title } }), marks[0].to, marks[1].from)
+          }
           return
         }
         case 'Autolink': {
@@ -431,11 +436,10 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           return
         }
         case 'Image': {
-          const url = node.getChild('URL')
+          const src = resolveLink(state, node)?.url
           const marks = node.getChildren('LinkMark')
-          if (!url || marks.length < 2)
+          if (!src || marks.length < 2)
             return false
-          const src = text(url.from, url.to).replace(/^<|>$/g, '')
           const alt = text(marks[0].to, marks[1].from)
           if (selectionInside(from, to)) {
             add(Decoration.mark({ class: 'cm-lp-image-src' }), from, to)
@@ -673,14 +677,5 @@ export function livePreview(): Extension {
 
 /** 找到某位置上的链接地址（实时预览与源码模式都可用，用于 ⌘+点击打开） */
 export function linkAt(state: EditorState, pos: number): string | null {
-  let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, 1)
-  for (; node; node = node.parent) {
-    if (node.name === 'URL')
-      return state.doc.sliceString(node.from, node.to)
-    if (node.name === 'Link' || node.name === 'Autolink' || node.name === 'Image') {
-      const url = node.getChild('URL')
-      return url ? state.doc.sliceString(url.from, url.to).replace(/^<|>$/g, '') : null
-    }
-  }
-  return null
+  return linkContextAt(state, pos)?.url ?? null
 }

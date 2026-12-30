@@ -4,9 +4,10 @@
  */
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
-import type { SyntaxNode } from '@lezer/common'
 import { insertBlock } from './format'
 import { frontMatterLength } from './markdown-utils'
+
+type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
 
 // ------------------------------------------------------------------ 浮动工具栏位置
 
@@ -189,9 +190,70 @@ export function insertSnippet(state: EditorState, kind: 'table' | 'mermaid'): Tr
 
 // ------------------------------------------------------------------ 右键菜单上下文
 
-export interface LinkContext {
-  kind: 'link' | 'image'
+interface Destination {
   url: string
+  title?: string
+}
+
+export interface LinkContext extends Destination {
+  kind: 'link' | 'image'
+}
+
+function destination(state: EditorState, node: SyntaxNode): Destination | null {
+  const url = node.getChild('URL')
+  if (!url)
+    return null
+  const result: Destination = { url: state.doc.sliceString(url.from, url.to).replace(/^<|>$/g, '') }
+  const title = node.getChild('LinkTitle')
+  if (title)
+    result.title = state.doc.sliceString(title.from + 1, title.to - 1)
+  return result
+}
+
+function normalizeLabel(text: string) {
+  return text.trim().replace(/[ \t\r\n]+/g, ' ').toLowerCase().toUpperCase()
+}
+
+// 选区变化复用索引，文档修改或后台解析推进后随语法树重建。
+const references = new WeakMap<ReturnType<typeof syntaxTree>, Map<string, Destination>>()
+
+function referenceIndex(state: EditorState) {
+  const tree = syntaxTree(state)
+  const cached = references.get(tree)
+  if (cached)
+    return cached
+  const index = new Map<string, Destination>()
+  const fm = frontMatterLength(state.doc.sliceString(0, Math.min(state.doc.length, 20000)))
+  tree.iterate({
+    enter(ref) {
+      if (ref.name !== 'LinkReference' || ref.from < fm)
+        return
+      const label = ref.node.getChild('LinkLabel')
+      const target = destination(state, ref.node)
+      if (label && target) {
+        const key = normalizeLabel(state.doc.sliceString(label.from + 1, label.to - 1))
+        if (!index.has(key))
+          index.set(key, target)
+      }
+      return false
+    },
+  })
+  references.set(tree, index)
+  return index
+}
+
+export function resolveLink(state: EditorState, node: SyntaxNode): Destination | null {
+  const inline = destination(state, node)
+  if (inline)
+    return inline
+  const marks = node.getChildren('LinkMark')
+  if (marks.length !== 2)
+    return null
+  const label = node.getChild('LinkLabel')
+  const key = label && label.to > label.from + 2
+    ? state.doc.sliceString(label.from + 1, label.to - 1)
+    : state.doc.sliceString(marks[0].to, marks[1].from)
+  return referenceIndex(state).get(normalizeLabel(key)) ?? null
 }
 
 /** 某位置上的链接 / 图片地址（右键菜单的「打开链接 / 复制链接地址」） */
@@ -199,16 +261,11 @@ export function linkContextAt(state: EditorState, pos: number): LinkContext | nu
   for (const side of [1, -1] as const) {
     for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, side); node; node = node.parent) {
       if (node.name === 'Link' || node.name === 'Image' || node.name === 'Autolink') {
-        const url = node.getChild('URL')
-        if (!url)
-          return null
-        return {
-          kind: node.name === 'Image' ? 'image' : 'link',
-          url: state.doc.sliceString(url.from, url.to).replace(/^<|>$/g, ''),
-        }
+        const target = resolveLink(state, node)
+        return target ? { kind: node.name === 'Image' ? 'image' : 'link', ...target } : null
       }
       if (node.name === 'URL' && node.parent?.name !== 'Link' && node.parent?.name !== 'Image')
-        return { kind: 'link', url: state.doc.sliceString(node.from, node.to) }
+        return { kind: 'link', url: state.doc.sliceString(node.from, node.to).replace(/^<|>$/g, '') }
     }
   }
   return null

@@ -416,6 +416,12 @@
   text-underline-offset: 3px;
 }
 
+.lb-editor .cm-lp-link-unresolved {
+  color: var(--lb-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
 .lb-editor .cm-lp-link:hover {
   color: var(--lb-fg-strong);
   text-decoration-color: currentColor;

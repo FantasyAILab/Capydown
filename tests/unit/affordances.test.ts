@@ -12,6 +12,7 @@ import {
 } from '../../src/renderer/src/editor/affordances'
 import { toggleQuote } from '../../src/renderer/src/editor/format'
 import { createDocumentState } from '../../src/renderer/src/editor/index'
+import { buildLivePreviewDecorations, linkAt } from '../../src/renderer/src/editor/live-preview'
 import { APP_COMMANDS, COMMAND_MAP } from '../../src/shared/commands'
 import { buildEditorContextMenuTemplate, type ContextMenuItem, sanitizeEditorContext } from '../../src/shared/context-menu'
 
@@ -142,6 +143,46 @@ describe('insert menu', () => {
 })
 
 describe('linkContextAt', () => {
+  it.each(['[read][Doc  ID]', '[doc id][]', '[DOC id]'])('resolves %s consistently for preview, open and copy', (syntax) => {
+    const doc = `go ${syntax}\n\n[ doc   id ]: <guide page.md> "Guide"\n[DOC ID]: wrong`
+    const state = createDocumentState(doc)
+    expect(linkContextAt(state, 5)).toEqual({ kind: 'link', url: 'guide page.md', title: 'Guide' })
+    expect(linkAt(state, syntax.length + 2)).toBe('guide page.md')
+    const hidden: string[] = []
+    const hrefs: string[] = []
+    buildLivePreviewDecorations(state).between(0, doc.length, (from, to, deco) => {
+      if (deco.spec.class === 'cm-lp-link') {
+        hrefs.push(deco.spec.attributes['data-href'])
+        expect(deco.spec.attributes.title).toContain('Guide')
+      }
+      else if (!deco.spec.class && from < to)
+        hidden.push(doc.slice(from, to))
+    })
+    expect(hrefs).toEqual(['guide page.md'])
+    expect(hidden).toEqual(['[', syntax.slice(syntax.indexOf(']'))])
+  })
+
+  it('keeps undefined references visible and inert, and refreshes when a definition appears', () => {
+    const doc = 'go [read][ref] [missing]\n\n```\n[ref]: wrong\n```'
+    const state = createDocumentState(doc)
+    expect(linkContextAt(state, 5)).toBeNull()
+    expect(linkAt(state, 17)).toBeNull()
+    const unresolved: string[] = []
+    buildLivePreviewDecorations(state).between(0, doc.length, (from, to, deco) => {
+      if (deco.spec.class === 'cm-lp-link-unresolved')
+        unresolved.push(doc.slice(from, to))
+    })
+    expect(unresolved).toEqual(['[read][ref]', '[missing]'])
+    const next = state.update({ changes: { from: doc.length, insert: '\n\n[REF]: ok' } }).state
+    expect(linkAt(next, 5)).toBe('ok')
+  })
+
+  it('handles reference images, Unicode case folding and inline titles', () => {
+    const state = createDocumentState('![pic][STRASSE] [label](page "Page")\n\n[Straße]: photo.png')
+    expect(linkContextAt(state, 3)).toEqual({ kind: 'image', url: 'photo.png' })
+    expect(linkContextAt(state, 19)).toEqual({ kind: 'link', url: 'page', title: 'Page' })
+  })
+
   it('finds link and image urls', () => {
     const doc = 'go [here](https://x.y/a) and ![p](img/a.png)'
     expect(linkContextAt(createDocumentState(doc), 5)).toEqual({ kind: 'link', url: 'https://x.y/a' })
