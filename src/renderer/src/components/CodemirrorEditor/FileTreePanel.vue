@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { stripMarkdownExtension } from '../../../../shared/file-types'
 import { useWorkspaceStore } from '@renderer/stores'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import type { FileNode } from '@renderer/types'
@@ -121,7 +122,7 @@ const confirmCreateFolder = async () => {
 const handleRename = (node: FileNode) => {
   currentNode.value = node
   renameValue.value = node.type === 'file' 
-    ? node.name.replace('.md', '') 
+    ? stripMarkdownExtension(node.name)
     : node.name
   renameDialog.value = true
 }

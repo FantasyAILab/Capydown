@@ -5,6 +5,7 @@
  * （getValue / setValue / getSelection / replaceSelection / getCursor / replaceRange …），
  * 这样插入表格、AI、导入导出等功能不必重写。
  */
+import { readOnlyDocument } from './read-only'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from '@codemirror/commands'
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
@@ -121,13 +122,13 @@ export class MarkdownEditor {
     this.opts = opts
     this.insertPlugin = insertButton({ onOpen: anchor => opts.onInsertButton?.(anchor) })
     this.view = new EditorView({
-      state: this.createState(''),
+      state: this.createState('', true),
       parent: opts.parent,
     })
     this.view.scrollDOM.addEventListener('scroll', () => opts.onScroll?.(), { passive: true })
   }
 
-  private createState(doc: string): EditorState {
+  private createState(doc: string, readOnly: boolean): EditorState {
     const sep = detectLineSeparator(doc)
     const opts = this.opts
     const editorKeys = [
@@ -162,6 +163,7 @@ export class MarkdownEditor {
     return EditorState.create({
       doc,
       extensions: [
+        readOnly ? readOnlyDocument : [],
         sep ? [EditorState.lineSeparator.of(sep), sep === '\n' ? [] : normalizeInsertedLineBreaks()] : [],
         markdown({ base: markdownLanguage, codeLanguages: languages }),
         markdownHighlighting,
@@ -181,7 +183,7 @@ export class MarkdownEditor {
         this.focusComp.of(this.focus_ ? focusMode() : []),
         this.typewriterComp.of(this.typewriter ? typewriterMode() : []),
         // 专注模式只留正文：空行「+」这种不请自来的入口隐藏（选区工具栏是用户主动触发的，保留）
-        this.insertComp.of(this.focus_ || !opts.onInsertButton ? [] : this.insertPlugin),
+        this.insertComp.of(readOnly || this.focus_ || !opts.onInsertButton ? [] : this.insertPlugin),
         EditorView.updateListener.of((u) => {
           for (const fn of this.updateListeners)
             fn(u)
@@ -191,7 +193,8 @@ export class MarkdownEditor {
             opts.onSelectionChange?.()
         }),
         EditorView.domEventHandlers({
-          paste: (e) => {
+          paste: (e, view) => {
+            if (view.state.readOnly) return true
             const files = Array.from(e.clipboardData?.files ?? []).filter(f => f.type.startsWith('image/'))
             if (files.length && opts.onPasteFiles?.(files)) {
               e.preventDefault()
@@ -199,7 +202,8 @@ export class MarkdownEditor {
             }
             return false
           },
-          drop: (e) => {
+          drop: (e, view) => {
+            if (view.state.readOnly) return true
             if (e.dataTransfer?.files?.length && opts.onDropFiles?.(e)) {
               e.preventDefault()
               return true
@@ -249,8 +253,8 @@ export class MarkdownEditor {
   // ------------------------------------------------------------------ 文档
 
   /** 载入文件内容：新建编辑状态（撤销历史清空），不触发保存 */
-  loadDocument(content: string) {
-    this.view.setState(this.createState(content))
+  loadDocument(content: string, readOnly = false) {
+    this.view.setState(this.createState(content, readOnly))
     this.view.scrollDOM.scrollTop = 0
     // setState 之后的首次测量可能恢复旧的滚动锚点，显式滚回文首
     this.view.dispatch({ effects: EditorView.scrollIntoView(0, { y: 'start' }) })
@@ -403,7 +407,7 @@ export class MarkdownEditor {
     this.view.dispatch({
       effects: [
         this.focusComp.reconfigure(on ? focusMode() : []),
-        this.insertComp.reconfigure(on || !this.opts.onInsertButton ? [] : this.insertPlugin),
+        this.insertComp.reconfigure(this.view.state.readOnly || on || !this.opts.onInsertButton ? [] : this.insertPlugin),
       ],
     })
   }

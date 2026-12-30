@@ -4,6 +4,7 @@
  * - ⌘P 快速打开：模糊搜索工作区里的文件（输入 ">" 切到命令）
  * - ⇧⌘P 命令面板：所有菜单命令
  */
+import { fileTypeOf, isMarkdownFile, stripMarkdownExtension } from '../../../../shared/file-types'
 import type { FileNode } from '@renderer/types'
 import { fuzzyScore } from '@renderer/editor/markdown-utils'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
@@ -61,7 +62,7 @@ function flatFiles(): FileNode[] {
   const out: FileNode[] = []
   const walk = (nodes: FileNode[]) => {
     for (const n of nodes) {
-      if (n.type === 'file' && /\.(md|markdown|png|jpe?g|gif|webp|svg)$/i.test(n.name))
+      if (n.type === 'file' && ['markdown', 'image'].includes(fileTypeOf(n.name)))
         out.push(n)
       if (n.children)
         walk(n.children)
@@ -84,9 +85,9 @@ const rows = computed<Row[]>(() => {
     const files = flatFiles()
     const toRow = (n: FileNode): Row => ({
       key: n.path,
-      label: n.name.replace(/\.(md|markdown)$/i, ''),
+      label: stripMarkdownExtension(n.name),
       hint: relative(n.path),
-      kind: /\.(md|markdown)$/i.test(n.name) ? 'file' : 'image',
+      kind: isMarkdownFile(n.name) ? 'file' : 'image',
       node: n,
     })
     if (!q.value) {

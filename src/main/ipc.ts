@@ -1,3 +1,4 @@
+import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
 import type { MarkdownImportResult } from '../shared/markdown-import'
 import { ipcMain, dialog, BrowserWindow, shell } from 'electron'
 import { 
@@ -48,7 +49,7 @@ export const initIpcMain = () => {
     try {
       const { canceled, filePaths } = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() as BrowserWindow, {
         title: '选择 Markdown 文件',
-        filters: [{ name: 'Markdown', extensions: ['md'] }],
+        filters: [{ name: 'Markdown', extensions: [...MARKDOWN_EXTENSIONS] }],
         properties: ['openFile']
       })
       if (canceled || !filePaths[0]) return { canceled: true }

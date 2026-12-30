@@ -2,6 +2,7 @@
 /**
  * Typora 式底部状态栏：左下角侧边栏开关，右下角字数（点击看详情）与源代码模式开关。
  */
+import { isWritableDocument } from '../../../../shared/file-types'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { useStore } from '@renderer/stores'
 import { Code2, PanelLeft, Settings } from 'lucide-vue-next'
@@ -57,6 +58,7 @@ const rows = computed(() => {
     >
       <PanelLeft class="size-3.5" />
     </button>
+    <span v-if="wb.docPath && !isWritableDocument(wb.docPath)" class="lb-sb-sub">只读</span>
     <div class="flex-1" />
     <div v-if="wb.statusBarVisible" ref="root" class="lb-sb-right">
       <transition name="lb-pop">

@@ -9,6 +9,7 @@ import type { FileNode } from '@renderer/types'
 import { useStore, useWorkspaceStore } from '@renderer/stores'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
+import { fileTypeOf, isWritableDocument } from '../../../shared/file-types'
 import emitter from '../utils/event'
 
 let navigation = 0
@@ -20,18 +21,7 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined
 /** 每载入一次文件 +1，供界面刷新预览 / 大纲 / 字数 */
 export const loadedTick = ref(0)
 
-export type OpenFileType = 'markdown' | 'image' | 'pdf' | 'other'
-
-export function fileTypeOf(filename: string): OpenFileType {
-  const ext = filename.split('.').pop()?.toLowerCase() || ''
-  if (ext === 'md' || ext === 'markdown')
-    return 'markdown'
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'].includes(ext))
-    return 'image'
-  if (ext === 'pdf')
-    return 'pdf'
-  return 'other'
-}
+export { fileTypeOf, type OpenFileType } from '../../../shared/file-types'
 
 const recentFiles = useStorage<string[]>('lb-recent-files', [])
 
@@ -107,7 +97,7 @@ export function useDocument() {
       store.currentFileType = type
       store.currentFilePath = node.path
       wb.docPath = node.path
-      ed.loadDocument(content)
+      ed.loadDocument(content, !isWritableDocument(node.path))
       wb.dirty = false
       if (type === 'markdown')
         remember(node.path)
@@ -230,7 +220,7 @@ export function useDocument() {
     wb.docPath = ''
     store.currentFilePath = ''
     store.currentFileType = 'markdown'
-    editor()?.loadDocument('')
+    editor()?.loadDocument('', true)
     loadedTick.value++
   }
 

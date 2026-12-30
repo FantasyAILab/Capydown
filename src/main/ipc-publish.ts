@@ -1,3 +1,4 @@
+import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
 /**
  * 发布相关 IPC 处理器
  */
@@ -56,7 +57,7 @@ export function initPublishIPCHandlers(): void {
       title: '导出 Markdown',
       defaultPath: `${sanitizeFileName(defaultName ?? '')}.md`,
       filters: [
-        { name: 'Markdown', extensions: ['md'] },
+        { name: 'Markdown', extensions: [...MARKDOWN_EXTENSIONS] },
       ],
     }
     const result = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options)

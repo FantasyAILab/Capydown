@@ -1,3 +1,4 @@
+import { isMarkdownFile, stripMarkdownExtension } from '../../../shared/file-types'
 import type { FileNode } from '@renderer/types'
 import { defineStore } from 'pinia'
 import { useWorkspaceStore } from './workspace'
@@ -190,8 +191,8 @@ export const useFileTreeStore = defineStore('fileTree', () => {
     }
 
     try {
-      const content = `# ${fileName.replace('.md', '')}\n\n`
-      const fullFileName = fileName.endsWith('.md') ? fileName : `${fileName}.md`
+      const content = `# ${stripMarkdownExtension(fileName)}\n\n`
+      const fullFileName = isMarkdownFile(fileName) ? fileName : `${fileName}.md`
       const result = await window.$api.createFile(parentPath, fullFileName, content)
       if (result) {
         await loadFileTree()
@@ -237,7 +238,9 @@ export const useFileTreeStore = defineStore('fileTree', () => {
     try {
       let result = ''
       if (node.type === 'file') {
-        const fullName = newName.endsWith('.md') ? newName : `${newName}.md`
+        const fullName = isMarkdownFile(node.name) && !isMarkdownFile(newName)
+          ? newName + node.name.slice(node.name.lastIndexOf('.'))
+          : newName
         result = await window.$api.renameFile(node.path, fullName)
       } else {
         result = await window.$api.renameFolder(node.path, newName)

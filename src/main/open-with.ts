@@ -5,13 +5,9 @@
 import * as path from 'path'
 import { fileURLToPath } from 'url'
 
-/** 注册为打开方式的扩展名（与 electron-builder.yml 的 fileAssociations 保持一致） */
-export const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd', 'mkdn'] as const
-
-export function isMarkdownPath(p: string): boolean {
-  const ext = path.extname(p).slice(1).toLowerCase()
-  return (MARKDOWN_EXTENSIONS as readonly string[]).includes(ext)
-}
+import { isMarkdownFile as isMarkdownPath } from '../shared/file-types'
+export { MARKDOWN_EXTENSIONS } from '../shared/file-types'
+export { isMarkdownPath }
 
 /**
  * Windows / Linux 通过命令行参数把文件交给应用：

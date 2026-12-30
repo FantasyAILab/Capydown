@@ -2,6 +2,7 @@
  * Typora 式工作台的界面状态：侧边栏、各种写作模式、编辑器主题、当前文档信息。
  * 公众号排版相关的状态仍在主 store（stores/index.ts）里。
  */
+import { stripMarkdownExtension } from '../../../shared/file-types'
 import type { OutlineItem, TextStats } from '@renderer/editor/markdown-utils'
 import type { MenuState } from '../../../shared/commands'
 import { defineStore } from 'pinia'
@@ -74,7 +75,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const docPath = ref('')
   const docName = computed(() => {
     const base = docPath.value.split(/[\\/]/).pop() || ''
-    return base.replace(/\.(md|markdown)$/i, '')
+    return stripMarkdownExtension(base)
   })
   const dirty = ref(false)
   const saving = ref(false)

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type { FileNode } from '../../src/renderer/src/types'
 
 const { tree, wb, workspace, editor, store } = vi.hoisted(() => {
-  const editor = { value: '', getValue() { return this.value }, loadDocument(content: string) { this.value = content }, focus: vi.fn() }
+  const editor = { value: '', readOnly: false, getValue() { return this.value }, loadDocument(content: string, readOnly = false) { this.value = content; this.readOnly = readOnly }, focus: vi.fn() }
   return {
     editor,
     store: { editor, currentFileType: 'markdown', currentFilePath: '' },
@@ -47,6 +47,33 @@ describe('workspace document navigation', () => {
     editor.value = 'current'
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each(['md', 'MARKDOWN', 'mdown', 'mkd', 'MkDn'])('loads and saves .%s as Markdown', async (ext) => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    const path = '/A/test.' + ext
+    tree.readFileContent.mockResolvedValue('original')
+    tree.updateFileContent.mockResolvedValue(path)
+    await doc.openNode(file(path))
+    expect(editor.readOnly).toBe(false)
+    editor.value = 'edited'
+    doc.markDirty()
+    expect(wb.dirty).toBe(true)
+    expect(await doc.flushSave()).toBe(true)
+    expect(tree.updateFileContent).toHaveBeenCalledWith(path, 'edited')
+  })
+
+  it.each(['notes.txt', 'md', 'notes.md.bak', '.md', 'data.json'])('opens %s read-only', async (name) => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    tree.readFileContent.mockResolvedValue('original')
+    await doc.openNode(file('/A/' + name))
+    expect(editor.readOnly).toBe(true)
+    doc.markDirty()
+    expect(wb.dirty).toBe(false)
+    await doc.flushSave()
+    expect(tree.updateFileContent).not.toHaveBeenCalled()
+  })
 
   it('never lets a late file read replace a later click', async () => {
     const { useDocument } = await import('../../src/renderer/src/composables/useDocument')

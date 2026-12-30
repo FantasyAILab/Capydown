@@ -4,6 +4,7 @@
  *   标题栏 ─ 侧边栏（文件 / 大纲）─ 单栏实时预览编辑器 ─ 可开关的公众号预览面板
  * 所有操作都通过 runCommand(id) 进入：菜单、快捷键、命令面板共用一套命令表（src/shared/commands.ts）。
  */
+import { isMarkdownFile, isWritableDocument } from '../../../shared/file-types'
 import type { PaletteItem, PaletteMode } from '@renderer/components/workbench/CommandPalette.vue'
 import type { FileNode } from '@renderer/types'
 import CssEditor from '@renderer/components/CodemirrorEditor/CssEditor.vue'
@@ -227,7 +228,7 @@ function isLocalImageHost() {
 
 async function saveImageLocally(file: File, base64: string): Promise<string> {
   const docPath = store.currentFilePath || wb.docPath
-  if (!docPath || !/\.(md|markdown)$/i.test(docPath))
+  if (!isWritableDocument(docPath))
     throw new Error(`请先打开一篇 Markdown 文档再插入图片`)
   return window.$api.saveImageAsset(docPath, file.name, file.type, base64)
 }
@@ -316,7 +317,7 @@ async function readDirectoryHandle(root: any) {
 }
 
 function readFirstMarkdown(list: { path: string, file?: File }[]) {
-  const found = list.find(item => /\.md$/.test(item.path) && item.file)
+  const found = list.find(item => isMarkdownFile(item.path) && item.file)
   if (!found)
     return Promise.resolve(null)
   return new Promise<{ str: string, path: string }>((resolve) => {
@@ -499,7 +500,7 @@ function runCommand(id: string) {
   }
   const fmt = FORMAT_COMMANDS[id]
   if (fmt) {
-    if (editor && store.currentFileType !== 'image' && store.currentFileType !== 'pdf')
+    if (editor && isWritableDocument(wb.docPath))
       editor.exec(fmt)
     return
   }
@@ -508,6 +509,7 @@ function runCommand(id: string) {
     case 'file.quickOpen': openPalette('files'); break
     case 'app.commandPalette': openPalette('commands'); break
     case 'file.save':
+      if (!isWritableDocument(wb.docPath)) break
       doc.flushSave().then(ok => ok && wb.docPath && toast.success('已保存', { duration: 1200 }))
       break
     case 'file.rename': renaming.value = !!wb.docPath; break
@@ -790,7 +792,7 @@ onBeforeUnmount(() => {
       <div class="lb-body">
         <main ref="mainEl" class="lb-main">
           <div v-show="isTextView" ref="editorHost" class="lb-editor" />
-          <SelectionToolbar v-if="isTextView" :editor="editorRef" :container="mainEl" @run="runCommand" />
+          <SelectionToolbar v-if="isWritableDocument(wb.docPath)" :editor="editorRef" :container="mainEl" @run="runCommand" />
           <InsertMenu ref="insertMenu" :editor="editorRef" @run="runCommand" />
 
           <div v-if="store.currentFileType === 'image'" class="lb-file-view">

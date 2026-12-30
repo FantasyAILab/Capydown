@@ -1,9 +1,8 @@
+import { stripMarkdownExtension } from '../../shared/file-types'
 import * as path from 'path'
 
 /** 导出格式 → 扩展名 */
 export type ExportFormat = 'pdf' | 'docx'
-
-const MD_EXT = /\.(?:md|markdown|mdown|mkdn?|txt)$/i
 
 /** 文件名里不能出现的字符替换成空格（Windows 最严格，按它来） */
 export function sanitizeBaseName(name: string): string {
@@ -17,7 +16,8 @@ export function sanitizeBaseName(name: string): string {
  */
 export function defaultExportPath(docPath: string | undefined, format: ExportFormat, fallbackDir: string, fallbackName = '未命名'): string {
   if (docPath && path.isAbsolute(docPath)) {
-    const base = path.basename(docPath).replace(MD_EXT, '')
+    const name = path.basename(docPath)
+    const base = /\.txt$/i.test(name) ? name.slice(0, -4) : stripMarkdownExtension(name)
     return path.join(path.dirname(docPath), `${sanitizeBaseName(base)}.${format}`)
   }
   return path.join(fallbackDir, `${sanitizeBaseName(fallbackName)}.${format}`)

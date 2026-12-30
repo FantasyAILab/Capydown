@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fileTypeOf, stripMarkdownExtension } from '../../../../shared/file-types'
 import type { FileNode } from '@renderer/types'
 import { ChevronRight, ChevronDown, Folder, FolderOpen, FileText, Image, File, FileType } from 'lucide-vue-next'
 
@@ -36,26 +37,10 @@ const emit = defineEmits<{
 const isFolder = computed(() => props.node.type === 'folder')
 const childrenCount = computed(() => props.node.children?.length || 0)
 
-// 获取文件扩展名
-const fileExtension = computed(() => {
-  if (isFolder.value) return ''
-  const parts = props.node.name.split('.')
-  return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : ''
-})
-
-// 判断文件类型
-const isImageFile = computed(() => {
-  const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico']
-  return imageExtensions.includes(fileExtension.value)
-})
-
-const isMarkdownFile = computed(() => {
-  return fileExtension.value === 'md' || fileExtension.value === 'markdown'
-})
-
-const isPdfFile = computed(() => {
-  return fileExtension.value === 'pdf'
-})
+const type = computed(() => isFolder.value ? 'folder' : fileTypeOf(props.node.name))
+const isImageFile = computed(() => type.value === 'image')
+const isMarkdownFile = computed(() => type.value === 'markdown')
+const isPdfFile = computed(() => type.value === 'pdf')
 
 const handleToggle = () => {
   if (isFolder.value) {
@@ -136,7 +121,7 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
           <File v-else class="size-[15px] node-glyph" />
         </div>
 
-        <span class="node-name line-clamp-1" :title="node.name">{{ isMarkdownFile ? node.name.replace(/\.(md|markdown)$/i, '') : node.name }}</span>
+        <span class="node-name line-clamp-1" :title="node.name">{{ isMarkdownFile ? stripMarkdownExtension(node.name) : node.name }}</span>
 
         <span v-if="isFolder && childrenCount > 0" class="node-count">
           {{ childrenCount }}
