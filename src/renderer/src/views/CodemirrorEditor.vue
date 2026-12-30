@@ -4,6 +4,8 @@
  *   标题栏 ─ 侧边栏（文件 / 大纲）─ 单栏实时预览编辑器 ─ 可开关的公众号预览面板
  * 所有操作都通过 runCommand(id) 进入：菜单、快捷键、命令面板共用一套命令表（src/shared/commands.ts）。
  */
+import type { PngOptions } from '../../../shared/png-options'
+import PngOptionsDialog from '@renderer/components/workbench/PngOptionsDialog.vue'
 import type { PdfOptions } from '../../../shared/pdf-options'
 import PdfOptionsDialog from '@renderer/components/workbench/PdfOptionsDialog.vue'
 import WorkspaceSearch from '@renderer/components/workbench/WorkspaceSearch.vue'
@@ -48,7 +50,7 @@ import { toBase64 } from '@renderer/utils'
 import emitter from '@renderer/utils/event'
 import fileApi, { imageError } from '@renderer/utils/file'
 import { loadLocalImage } from '@renderer/utils/local-image'
-import { buildPrintHtml, buildStandaloneHtml, renderWordDiagrams } from '@renderer/utils/export-document'
+import { buildPngHtml, buildPrintHtml, buildStandaloneHtml, renderWordDiagrams } from '@renderer/utils/export-document'
 import { type MermaidTheme, renderMermaid } from '@renderer/utils/mermaid'
 import * as path from 'path-browserify'
 import { APP_DISPLAY_NAME } from '../../../shared/brand'
@@ -62,7 +64,7 @@ const workspace = useWorkspaceStore()
 const wb = useWorkbenchStore()
 const doc = useDocument()
 const { openExternalFile } = useOpenWith()
-const { copy: copyToWeChat } = useWeChatCopy()
+const { copy: copyToWeChat, renderWeChatHtml } = useWeChatCopy()
 registerWeChatHtmlProvider()
 
 const isMac = /Mac/i.test(navigator.userAgent)
@@ -409,48 +411,60 @@ function toggleSidebarTab(tab: 'files' | 'outline') {
   }
 }
 
-// ------------------------------------------------------------------ 导出 HTML / PDF / Word
+// ------------------------------------------------------------------ 导出 HTML / PDF / Word / PNG
 
 const exporting = ref(false)
 const showPdfOptions = ref(false)
-async function exportDocument(format: 'html' | 'pdf' | 'docx' | 'print', options?: PdfOptions) {
+const showPngOptions = ref(false)
+async function exportDocument(...[format, options]: ['html' | 'docx' | 'print'] | ['pdf', PdfOptions?] | ['png', PngOptions?]) {
   if (!editor || store.currentFileType === 'image' || store.currentFileType === 'pdf') {
     toast.error('请先打开一篇 Markdown 文档')
     return
   }
   if (exporting.value)
     return
-  if (format === 'pdf' && !options) {
-    showPdfOptions.value = true
-    return
-  }
   exporting.value = true
   const markdown = editor.getValue()
   const docPath = store.currentFilePath || wb.docPath || undefined
   const title = wb.docName || '未命名'
   const label = format === 'docx' ? 'Word' : format.toUpperCase()
   try {
-    let result: { canceled?: boolean, filePath?: string, error?: string, warnings?: string[] }
-    if (format !== 'docx') {
-      const buildHtml = format === 'html' ? buildStandaloneHtml : buildPrintHtml
-      const html = await buildHtml({
-        markdown,
-        // Night 和 Marvel 是屏幕主题，打印一律用浅色
-        theme: wb.effectiveTheme === 'newsprint' ? 'newsprint' : 'github',
-        baseDir: docPath ? path.dirname(docPath) : fileTree.currentWorkspacePath,
-        title,
-      })
-      if (format === 'print') {
-        const print = await window.$api.printDocument(html)
+    let result: { canceled?: boolean, filePath?: string, filePaths?: string[], error?: string, warnings?: string[] }
+    const document = {
+      markdown,
+      theme: wb.effectiveTheme === 'newsprint' ? 'newsprint' : 'github',
+      baseDir: docPath ? path.dirname(docPath) : fileTree.currentWorkspacePath,
+      title,
+    } as const
+    switch (format) {
+      case 'print': {
+        const print = await window.$api.printDocument(await buildPrintHtml(document))
         if (print.error) toast.error(`打印失败：${print.error}`)
         return
       }
-      result = format === 'html'
-        ? await window.$api.exportHtml(html, docPath, title)
-        : await window.$api.exportPdf(html, docPath, title, options)
-    }
-    else {
-      result = await window.$api.exportDocx(markdown, docPath, title, await renderWordDiagrams(markdown))
+      case 'png': {
+        if (!options) {
+          showPngOptions.value = true
+          return
+        }
+        const wechat = options.layout === 'wechat' ? await renderWeChatHtml() : undefined
+        if (wechat === '') throw new Error('无法生成公众号预览')
+        result = await window.$api.exportPng(await buildPngHtml(document, wechat), options, docPath, title)
+        break
+      }
+      case 'pdf':
+        if (!options) {
+          showPdfOptions.value = true
+          return
+        }
+        result = await window.$api.exportPdf(await buildPrintHtml(document), docPath, title, options)
+        break
+      case 'html':
+        result = await window.$api.exportHtml(await buildStandaloneHtml(document), docPath, title)
+        break
+      case 'docx':
+        result = await window.$api.exportDocx(markdown, docPath, title, await renderWordDiagrams(markdown))
+        break
     }
     if (result.canceled)
       return
@@ -465,7 +479,10 @@ async function exportDocument(format: 'html' | 'pdf' | 'docx' | 'print', options
         duration: 10000,
       })
     }
-    toast.success(`已导出 ${label}：${path.basename(filePath)}`, {
+    const summary = result.filePaths && result.filePaths.length > 1
+      ? `已导出 ${result.filePaths.length} 张 PNG 图片`
+      : `已导出 ${label}：${path.basename(filePath)}`
+    toast.success(summary, {
       duration: 6000,
       action: { label: isMac ? '在访达中显示' : '在文件夹中显示', onClick: () => window.$api.showExportedFile(filePath) },
     })
@@ -531,6 +548,7 @@ function runCommand(id: string) {
     case 'file.exportMd': store.exportEditorContent2MD(); break
     case 'file.exportHtml': exportDocument('html'); break
     case 'file.print': exportDocument('print'); break
+    case 'file.exportPng': exportDocument('png'); break
     case 'file.exportPdf': exportDocument('pdf'); break
     case 'file.exportDocx': exportDocument('docx'); break
     case 'file.closeWorkspace':
@@ -814,6 +832,7 @@ onBeforeUnmount(() => {
         v-model:renaming="renaming"
         :class="{ 'has-traffic-lights': !wb.sidebarOpen }"
         @rename="renameCurrent"
+        @export-png="runCommand('file.exportPng')"
         @toggle-wechat="runCommand('view.wechat')"
       />
 
@@ -871,6 +890,7 @@ onBeforeUnmount(() => {
 
     <UploadImgDialog @upload-image="uploadImage" />
     <InsertFormDialog />
+    <PngOptionsDialog v-if="showPngOptions" @close="showPngOptions = false" @confirm="exportDocument('png', $event)" />
     <PdfOptionsDialog v-if="showPdfOptions" @close="showPdfOptions = false" @confirm="exportDocument('pdf', $event)" />
     <RunLoading />
 

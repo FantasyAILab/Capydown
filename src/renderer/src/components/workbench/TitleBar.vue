@@ -4,15 +4,16 @@
  * 点击文档名可直接重命名。
  */
 import { useWorkbenchStore } from '@renderer/stores/workbench'
-import { fileStem } from '../../../../shared/file-types'
+import { fileStem, isMarkdownFile } from '../../../../shared/file-types'
 import { APP_NAME } from '../../../../shared/brand'
-import { Smartphone } from 'lucide-vue-next'
+import { ImageDown, Smartphone } from 'lucide-vue-next'
 
 const props = defineProps<{ renaming: boolean }>()
 const emit = defineEmits<{
   'update:renaming': [value: boolean]
   'rename': [name: string]
   'toggleWechat': []
+  'exportPng': []
 }>()
 
 const wb = useWorkbenchStore()
@@ -67,6 +68,9 @@ function startRename() {
       </template>
     </div>
     <div class="lb-titlebar-right no-drag">
+      <button v-if="isMarkdownFile(wb.docPath)" class="lb-chip" aria-label="导出 PNG 长图" title="导出 PNG 长图" @click="emit('exportPng')">
+        <ImageDown class="size-3.5" />
+      </button>
       <button
         class="lb-chip"
         :class="{ 'is-active': wb.wechatOpen }"
@@ -98,7 +102,7 @@ function startRename() {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: 50%;
+  max-width: min(50%, max(0px, 100% - 280px));
   min-width: 0;
 }
 

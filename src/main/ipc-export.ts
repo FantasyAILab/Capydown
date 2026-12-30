@@ -1,10 +1,12 @@
 /**
- * 导出 HTML / PDF / Word 的 IPC：保存对话框、生成文件、在访达中显示。
+ * 导出 HTML / PDF / Word / PNG 的 IPC：保存对话框、生成文件、在访达中显示。
  */
 import { writeFile } from 'fs/promises'
 import { basename, dirname, join } from 'path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultExportPath, type ExportFormat } from './export/names'
+import { exportPng } from './export/png'
+import type { PngOptions } from '../shared/png-options'
 import type { PdfOptions } from '../shared/pdf-options'
 import { printHtml, renderHtmlToPdf } from './export/pdf'
 import { markdownToDocx } from './export/docx'
@@ -13,6 +15,7 @@ export interface ExportResult {
   canceled?: boolean
   warnings?: string[]
   filePath?: string
+  filePaths?: string[]
   error?: string
 }
 
@@ -21,12 +24,14 @@ const exportedFiles = new Set<string>()
 
 const FILTERS: Record<ExportFormat, Electron.FileFilter> = {
   html: { name: 'HTML', extensions: ['html'] },
+  png: { name: 'PNG 长图', extensions: ['png'] },
   pdf: { name: 'PDF', extensions: ['pdf'] },
   docx: { name: 'Word 文档', extensions: ['docx'] },
 }
 
 const TITLES: Record<ExportFormat, string> = {
   html: '导出 HTML',
+  png: '导出 PNG 长图',
   pdf: '导出 PDF',
   docx: '导出 Word',
 }
@@ -54,7 +59,7 @@ async function runExport(
   sender: Electron.WebContents,
   format: ExportFormat,
   opts: { docPath?: string, title?: string },
-  produce: () => Promise<Buffer>,
+  produce: (target: string) => Promise<Buffer | string[]>,
 ): Promise<ExportResult> {
   try {
     const e2eDir = process.env.CAPYDOWN_E2E === '1' ? process.env.CAPYDOWN_E2E_EXPORT_DIR : undefined
@@ -63,7 +68,11 @@ async function runExport(
       : await askSavePath(sender, format, opts.docPath, opts.title)
     if (!target)
       return { canceled: true }
-    const data = await produce()
+    const data = await produce(target)
+    if (Array.isArray(data)) {
+      data.forEach(file => exportedFiles.add(file))
+      return { filePath: data[0], filePaths: data }
+    }
     await writeFile(target, data)
     exportedFiles.add(target)
     return { filePath: target }
@@ -79,6 +88,12 @@ export function initExportIPCHandlers(): void {
     if (typeof html !== 'string' || !html)
       return { error: '没有可导出的内容' }
     return runExport(event.sender, 'html', { docPath, title }, async () => Buffer.from(html))
+  })
+
+  ipcMain.handle('export:png', async (event, { html, options, docPath, title }: { html: string, options?: PngOptions, docPath?: string, title?: string }) => {
+    if (typeof html !== 'string' || !html)
+      return { error: '没有可导出的内容' }
+    return runExport(event.sender, 'png', { docPath, title }, target => exportPng(html, target, options))
   })
 
   ipcMain.handle('export:print', async (_, { html }: { html: string }) => {

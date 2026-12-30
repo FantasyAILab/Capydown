@@ -76,6 +76,7 @@ function template(): MenuItemConstructorOptions[] {
           label: '导出',
           submenu: [
             cmd('file.exportPdf', { label: 'PDF…' }),
+            cmd('file.exportPng', { label: 'PNG 长图…' }),
             cmd('file.exportDocx', { label: 'Word (.docx)…' }),
             sep,
             cmd('file.exportMd', { label: 'Markdown…' }),

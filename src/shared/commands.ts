@@ -36,6 +36,7 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'file.rename', label: '重命名当前文件…', category: '文件' },
   { id: 'file.import', label: '导入 Markdown…', category: '文件', accelerator: 'Shift+CmdOrCtrl+I' },
   { id: 'file.exportPdf', label: '导出 PDF…', category: '文件' },
+  { id: 'file.exportPng', label: '导出 PNG 长图…', category: '文件' },
   { id: 'file.exportDocx', label: '导出 Word (.docx)…', category: '文件' },
   { id: 'file.exportMd', label: '导出 Markdown', category: '文件' },
   { id: 'file.exportHtml', label: '导出 HTML', category: '文件' },

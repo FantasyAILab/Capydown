@@ -98,6 +98,7 @@ declare module 'vue' {
     NumberFieldInput: typeof import('./src/components/ui/number-field/NumberFieldInput.vue')['default']
     OutlinePanel: typeof import('./src/components/workbench/OutlinePanel.vue')['default']
     PdfOptionsDialog: typeof import('./src/components/workbench/PdfOptionsDialog.vue')['default']
+    PngOptionsDialog: typeof import('./src/components/workbench/PngOptionsDialog.vue')['default']
     Popover: typeof import('./src/components/ui/popover/Popover.vue')['default']
     PopoverContent: typeof import('./src/components/ui/popover/PopoverContent.vue')['default']
     PopoverTrigger: typeof import('./src/components/ui/popover/PopoverTrigger.vue')['default']

@@ -124,13 +124,34 @@ export function buildStandaloneHtml(opts: PrintDocumentOptions): Promise<string>
   return buildDocumentHtml(opts, screenCss)
 }
 
-async function buildDocumentHtml(opts: PrintDocumentOptions, layout: string): Promise<string> {
-  const { raw, mermaidSources } = parsePrintMarkdown(opts.markdown)
-  const clean = DOMPurify.sanitize(raw)
+export function buildPngHtml(opts: PrintDocumentOptions, wechatHtml?: string): Promise<string> {
+  const css = wechatHtml === undefined ? screenCss : `
+    body { padding: 16px; margin: 0; background: white; color: #333; font: 16px/1.6 sans-serif; }
+    * { box-sizing: border-box; }
+    img, svg { max-width: 100%; }
+  `
+  return buildDocumentHtml(opts, css + `
+    * { animation: none !important; transition: none !important; }
+    body { overflow-wrap: anywhere; }
+    pre, pre code { display: block !important; white-space: pre-wrap !important; word-break: break-all; }
+    table { display: table; table-layout: fixed; width: 100%; }
+    th, td { overflow-wrap: anywhere; padding: .35em; }
+  `, wechatHtml)
+}
+
+async function buildDocumentHtml(opts: PrintDocumentOptions, layout: string, wechatHtml?: string): Promise<string> {
+  const { raw, mermaidSources } = wechatHtml === undefined
+    ? parsePrintMarkdown(opts.markdown) : { raw: wechatHtml, mermaidSources: [] }
+  // Mermaid in the WeChat preview uses foreignObject for node labels.
+  const clean = wechatHtml === undefined
+    ? DOMPurify.sanitize(raw)
+    : DOMPurify.sanitize(raw, { ADD_TAGS: ['foreignObject'] })
   const doc = new DOMParser().parseFromString(`<body>${clean}</body>`, 'text/html')
 
   // 本地图片 → data URL（隐藏窗口里加载 file:// 相对路径不可靠，也避免打印窗口读任意本地文件）
   await Promise.all(Array.from(doc.querySelectorAll('img')).map(async (img) => {
+    img.removeAttribute('loading')
+    img.removeAttribute('srcset')
     const src = img.getAttribute('src') || ''
     try {
       const url = await loadLocalImage(src, opts.baseDir)
@@ -170,7 +191,7 @@ async function buildDocumentHtml(opts: PrintDocumentOptions, layout: string): Pr
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http:; style-src 'unsafe-inline'; font-src data:">
 <title>${escapeHtml(opts.title)}</title>
-<style>${documentCss(opts.theme)}${layout}</style>
+<style>${wechatHtml === undefined ? documentCss(opts.theme) : ''}${layout}</style>
 ${mathStyles(clean)}
 </head>
 <body>

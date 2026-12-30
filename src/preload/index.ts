@@ -1,3 +1,4 @@
+import type { PngOptions } from '../shared/png-options'
 import type { PdfOptions } from '../shared/pdf-options'
 import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
 import type { OpenFileResult, SaveAsRequest, SaveAsResult, RecoveryEntry, RecoveryDraft, SavedDocument, SaveConflictChoice } from '../shared/document-version'
@@ -126,10 +127,12 @@ const api = {
   resolveOpenTarget: (file: string, workspace?: string | null) =>
     ipcRenderer.invoke('app:resolve-open-target', { file, workspace }),
 
-  // 导出 PDF / Word
+  // 文档导出
   exportHtml: (html: string, docPath?: string, title?: string) =>
     ipcRenderer.invoke('export:html', { html, docPath, title }),
   printDocument: (html: string) => ipcRenderer.invoke('export:print', { html }),
+  exportPng: (html: string, options: PngOptions, docPath?: string, title?: string) =>
+    ipcRenderer.invoke('export:png', { html, options, docPath, title }),
   exportPdf: (html: string, docPath?: string, title?: string, options?: PdfOptions) =>
     ipcRenderer.invoke('export:pdf', { html, docPath, title, options }),
   exportDocx: (markdown: string, docPath?: string, title?: string, diagrams?: Record<string, string>) =>
