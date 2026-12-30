@@ -15,6 +15,8 @@ const workspaceStore = useWorkspaceStore()
 const wb = useWorkbenchStore()
 const openWith = useOpenWith()
 const doc = useDocument()
+const stopCloseSave = window.$api.onCloseSave(doc.flushSave)
+onBeforeUnmount(stopCloseSave)
 
 // 编辑器主题（GitHub / Newsprint / Night，可跟随系统深色模式）作用于整个应用，欢迎页也一样
 watch(() => wb.effectiveTheme, (theme) => {

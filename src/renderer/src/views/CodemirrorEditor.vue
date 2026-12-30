@@ -737,16 +737,13 @@ onMounted(() => {
   refreshAll()
 
   window.addEventListener('keydown', onKeydown, true)
-  window.addEventListener('beforeunload', doc.flushSave)
   emitter.on('command', onMenuCommand)
   emitter.on('open-document-link', onDocumentLink)
   emitter.on('publish:open-dialog', () => runCommand('wechat.publish'))
 })
 
 onBeforeUnmount(() => {
-  doc.flushSave()
   window.removeEventListener('keydown', onKeydown, true)
-  window.removeEventListener('beforeunload', doc.flushSave)
   cancelAnimationFrame(scrollFrame)
   cancelAnimationFrame(selectionFrame)
   emitter.off('command', onMenuCommand)

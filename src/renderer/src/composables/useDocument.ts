@@ -37,7 +37,7 @@ export function useDocument() {
     const ed = editor()
     const path = wb.docPath
     if (!ed || !path || store.currentFileType !== 'markdown')
-      return true
+      return false
     while (wb.dirty && wb.docPath === path && editor() === ed) {
       const content = ed.getValue()
       if (!await fileTree.updateFileContent(path, content))
@@ -45,7 +45,7 @@ export function useDocument() {
       if (wb.docPath === path && editor() === ed && ed.getValue() === content)
         wb.dirty = false
     }
-    return true
+    return !wb.dirty
   }
 
   function flushSave(): Promise<boolean> {

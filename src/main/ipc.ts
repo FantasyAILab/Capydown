@@ -1,3 +1,4 @@
+import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy } from '../shared/file-transfer'
 import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
 import type { MarkdownImportResult } from '../shared/markdown-import'
@@ -23,6 +24,14 @@ import * as path from 'path'
 import * as fs from 'fs/promises'
 import { existsSync } from 'fs'
 import { ASSET_DIR, assetFileName, markdownImagePath, uniqueAssetName } from '../shared/image-asset'
+
+export function listenForCloseSave(win: BrowserWindow, acknowledge: (id: number, result: CloseSaveResult) => void) {
+  const onReply = (event: Electron.IpcMainEvent, id: number, result: CloseSaveResult) => {
+    if (event.sender === win.webContents) acknowledge(id, result)
+  }
+  ipcMain.on('close:result', onReply)
+  win.once('closed', () => ipcMain.removeListener('close:result', onReply))
+}
 
 export const initIpcMain = () => {
   // 旧版文件操作（保留向后兼容）

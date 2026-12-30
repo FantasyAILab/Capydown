@@ -1,13 +1,14 @@
 // 必须是第一个导入：迁移改名前（LazyBox）的用户数据目录，之后的模块（electron-store 等）才会读取 userData
 import './user-data'
-import { app, shell, BrowserWindow, Menu, ipcMain, nativeTheme } from 'electron'
+import { app, dialog, shell, BrowserWindow, Menu, ipcMain, nativeTheme } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { buildMenu, updateMenuState } from './menu'
 import { registerEditorContextMenu } from './context-menu'
 import { initDocumentDir, defaultDocumentPath, defaultDocumentName } from './local'
-import { initIpcMain } from './ipc'
+import { initIpcMain, listenForCloseSave } from './ipc'
+import { createCloseGuard } from './close-guard'
 import { initAIIpcHandlers } from './ipc-ai'
 import { initPublishIPCHandlers } from './ipc-publish'
 import { initExportIPCHandlers } from './ipc-export'
@@ -64,6 +65,32 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  })
+
+  // preventDefault also interrupts Cmd+Q. Resume the original quit after saving.
+  let quitting = false
+  const onQuit = () => { quitting = true }
+  app.on('before-quit', onQuit)
+  const guard = createCloseGuard({
+    requestSave: id => mainWindow.webContents.send('close:flush', id),
+    async onFailure(message) {
+      const { response } = await dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        message: '文档尚未保存，是否重试？',
+        detail: message,
+        buttons: ['重试', '放弃修改并关闭', '取消'],
+        defaultId: 0, cancelId: 2,
+      })
+      return response === 0 ? 'retry' : response === 1 ? 'discard' : 'cancel'
+    },
+    close: () => quitting ? app.quit() : mainWindow.close(),
+    cancel: () => { quitting = false },
+  })
+  listenForCloseSave(mainWindow, guard.acknowledge)
+  mainWindow.on('close', guard.onClose)
+  mainWindow.once('closed', () => {
+    guard.dispose()
+    app.removeListener('before-quit', onQuit)
   })
 
   mainWindow.on('ready-to-show', () => {

@@ -1,3 +1,4 @@
+import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
 import type { MarkdownImportResult } from '../shared/markdown-import'
 import { contextBridge, ipcRenderer } from 'electron'
@@ -11,6 +12,21 @@ const api = {
   // 仅在端到端测试（CAPYDOWN_E2E=1 启动）时为 true，用于暴露测试钩子
   isE2E: process.env.CAPYDOWN_E2E === '1',
   onMessage: (callback: (...args: any[]) => void) => ipcRenderer.on('message-to-renderer', (_, ...args) => callback(...args)),
+
+  onCloseSave: (flush: () => Promise<boolean>) => {
+    const listener = async (_event: Electron.IpcRendererEvent, id: number) => {
+      let result: CloseSaveResult
+      try {
+        result = { ok: await flush() }
+      }
+      catch (error) {
+        result = { ok: false, error: String(error) }
+      }
+      ipcRenderer.send('close:result', id, result)
+    }
+    ipcRenderer.on('close:flush', listener)
+    return () => { ipcRenderer.removeListener('close:flush', listener) }
+  },
 
   // 应用信息 / 设置
   getDefaultDocument: () => ipcRenderer.invoke('app:get-default-document'),

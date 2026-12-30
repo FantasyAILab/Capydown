@@ -1,3 +1,4 @@
+import { createCloseGuard } from '../../src/main/close-guard'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { FileNode } from '../../src/renderer/src/types'
@@ -73,6 +74,28 @@ describe('workspace document navigation', () => {
     expect(wb.dirty).toBe(false)
     await doc.flushSave()
     expect(tree.updateFileContent).not.toHaveBeenCalled()
+  })
+
+  it.each([true, false])('waits for a pending dirty save before closing (success: %s)', async (ok) => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    const save = deferred<string>()
+    tree.updateFileContent.mockReturnValueOnce(save.promise)
+    doc.markDirty()
+    const close = vi.fn()
+    const guard = createCloseGuard({
+      requestSave: async (id) => { guard.acknowledge(id, { ok: await doc.flushSave() }) },
+      onFailure: async () => 'cancel',
+      close,
+      cancel: vi.fn(),
+    })
+    const closing = guard.onClose({ preventDefault: vi.fn() })
+    expect(tree.updateFileContent).toHaveBeenCalledOnce()
+    expect(close).not.toHaveBeenCalled()
+    save.resolve(ok ? wb.docPath : '')
+    await closing
+    expect(wb.dirty).toBe(!ok)
+    expect(close).toHaveBeenCalledTimes(Number(ok))
   })
 
   it('never lets a late file read replace a later click', async () => {

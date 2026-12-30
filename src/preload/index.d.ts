@@ -13,6 +13,7 @@ interface FileNodeData {
 }
 
 interface CapydownAPI {
+  onCloseSave: (flush: () => Promise<boolean>) => () => void
   onMessage: (callback: (...args: any[]) => void) => void
   /** 端到端测试模式（CAPYDOWN_E2E=1） */
   isE2E?: boolean
