@@ -35,7 +35,7 @@ import { dropInsertion, openDroppedMarkdown, planFileDrop } from '@renderer/edit
 import { bindProofreadEditor, useProofread } from '@renderer/composables/useProofread'
 import { registerWeChatHtmlProvider, useWeChatCopy } from '@renderer/composables/useWeChatCopy'
 import { computeTextStats, extractOutline, type FormatCommand, MarkdownEditor } from '@renderer/editor'
-import { activeOutlineIndex } from '@renderer/editor/markdown-utils'
+import { OutlineSync } from '@renderer/editor/outline'
 import { documentAnchorLine, resolveDocumentLink } from '@renderer/editor/document-links'
 import { runTableCommand, tableContext } from '@renderer/editor/table-commands'
 import { tableActionFor, type TableAvailability, type TableCommand } from '../../../shared/table-actions'
@@ -122,6 +122,7 @@ watch(mermaidTheme, theme => editor?.setMermaidTheme(theme))
 
 // ------------------------------------------------------------------ 派生信息：预览、大纲、字数
 
+const outlineSync = new OutlineSync()
 const refreshAll = useDebounceFn(() => {
   if (!editor)
     return
@@ -130,18 +131,16 @@ const refreshAll = useDebounceFn(() => {
   const text = editor.getValue()
   wb.stats = computeTextStats(text)
   wb.outline = extractOutline(text)
-  updateActiveHeading('cursor')
+  updateActiveHeading()
 }, 250)
 
-function updateActiveHeading(source: 'cursor' | 'scroll') {
-  if (!editor)
-    return
-  const line = source === 'cursor' ? editor.cursorLine() : editor.topVisibleLine()
-  wb.activeHeading = activeOutlineIndex(wb.outline, line)
+function updateActiveHeading() {
+  if (editor) wb.activeHeading = outlineSync.resolve(wb.outline, editor)
 }
 
 let selectionFrame = 0
 function onSelectionChange() {
+  outlineSync.cursor()
   cancelAnimationFrame(selectionFrame)
   selectionFrame = requestAnimationFrame(() => {
     if (!editor)
@@ -149,18 +148,22 @@ function onSelectionChange() {
     updateTableActions()
     const sel = editor.somethingSelected() ? editor.getSelection() : ''
     wb.selectionStats = sel ? computeTextStats(sel) : null
-    updateActiveHeading('cursor')
+    updateActiveHeading()
   })
 }
 
 let scrollFrame = 0
 function onScroll() {
+  outlineSync.scroll()
+  syncViewport()
+}
+
+function syncViewport() {
   cancelAnimationFrame(scrollFrame)
   scrollFrame = requestAnimationFrame(() => {
     if (!editor)
       return
-    if (!editor.view.hasFocus)
-      updateActiveHeading('scroll')
+    updateActiveHeading()
     // 公众号预览跟随编辑区滚动
     const el = wechatPanel.value?.scroller
     if (wb.wechatOpen && el)
@@ -169,6 +172,7 @@ function onScroll() {
 }
 
 watch(loadedTick, async () => {
+  wb.outline = []
   onSelectionChange()
   await nextTick()
   refreshAll()
@@ -644,7 +648,7 @@ watch(() => display.isShowCssEditor, (open) => {
 watch(() => wb.wechatOpen, async (open) => {
   if (open) {
     await store.editorRefresh()
-    setTimeout(onScroll, 260)
+    setTimeout(syncViewport, 260)
   }
 })
 
@@ -789,7 +793,12 @@ onBeforeUnmount(() => {
 
       <div class="lb-body">
         <main ref="mainEl" class="lb-main" @dragover="onFileDragOver">
-          <div v-show="isTextView" ref="editorHost" class="lb-editor" />
+          <div
+            v-show="isTextView" ref="editorHost" class="lb-editor"
+            @wheel.passive="outlineSync.scroll(true)"
+            @touchmove.passive="outlineSync.scroll(true)"
+            @pointerdown.capture="$event.target === editorRef?.view.scrollDOM && outlineSync.scroll(true)"
+          />
           <SelectionToolbar v-if="isWritableDocument(wb.docPath)" :editor="editorRef" :container="mainEl" @run="runCommand" />
           <InsertMenu ref="insertMenu" :editor="editorRef" @run="runCommand" />
 

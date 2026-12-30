@@ -477,8 +477,8 @@ export class MarkdownEditor {
   /** 窗口顶部附近的那一行（0-based），用于大纲高亮 */
   topVisibleLine(): number {
     const rect = this.view.scrollDOM.getBoundingClientRect()
-    const pos = this.view.posAtCoords({ x: rect.left + rect.width / 2, y: rect.top + 72 }, false)
-    return this.view.state.doc.lineAt(pos).number - 1
+    const top = Math.max(0, rect.top - this.view.documentTop)
+    return this.view.state.doc.lineAt(this.view.lineBlockAtHeight(top).from).number - 1
   }
 
   cursorLine(): number {
