@@ -108,6 +108,60 @@ function wrapText(text: string, marker: string) {
   return { text: wrapped, start, end: start + content.length }
 }
 
+/** 将外层格式分配给选区两侧。边界落在链接或强调内时，在其正文里继续分割。 */
+function splitInline(state: EditorState, node: SyntaxNode, range: SelectionRange, marker: string, start: number, end: number) {
+  const from = Math.max(start, range.from)
+  const to = Math.min(end, range.to)
+  const edits = [{ from: node.from, to: start, insert: '' }]
+  function keep(a: number, b: number, code = false) {
+    if (a >= b)
+      return
+    const text = state.doc.sliceString(a, b)
+    const insert = text.replace(/\S[\s\S]*\S|\S/, (body) => {
+      const content = code ? wrapText(body, '`').text : body
+      return wrapText(content, marker).text
+    })
+    edits.push({ from: a, to: b, insert })
+  }
+
+  function split(parent: SyntaxNode, a: number, b: number) {
+    let offset = a
+    for (let child = parent.firstChild; child; child = child.nextSibling) {
+      if (!(child.from < from && from < child.to) && !(child.from < to && to < child.to))
+        continue
+      const bounds = contentBounds(child)
+      if (!bounds)
+        continue
+      keep(offset, Math.min(child.from, from))
+      if (child.name === 'InlineCode') {
+        // 代码中不能直接嵌入标记，保留选中文字的围栏，另外包裹两侧代码。
+        const fence = state.doc.sliceString(child.from, bounds.from)
+        if (from > bounds.from) {
+          edits.push({ from: child.from, to: bounds.from, insert: '' })
+          keep(bounds.from, from, true)
+          edits.push({ from, to: from, insert: fence })
+        }
+        if (to < bounds.to) {
+          edits.push({ from: to, to, insert: fence })
+          keep(to, bounds.to, true)
+          edits.push({ from: bounds.to, to: child.to, insert: '' })
+        }
+      }
+      else {
+        split(child, bounds.from, bounds.to)
+      }
+      offset = child.to
+    }
+    keep(offset, Math.min(from, b))
+    keep(Math.max(offset, to), b)
+  }
+
+  split(node, start, end)
+  edits.push({ from: end, to: node.to, insert: '' })
+  const changes = state.changes(edits)
+  return { changes, range: directedRange(changes.mapPos(from, 1), changes.mapPos(to, -1), range) }
+}
+
 /** 加粗 / 斜体 / 删除线 / 行内代码；解析标记长度可区分 *、** 和嵌套的 ***。 */
 export function toggleInline(state: EditorState, marker: string): TransactionSpec {
   return state.changeByRange((range) => {
@@ -119,18 +173,8 @@ export function toggleInline(state: EditorState, marker: string): TransactionSpe
       const padded = marker === '`' && inner.startsWith(' ') && inner.endsWith(' ') && inner.trim()
       const start = open.to + (padded ? 1 : 0)
       const end = close.from - (padded ? 1 : 0)
-      const from = Math.max(start, Math.min(range.from, end))
-      const to = Math.min(end, Math.max(range.to, start))
-      // 简单文字可以从中间取消格式；复杂嵌套只移除当前层的标记，避免拆开内部链接或强调。
-      if (!range.empty && open.nextSibling?.from === close.from && (from > start || to < end)) {
-        const left = wrapText(state.doc.sliceString(start, from), marker).text
-        const right = wrapText(state.doc.sliceString(to, end), marker).text
-        const selected = state.doc.sliceString(from, to)
-        return {
-          changes: { from: open.from, to: close.to, insert: left + selected + right },
-          range: directedRange(open.from + left.length, open.from + left.length + selected.length, range),
-        }
-      }
+      if (!range.empty && range.to > start && range.from < end && (range.from > start || range.to < end))
+        return splitInline(state, node, range, marker, start, end)
       const changes = state.changes([{ from: open.from, to: start }, { from: end, to: close.to }])
       return { changes, range: range.map(changes) }
     }

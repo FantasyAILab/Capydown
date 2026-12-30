@@ -250,6 +250,34 @@ describe('format commands', () => {
     expect(apply('a **one two three** b', 8, 11, s => toggleInline(s, '**'))).toBe('a **one** two **three** b')
   })
 
+  it.each([
+    ['**hello world again**', 'world', '**', '**hello** world **again**'],
+    ['*hello world again*', 'world', '*', '*hello* world *again*'],
+    ['~~hello world again~~', 'world', '~~', '~~hello~~ world ~~again~~'],
+    ['`hello world again`', 'world', '`', '`hello` world `again`'],
+    ['**_nested text_**', 'nested', '**', '_nested **text**_'],
+    ['_**nested text**_', 'text', '**', '_**nested** text_'],
+    ['**foo *bar baz* qux**', 'bar', '*', '**foo bar *baz* qux**'],
+    ['**foo *bar baz* qux**', 'bar', '**', '**foo** *bar **baz*** **qux**'],
+    ['**前缀 *中间* 后缀**', '前缀', '**', '前缀 ***中间* 后缀**'],
+    ['**a [one two](url "title") b**', 'two', '**', '**a** [**one** two](url "title") **b**'],
+    ['~~a **one two** b~~', 'one', '~~', '~~a~~ **one ~~two~~** ~~b~~'],
+    ['**`one two three`**', 'two', '**', '**`one`** `two` **`three`**'],
+    ['**_nested text_**', 'nested text', '**', '_nested text_'],
+  ])('removes only the selected format in %s (%s, %s)', (doc, word, marker, expected) => {
+    const head = doc.indexOf(word)
+    const state = createDocumentState(doc).update({ selection: { anchor: head + word.length, head } }).state
+    const result = state.update(toggleInline(state, marker)).state
+    expect(result.sliceDoc()).toBe(expected)
+    const selection = result.selection.main
+    expect(result.sliceDoc(selection.head, selection.anchor)).toBe(word)
+  })
+
+  it('still toggles the enclosing format at an empty cursor', () => {
+    expect(apply('**_nested text_**', 5, 5, s => toggleInline(s, '**'))).toBe('_nested text_')
+    expect(apply('abc', 1, 1, s => toggleInline(s, '**'))).toBe('a****bc')
+  })
+
   it('deletes hidden marker pairs at text edges and cleans up the last rendered character', () => {
     const remove = (doc: string, anchor: number, head: number, backward: boolean) => {
       const s = createDocumentState(doc).update({ selection: { anchor, head } }).state
