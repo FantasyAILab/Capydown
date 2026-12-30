@@ -3,8 +3,8 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, StateField, Text } from '@codemirror/state'
 import { BlockWrapper, Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import { escapeCellText, frontMatterEnd } from './markdown-utils'
-import { pasteTableCells, rowCells, runTableCommand, setTableCellSelection, type TableCellPoint, tableCellSelection, type TableCellSelection, tableContext, tableSelectionExtension } from './table-commands'
-import { openTableMenu, tableHandleIcon } from './table-menu'
+import { pasteTableCells, reorderTable, rowCells, runTableCommand, setTableCellSelection, type TableCellPoint, tableCellSelection, type TableCellSelection, tableContext, tableSelectionExtension } from './table-commands'
+import { openTableMenu, tableHandleIcon, tableShortcuts } from './table-menu'
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
 
@@ -70,6 +70,83 @@ class TableHandleWidget extends WidgetType {
 
   destroy(): void {
     this.dismiss?.()
+  }
+}
+
+class TableDragHandle extends WidgetType {
+  private tracking?: AbortController
+
+  constructor(private readonly pos: number, private readonly column?: number) { super() }
+
+  eq(other: TableDragHandle): boolean {
+    return this.pos === other.pos && this.column === other.column
+  }
+
+  toDOM(view: EditorView): HTMLElement {
+    const handle = document.createElement('button')
+    const axis = this.column == null ? 'row' : 'column'
+    handle.type = 'button'
+    handle.tabIndex = -1
+    handle.className = `cm-lp-table-drag cm-lp-table-drag-${axis}`
+    handle.title = axis === 'row' ? '拖动调整行顺序' : '拖动调整列顺序'
+    handle.setAttribute('aria-label', handle.title)
+    if (this.column != null)
+      handle.style.left = `calc(${this.column + 0.5} * 100% / var(--lb-table-columns))`
+    handle.addEventListener('mousedown', (event) => {
+      if (event.button !== 0 || view.state.readOnly || view.composing) return
+      event.preventDefault()
+      event.stopPropagation()
+      const source = tableCellPointAtPosition(view.state, this.pos)
+      if (!source) return
+      const original = view.state.doc
+      this.tracking?.abort()
+      const tracking = this.tracking = new AbortController()
+      const options = { capture: true, signal: tracking.signal }
+      const doc = handle.ownerDocument
+      let marker: HTMLElement | null = null
+      const cancel = () => tracking.abort()
+      tracking.signal.addEventListener('abort', () => { marker?.removeAttribute('data-table-drop') })
+      const destination = (e: MouseEvent) => {
+        const hit = tableCellHit(view, e)
+        if (!hit || hit.point.tableFrom !== source.tableFrom || (axis === 'row' && !hit.point.row))
+          return null
+        const target = hit.point[axis]
+        if (target === source[axis]) return null
+        return { target, element: axis === 'row'
+          ? (e.target as Element).closest<HTMLElement>('.cm-lp-table-row')
+          : handle.parentElement?.querySelector<HTMLElement>(`.cm-lp-table-cell[data-column="${target}"]`) }
+      }
+      doc.addEventListener('mousemove', (e) => {
+        if (!e.buttons || view.state.doc !== original) return cancel()
+        marker?.removeAttribute('data-table-drop')
+        const drop = destination(e)
+        marker = drop?.element ?? null
+        if (marker && drop)
+          marker.dataset.tableDrop = drop.target > source[axis] ? 'after' : 'before'
+      }, options)
+      doc.addEventListener('mouseup', (e) => {
+        cancel()
+        if (view.state.doc !== original || view.composing) return
+        const drop = destination(e)
+        const edit = drop && reorderTable(view.state, this.pos, axis, drop.target)
+        if (edit) {
+          view.dispatch(edit)
+          view.focus()
+        }
+      }, options)
+      doc.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        e.stopPropagation()
+        cancel()
+      }, options)
+      doc.defaultView?.addEventListener('blur', cancel, options)
+    })
+    return handle
+  }
+
+  destroy(): void {
+    this.tracking?.abort()
   }
 }
 
@@ -277,7 +354,7 @@ class TableCellSelectionPlugin {
       || event.metaKey
       || event.ctrlKey
       || event.detail === 2
-      || (event.target instanceof Element && event.target.closest('.cm-lp-table-handle'))
+      || (event.target instanceof Element && event.target.closest('.cm-lp-table-handle, .cm-lp-table-drag'))
     )
       return
     const point = tableCellHit(this.view, event)?.point
@@ -402,6 +479,11 @@ function tableDecorations(state: EditorState): {
         style: `--lb-table-columns: ${alignment.length}`,
       } }).range(line.from))
       for (const [i, cell] of rowData.entries()) {
+        const header = row.name === 'TableHeader'
+        if (!state.readOnly && (header ? alignment.length > 1 : i === 0)) {
+          const widget = new TableDragHandle(cell.start, header ? i : undefined)
+          layout.push(Decoration.widget({ widget, side: -2 }).range(line.from))
+        }
         const from = i === 0 ? line.from : cell.from - 1
         const to = i + 1 === rowData.length ? line.to : cell.to
         if (to <= from)
@@ -668,6 +750,16 @@ const escapeCellInput = EditorState.transactionFilter.of((tr) => {
   return changes.length ? [tr, { changes, sequential: true }] : tr
 })
 
+export const tableKeymap = (Object.keys(tableShortcuts) as (keyof typeof tableShortcuts)[]).map(command => ({
+  key: tableShortcuts[command],
+  run: (view: EditorView) => {
+    const context = !view.composing && tableContext(view.state)
+    if (!context || context.selectedTable || view.state.readOnly) return false
+    // Do not fall through to a line deletion at the last remaining column.
+    return !context.can[command] || runTableCommand(view, command)
+  },
+}))
+
 export const tableEditing = [
   tables,
   tableCellSelection,
@@ -676,6 +768,7 @@ export const tableEditing = [
   tableSelectionExtension,
   escapeCellInput,
   Prec.highest(keymap.of([
+    ...tableKeymap,
     { key: 'Backspace', run: view => deleteSelectedCells(view) || protectBoundary(view, true) },
     { key: 'Delete', run: view => deleteSelectedCells(view) || protectBoundary(view, false) },
     { key: 'ArrowLeft', run: view => crossRowEdge(view, false) },
@@ -707,7 +800,7 @@ export const tableEditing = [
         || event.ctrlKey
         || event.detail > 1
         || !(event.target instanceof Element)
-        || event.target.closest('.cm-lp-table-handle')
+        || event.target.closest('.cm-lp-table-handle, .cm-lp-table-drag')
       )
         return false
       const hit = tableCellHit(view, event)

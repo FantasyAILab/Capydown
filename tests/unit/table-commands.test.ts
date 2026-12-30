@@ -4,7 +4,7 @@ import { EditorSelection, type EditorState, StateEffect, type TransactionSpec } 
 import { EditorView } from '@codemirror/view'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDocumentState } from '../../src/renderer/src/editor'
-import { copySelectedTable, runTableCommand, tableCommandSpec, tableContext, type TableCommand } from '../../src/renderer/src/editor/table-commands'
+import { copySelectedTable, reorderTable, runTableCommand, tableCommandSpec, tableContext, type TableCommand } from '../../src/renderer/src/editor/table-commands'
 import { toast } from '../../src/renderer/src/utils/toast'
 
 vi.mock('../../src/renderer/src/utils/toast', () => ({
@@ -48,6 +48,28 @@ describe('table structure commands', () => {
     expect(next.doc.line(2).text).toBe('> :-|----:|-:')
     expect(apply(next, 'alignLeft').doc.line(2).text).toBe('> :-|:----|-:')
     expect(tableCommandSpec(apply(next, 'selectTable'), 'alignCenter')).toBeNull()
+  })
+
+  it('drags a column across multiple columns, moving alignment and preserving surplus cells', () => {
+    const original = 'before\n\nA|B|C\n:-|-:|:-:\n1|2\nx|y|z|extra'
+    const start = at(original, 'before')
+    let state = start.update(reorderTable(start, original.indexOf('A'), 'column', 2)!).state
+    expect(state.sliceDoc()).toBe('before\n\nB|C|A\n-:|:-:|:-\n2|  |1\ny|z|x|extra')
+    expect(tableContext(state)).toMatchObject({ row: 0, column: 2 })
+    expect(undo({ get state() { return state }, dispatch: (spec: TransactionSpec) => { state = state.update(spec).state } })).toBe(true)
+    expect(state.sliceDoc()).toBe(original)
+  })
+
+  it('reorders body rows with stable prefixes and rejects header, same-index and invalid drops', () => {
+    const original = '> | A | B |\n> |:-|-:|\n> | x | y |\n> | u | v |\n> | m | n |'
+    const start = at(original, 'B')
+    const next = start.update(reorderTable(start, original.indexOf('m'), 'row', 1)!).state
+    expect(next.sliceDoc()).toBe('> | A | B |\n> |:-|-:|\n> | m | n |\n> | x | y |\n> | u | v |')
+    expect(next.update(reorderTable(next, next.sliceDoc().indexOf('m'), 'row', 3)!).state.sliceDoc()).toBe(original)
+    expect(reorderTable(start, original.indexOf('A'), 'row', 1)).toBeNull()
+    for (const target of [0, 1, 4, -1])
+      expect(reorderTable(start, original.indexOf('x'), 'row', target)).toBeNull()
+    expect(reorderTable(start, original.indexOf('B'), 'column', 2)).toBeNull()
   })
 
   it('moves raw columns, including their delimiters, and follows the moved cell', () => {

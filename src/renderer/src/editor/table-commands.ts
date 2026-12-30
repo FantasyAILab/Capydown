@@ -99,8 +99,7 @@ function neighborBlock(state: EditorState, table: SyntaxNode, down: boolean): Sy
   return state.doc.lineAt(upper.to).number < state.doc.lineAt(lower.from).number ? neighbor : null
 }
 
-function activeTable(state: EditorState): ActiveTable | null {
-  const sel = state.selection.main
+function activeTable(state: EditorState, sel = state.selection.main): ActiveTable | null {
   if (state.selection.ranges.length !== 1)
     return null
   const tree = syntaxTree(state)
@@ -223,12 +222,33 @@ function pad(row: Row, count: number): void {
   while (row.values.length < count) row.values.push('  ')
 }
 
-function structuralEdit(state: EditorState, at: ActiveTable, command: TableCommand): TransactionSpec {
+/** The handle may belong to a different table than the current caret. */
+export function reorderTable(state: EditorState, pos: number, axis: 'row' | 'column', target: number): TransactionSpec | null {
+  if (state.readOnly || !Number.isInteger(target) || pos < 0 || pos > state.doc.length)
+    return null
+  const at = activeTable(state, EditorSelection.cursor(pos))
+  if (!at || target === at[axis])
+    return null
+  if (axis === 'row' ? !at.row || target < 1 || target >= at.rowCount : target < 0 || target >= at.columnCount)
+    return null
+  const command = axis === 'row'
+    ? (target > at.row ? 'moveRowDown' : 'moveRowUp')
+    : (target > at.column ? 'moveColumnRight' : 'moveColumnLeft')
+  return {
+    ...structuralEdit(state, at, command, target),
+    annotations: isolateHistory.of('full'),
+    userEvent: 'move.table',
+    scrollIntoView: true,
+  }
+}
+
+function structuralEdit(state: EditorState, at: ActiveTable, command: TableCommand, destination?: number): TransactionSpec {
   const rows = [at.header, ...at.table.getChildren('TableRow')].map(node => readRow(state, node))
   const separator = readRow(state, at.delimiter)
   const width = at.columnCount
   let { row, column } = at
   if (command.includes('Column')) {
+    const target = destination ?? column + (command === 'moveColumnRight' ? 1 : -1)
     for (const line of [...rows, separator]) {
       const cells = line.values
       if (command.startsWith('insert')) {
@@ -243,16 +263,15 @@ function structuralEdit(state: EditorState, at: ActiveTable, command: TableComma
         if (!cells.length) cells.push('  ')
       }
       else {
-        const target = column + (command === 'moveColumnRight' ? 1 : -1)
         if (Math.min(target, column) >= cells.length)
           continue
         pad(line, Math.max(target, column) + 1)
-        ;[cells[column], cells[target]] = [cells[target], cells[column]]
+        cells.splice(target, 0, cells.splice(column, 1)[0])
       }
       frame(line)
     }
-    if (command === 'insertColumnRight' || command === 'moveColumnRight') column++
-    if (command === 'moveColumnLeft') column--
+    if (command === 'insertColumnRight') column++
+    if (command.startsWith('move')) column = target
     if (command === 'deleteColumn') column = Math.min(column, width - 2)
   }
   else {
@@ -267,12 +286,10 @@ function structuralEdit(state: EditorState, at: ActiveTable, command: TableComma
       row = Math.min(row, rows.length - 1)
     }
     else {
-      const next = row + (command === 'moveRowDown' ? 1 : -1)
-      const firstPrefix = rows[row].prefix
-      const nextPrefix = rows[next].prefix
-      ;[rows[row], rows[next]] = [rows[next], rows[row]]
-      rows[row].prefix = firstPrefix
-      rows[next].prefix = nextPrefix
+      const next = destination ?? row + (command === 'moveRowDown' ? 1 : -1)
+      const prefixes = rows.map(line => line.prefix)
+      rows.splice(next, 0, rows.splice(row, 1)[0])
+      rows.forEach((line, index) => { line.prefix = prefixes[index] })
       row = next
     }
     rows[0].prefix = headerPrefix

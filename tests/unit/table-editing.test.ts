@@ -1,10 +1,10 @@
-import { EditorSelection, type EditorState } from '@codemirror/state'
+import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { describe, expect, it } from 'vitest'
 import { createDocumentState } from '../../src/renderer/src/editor'
-import { pasteTableCells, tableCommandSpec } from '../../src/renderer/src/editor/table-commands'
+import { pasteTableCells, tableCommandSpec, type TableCommand } from '../../src/renderer/src/editor/table-commands'
 import { escapeCellText } from '../../src/renderer/src/editor/markdown-utils'
-import { selectedCellRange, tableArrowMove, tableMove, tableShiftClick } from '../../src/renderer/src/editor/table-editing'
+import { selectedCellRange, tableArrowMove, tableKeymap, tableMove, tableShiftClick } from '../../src/renderer/src/editor/table-editing'
 
 const startAt = (source: string, needle: string): EditorState => {
   const state = createDocumentState(source)
@@ -12,6 +12,29 @@ const startAt = (source: string, needle: string): EditorState => {
 }
 
 describe('live table editing', () => {
+  it.each([
+    ['Mod-Enter', 'insertRowBelow'], ['Mod-Shift-Enter', 'insertRowAbove'],
+    ['Mod-Alt-Enter', 'insertColumnRight'], ['Mod-Alt-Shift-Enter', 'insertColumnLeft'],
+    ['Mod-Shift-Backspace', 'deleteRow'], ['Mod-Alt-Backspace', 'deleteColumn'],
+    ['Mod-Alt-ArrowUp', 'moveRowUp'], ['Mod-Alt-ArrowDown', 'moveRowDown'],
+    ['Mod-Alt-ArrowLeft', 'moveColumnLeft'], ['Mod-Alt-ArrowRight', 'moveColumnRight'],
+  ] as const)('runs %s only in a table', (key, command: TableCommand) => {
+    const run = tableKeymap.find(binding => binding.key === key)!.run
+    const source = 'text\n\nA|B|C\n:-|--|-:\n1|2|3\nx|y|z\n4|5|6'
+    let state = startAt(source, 'text')
+    const view = {
+      get state() { return state },
+      dispatch: (spec: TransactionSpec) => { state = state.update(spec).state },
+      focus() {},
+    } as unknown as EditorView
+    expect(run(view)).toBe(false)
+    state = startAt(source, 'y')
+    const expected = state.update(tableCommandSpec(state, command)!).state
+    expect(run(view)).toBe(true)
+    expect(state.sliceDoc()).toBe(expected.sliceDoc())
+    expect(state.selection.eq(expected.selection)).toBe(true)
+  })
+
   it('keeps the same editable cells while the caret moves into formatted content', () => {
     const source = '| **A** | B |\n| :-- | --: |\n|  | `foo` |'
     const state = startAt(source, 'foo')

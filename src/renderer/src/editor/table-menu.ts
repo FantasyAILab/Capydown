@@ -1,5 +1,20 @@
+import { formatAccelerator } from '../../../shared/commands'
 import type { TableContext } from './table-commands'
 import { TABLE_LABELS, TABLE_MENU_GROUPS, type TableCommand } from '../../../shared/table-actions'
+
+// Registered only by the live table keymap, never as global accelerators.
+export const tableShortcuts = {
+  insertRowAbove: 'Mod-Shift-Enter',
+  insertRowBelow: 'Mod-Enter',
+  insertColumnLeft: 'Mod-Alt-Shift-Enter',
+  insertColumnRight: 'Mod-Alt-Enter',
+  deleteRow: 'Mod-Shift-Backspace',
+  deleteColumn: 'Mod-Alt-Backspace',
+  moveRowUp: 'Mod-Alt-ArrowUp',
+  moveRowDown: 'Mod-Alt-ArrowDown',
+  moveColumnLeft: 'Mod-Alt-ArrowLeft',
+  moveColumnRight: 'Mod-Alt-ArrowRight',
+} as const satisfies Partial<Record<TableCommand, string>>
 
 // Simple line icons match the 1.75px Lucide strokes of the workbench menus.
 const paths = {
@@ -58,6 +73,12 @@ export function openTableMenu(
   menu.setAttribute('aria-label', '表格操作')
   const mac = /Mac/i.test(navigator.platform)
   const shortcuts: Partial<Record<TableCommand, string>> = { copyTable: mac ? '⌘C' : 'Ctrl+C', cutTable: mac ? '⌘X' : 'Ctrl+X', deleteTable: mac ? '⌫' : 'Del' }
+  for (const [action, key] of Object.entries(tableShortcuts)) {
+    const keys = key.replace('Mod', 'CmdOrCtrl').replaceAll('-', '+')
+      .replace('ArrowUp', '↑').replace('ArrowDown', '↓').replace('ArrowLeft', '←').replace('ArrowRight', '→')
+      .replace('Backspace', '⌫').replace('Enter', '↵')
+    shortcuts[action as TableCommand] = formatAccelerator(keys, mac)
+  }
   const listeners = new AbortController()
   const options = { capture: true, signal: listeners.signal }
   const viewport = anchor.closest('.cm-scroller')
