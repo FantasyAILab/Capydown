@@ -32,6 +32,24 @@ function apply(state: EditorState, command: TableCommand): EditorState {
 describe('table structure commands', () => {
   const source = '| Left | Middle | Right |\r\n| :--- | :--: | ----: |\r\n| **bold** | `a\\|b` | end |\r\n| x  |  | z |'
   const data = at(source, '`a')
+  it.each([
+    ['alignLeft', ':--'], ['alignCenter', ':--:'], ['alignRight', '--:'],
+  ] as const)('changes only the active separator colons for %s', (action, marker) => {
+    const raw = source.replace(':--:', '  --  ')
+    const next = apply(at(raw, '`a'), action)
+    expect(next.sliceDoc()).toBe(raw.replace('  --  ', `  ${marker}  `))
+    expect(tableContext(next)).toMatchObject({ row: 1, column: 1 })
+    expect(apply(next, action).sliceDoc()).toBe(next.sliceDoc())
+  })
+
+  it('switches existing alignment on unframed nested tables and ignores whole-table selections', () => {
+    const state = at('> A|B|C\n> :-|:----:|-:\n> x|y|z', 'B')
+    const next = apply(state, 'alignRight')
+    expect(next.doc.line(2).text).toBe('> :-|----:|-:')
+    expect(apply(next, 'alignLeft').doc.line(2).text).toBe('> :-|:----|-:')
+    expect(tableCommandSpec(apply(next, 'selectTable'), 'alignCenter')).toBeNull()
+  })
+
   it('moves raw columns, including their delimiters, and follows the moved cell', () => {
     const left = apply(data, 'moveColumnLeft')
     expect(left.sliceDoc()).toBe('| Middle | Left | Right |\r\n| :--: | :--- | ----: |\r\n| `a\\|b` | **bold** | end |\r\n|  | x  | z |')

@@ -2,7 +2,7 @@ import { EditorSelection, type EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { describe, expect, it } from 'vitest'
 import { createDocumentState } from '../../src/renderer/src/editor'
-import { pasteTableCells } from '../../src/renderer/src/editor/table-commands'
+import { pasteTableCells, tableCommandSpec } from '../../src/renderer/src/editor/table-commands'
 import { escapeCellText } from '../../src/renderer/src/editor/markdown-utils'
 import { selectedCellRange, tableArrowMove, tableMove, tableShiftClick } from '../../src/renderer/src/editor/table-editing'
 
@@ -28,6 +28,13 @@ describe('live table editing', () => {
     expect(inspect(next)).toEqual(inspect(state))
     expect(next.selection.main.head).toBe(source.indexOf('|  |') + 2)
     expect(next.sliceDoc()).toBe(source)
+  })
+
+  it('aligns the columns of a reverse rectangular selection together', () => {
+    const state = startAt('A|B|C\n:-|-:|---\nx|y|z', 'z')
+    const selected = state.update(tableShiftClick(state, { tableFrom: 0, row: 0, column: 1, pos: 2 })!).state
+    const next = selected.update(tableCommandSpec(selected, 'alignCenter')!).state
+    expect(next.sliceDoc()).toBe('A|B|C\n:-|:-:|:---:\nx|y|z')
   })
 
   it('only materializes missing cells when navigating into them', () => {

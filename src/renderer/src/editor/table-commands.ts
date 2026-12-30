@@ -1,6 +1,6 @@
 import { isolateHistory } from '@codemirror/commands'
 import { syntaxTree } from '@codemirror/language'
-import { EditorSelection, type EditorState, Prec, Text, type Range, type TransactionSpec } from '@codemirror/state'
+import { EditorSelection, type EditorState, Prec, StateEffect, StateField, Text, type Range, type TransactionSpec } from '@codemirror/state'
 import { Decoration, EditorView, keymap } from '@codemirror/view'
 import type { TableAvailability, TableCommand } from '../../../shared/table-actions'
 import { toast } from '../utils/toast'
@@ -8,6 +8,38 @@ import { escapeCellText, frontMatterEnd } from './markdown-utils'
 
 export type { TableCommand } from '../../../shared/table-actions'
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
+
+export interface TableCellPoint {
+  tableFrom: number
+  row: number
+  column: number
+  pos: number
+}
+
+export interface TableCellSelection {
+  anchor: TableCellPoint
+  head: TableCellPoint
+}
+
+export const setTableCellSelection = StateEffect.define<TableCellSelection | null>()
+export const tableCellSelection = StateField.define<TableCellSelection | null>({
+  create: () => null,
+  update(value, tr) {
+    let next = value
+    let explicitlySet = false
+    for (const effect of tr.effects) {
+      if (effect.is(setTableCellSelection)) {
+        next = effect.value
+        explicitlySet = true
+      }
+    }
+    if (tr.docChanged)
+      return null
+    if (tr.selection && !explicitlySet)
+      return null
+    return next
+  },
+})
 
 interface Cell {
   /** Source between the two pipes, including any authored spaces. */
@@ -104,7 +136,7 @@ function activeTable(state: EditorState): ActiveTable | null {
   // reserving enumeration of every row for actual structural edits.
   let currentRow: SyntaxNode | null = row ? tree.resolveInner(state.doc.lineAt(sel.head).to, -1) : header
   while (currentRow && currentRow.name !== 'TableRow' && currentRow.name !== 'TableHeader') currentRow = currentRow.parent
-  const values = rowCells(state, currentRow ?? header)
+  const values = rowCells(state, lineOffset === 1 ? delimiter : currentRow ?? header)
   const index = values.findIndex(c => c.to >= sel.head)
   const column = selectedTable ? 0 : Math.max(0, Math.min(columnCount - 1, index < 0 ? values.length - 1 : index))
   const editable = !state.readOnly
@@ -127,6 +159,9 @@ function activeTable(state: EditorState): ActiveTable | null {
       deleteRow: cell && (row > 0 || canPromote),
       moveRowUp: cell && row > 0 && (row > 1 || canPromote),
       moveRowDown: cell && row < rowCount - 1 && (row > 0 || canPromote),
+      alignLeft: cell,
+      alignCenter: cell,
+      alignRight: cell,
       insertColumnLeft: cell,
       insertColumnRight: cell,
       deleteColumn: cell && columnCount > 1,
@@ -365,6 +400,23 @@ function moveTable(state: EditorState, at: ActiveTable, down: boolean): Transact
   return { changes: { from, to, insert }, selection: EditorSelection.range(map(sel.anchor), map(sel.head)) }
 }
 
+function alignColumns(state: EditorState, at: ActiveTable, command: 'alignLeft' | 'alignCenter' | 'alignRight'): TransactionSpec {
+  const selected = state.field(tableCellSelection, false)
+  const left = selected ? Math.min(selected.anchor.column, selected.head.column) : at.column
+  const right = selected ? Math.max(selected.anchor.column, selected.head.column) : at.column
+  const changes: { from: number, to: number, insert: string }[] = []
+  for (const { start, end } of rowCells(state, at.delimiter).slice(left, right + 1)) {
+    const mark = state.doc.sliceString(start, end)
+    const leading = mark.startsWith(':')
+    const trailing = mark.endsWith(':')
+    if (leading !== (command !== 'alignRight'))
+      changes.push({ from: start, to: start + Number(leading), insert: leading ? '' : ':' })
+    if (trailing !== (command !== 'alignLeft'))
+      changes.push({ from: end - Number(trailing), to: end, insert: trailing ? '' : ':' })
+  }
+  return { changes }
+}
+
 export function tableCommandSpec(state: EditorState, command: TableCommand): TransactionSpec | null {
   const at = activeTable(state)
   if (!at?.can[command])
@@ -374,7 +426,8 @@ export function tableCommandSpec(state: EditorState, command: TableCommand): Tra
   if (command === 'selectTable')
     return { selection: EditorSelection.range(at.from, at.to), scrollIntoView: true }
   let edit: TransactionSpec
-  if (command === 'deleteTable') edit = removeTable(state, at)
+  if (command === 'alignLeft' || command === 'alignCenter' || command === 'alignRight') edit = alignColumns(state, at, command)
+  else if (command === 'deleteTable') edit = removeTable(state, at)
   else if (command === 'moveTableUp' || command === 'moveTableDown') edit = moveTable(state, at, command === 'moveTableDown')
   else edit = structuralEdit(state, at, command)
   return { ...edit, annotations: isolateHistory.of('full'), userEvent: 'input.table', scrollIntoView: true }

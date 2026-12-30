@@ -1,9 +1,9 @@
 import type { Range, RangeSet, TransactionSpec } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
-import { EditorSelection, EditorState, Prec, StateEffect, StateField, Text } from '@codemirror/state'
+import { EditorSelection, EditorState, Prec, StateField, Text } from '@codemirror/state'
 import { BlockWrapper, Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import { escapeCellText, frontMatterEnd } from './markdown-utils'
-import { pasteTableCells, rowCells, runTableCommand, tableContext, tableSelectionExtension } from './table-commands'
+import { pasteTableCells, rowCells, runTableCommand, setTableCellSelection, type TableCellPoint, tableCellSelection, type TableCellSelection, tableContext, tableSelectionExtension } from './table-commands'
 import { openTableMenu, tableHandleIcon } from './table-menu'
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
@@ -42,6 +42,7 @@ class TableHandleWidget extends WidgetType {
         return
       const lineFrom = view.state.doc.lineAt(this.tableFrom).from
       const current = tableContext(view.state)
+      const selected = view.state.field(tableCellSelection)
       // The menu remains attached to the cell where the writer was working.
       const pos = current?.from === lineFrom && !current.selectedTable ? view.state.selection.main.head : at.cells[0].start
       view.dispatch({ selection: EditorSelection.cursor(pos), userEvent: 'select.pointer' })
@@ -54,7 +55,13 @@ class TableHandleWidget extends WidgetType {
       const original = view.state.doc
       this.dismiss = openTableMenu(button, context, !event.detail, (action, inCell) => {
         if (view.state.doc !== original) return
-        if (inCell) view.dispatch({ selection: EditorSelection.cursor(pos), userEvent: 'select.pointer' })
+        if (inCell) {
+          view.dispatch({
+            selection: EditorSelection.cursor(pos),
+            effects: selected?.head.tableFrom === this.tableFrom ? setTableCellSelection.of(selected) : undefined,
+            userEvent: 'select.pointer',
+          })
+        }
         runTableCommand(view, action)
       }, () => view.focus(), () => { this.dismiss = undefined })
     })
@@ -79,38 +86,6 @@ function tableAt(state: EditorState, pos: number): { row: SyntaxNode, table: Syn
   }
   return null
 }
-
-interface TableCellPoint {
-  tableFrom: number
-  row: number
-  column: number
-  pos: number
-}
-
-interface TableCellSelection {
-  anchor: TableCellPoint
-  head: TableCellPoint
-}
-
-const setTableCellSelection = StateEffect.define<TableCellSelection | null>()
-const tableCellSelection = StateField.define<TableCellSelection | null>({
-  create: () => null,
-  update(value, tr) {
-    let next = value
-    let explicitlySet = false
-    for (const effect of tr.effects) {
-      if (effect.is(setTableCellSelection)) {
-        next = effect.value
-        explicitlySet = true
-      }
-    }
-    if (tr.docChanged)
-      return null
-    if (tr.selection && !explicitlySet)
-      return null
-    return next
-  },
-})
 
 function tableRows(table: SyntaxNode): SyntaxNode[] {
   const header = table.getChild('TableHeader')

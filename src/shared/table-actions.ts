@@ -7,6 +7,9 @@ export const TABLE_LABELS = {
   moveRowUp: '上移当前行',
   moveRowDown: '下移当前行',
   deleteRow: '删除当前行',
+  alignLeft: '左对齐',
+  alignCenter: '居中对齐',
+  alignRight: '右对齐',
   insertColumnLeft: '在左侧插入列',
   insertColumnRight: '在右侧插入列',
   moveColumnLeft: '左移当前列',
@@ -23,6 +26,7 @@ export type TableAvailability = Record<TableCommand, boolean>
 export const TABLE_MENU_GROUPS: { label?: string, actions: TableCommand[] }[] = [
   { actions: ['copyTable', 'cutTable', 'selectTable'] },
   { label: '行操作', actions: ['insertRowAbove', 'insertRowBelow', 'moveRowUp', 'moveRowDown', 'deleteRow'] },
+  { actions: ['alignLeft', 'alignCenter', 'alignRight'] },
   { label: '列操作', actions: ['insertColumnLeft', 'insertColumnRight', 'moveColumnLeft', 'moveColumnRight', 'deleteColumn'] },
   { actions: ['moveTableUp', 'moveTableDown', 'deleteTable'] },
 ]

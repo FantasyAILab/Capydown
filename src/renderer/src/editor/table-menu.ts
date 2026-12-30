@@ -12,6 +12,9 @@ const paths = {
   down: 'M12 4v16 M6 14l6 6 6-6',
   left: 'M20 12H4 M10 6l-6 6 6 6',
   right: 'M4 12h16 M14 6l6 6-6 6',
+  alignLeft: 'M4 5h16 M4 10h10 M4 15h16 M4 20h10',
+  alignCenter: 'M4 5h16 M7 10h10 M4 15h16 M7 20h10',
+  alignRight: 'M4 5h16 M10 10h10 M4 15h16 M10 20h10',
   add: 'M12 5v14 M5 12h14',
   remove: 'M4 6h16 M9 6V3.5h6V6 M7 6l1 14.5h8L17 6 M10.5 10v7 M13.5 10v7',
   chevron: 'm9 6 6 6-6 6',
@@ -33,6 +36,7 @@ export function tableHandleIcon(): SVGElement {
 }
 
 const actionIcons: Partial<Record<TableCommand, keyof typeof paths>> = {
+  alignLeft: 'alignLeft', alignCenter: 'alignCenter', alignRight: 'alignRight',
   copyTable: 'copy', cutTable: 'cut', moveTableUp: 'up', moveTableDown: 'down',
   moveRowUp: 'up', moveRowDown: 'down', moveColumnLeft: 'left', moveColumnRight: 'right',
   deleteTable: 'remove', deleteRow: 'remove', deleteColumn: 'remove',
@@ -121,7 +125,7 @@ export function openTableMenu(
       item.addEventListener('click', () => {
         dismiss()
         refocus()
-        choose(action, !!group.label)
+        choose(action, !!group.label || action.startsWith('align'))
       })
       section.append(item)
     }
