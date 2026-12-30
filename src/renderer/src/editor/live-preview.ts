@@ -8,6 +8,7 @@ import type { Extension, Range, SelectionRange } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
+import type { MermaidTheme } from '../utils/mermaid'
 import { linkContextAt, resolveLink } from './affordances'
 import { codeBlockOptions, CodeLangWidget, codeOptions, toggleCodeOption } from './code-block'
 import { imageControls } from './image-controls'
@@ -26,7 +27,8 @@ type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
 
 export interface LivePreviewConfig extends HtmlPreviewOptions {
   /** 渲染 mermaid 图，返回 SVG 字符串 */
-  renderMermaid?: (code: string) => Promise<string>
+  renderMermaid?: (code: string, theme: MermaidTheme) => Promise<string>
+  mermaidTheme?: MermaidTheme
 }
 
 export const livePreviewConfig = Facet.define<LivePreviewConfig, LivePreviewConfig>({
@@ -273,15 +275,16 @@ class CheckboxWidget extends WidgetType {
   }
 }
 
+const MERMAID_CACHE_LIMIT = 64
 const mermaidCache = new Map<string, string>()
 
 class MermaidWidget extends WidgetType {
-  constructor(readonly code: string) {
+  constructor(readonly code: string, readonly theme: MermaidTheme) {
     super()
   }
 
   eq(other: MermaidWidget) {
-    return other.code === this.code
+    return other.code === this.code && other.theme === this.theme
   }
 
   get estimatedHeight() {
@@ -291,15 +294,19 @@ class MermaidWidget extends WidgetType {
   toDOM(view: EditorView) {
     const wrap = document.createElement('div')
     wrap.className = 'cm-lp-block cm-lp-mermaid'
-    const cached = mermaidCache.get(this.code)
+    const key = `v1:${this.theme}:${this.code}`
+    const cached = mermaidCache.get(key)
     if (cached) {
       wrap.innerHTML = cached
     }
     else {
       wrap.textContent = '正在渲染图表…'
       const render = view.state.facet(livePreviewConfig).renderMermaid
-      render?.(this.code).then((svg) => {
-        mermaidCache.set(this.code, svg)
+      render?.(this.code, this.theme).then((svg) => {
+        mermaidCache.set(key, svg)
+        if (mermaidCache.size > MERMAID_CACHE_LIMIT)
+          mermaidCache.delete(mermaidCache.keys().next().value!)
+        if ((view.state.facet(livePreviewConfig).mermaidTheme ?? 'light') !== this.theme) return
         wrap.innerHTML = svg
         view.requestMeasure()
       }).catch(() => {
@@ -649,7 +656,7 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           const closed = marks.length > 1 && last.number > first.number
           if (!active && closed && lang.toLowerCase() === 'mermaid' && config.renderMermaid) {
             const code = doc.sliceString(first.to + 1, Math.max(first.to + 1, last.from - 1))
-            decos.push(Decoration.replace({ widget: new MermaidWidget(code), block: true }).range(first.from, last.to))
+            decos.push(Decoration.replace({ widget: new MermaidWidget(code, config.mermaidTheme ?? 'light'), block: true }).range(first.from, last.to))
             return false
           }
           const options = codeOptions(state, from)

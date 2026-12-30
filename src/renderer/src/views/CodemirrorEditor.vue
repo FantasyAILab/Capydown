@@ -43,8 +43,7 @@ import emitter from '@renderer/utils/event'
 import fileApi, { imageError } from '@renderer/utils/file'
 import { loadLocalImage } from '@renderer/utils/local-image'
 import { buildPrintHtml } from '@renderer/utils/export-document'
-import DOMPurify from 'dompurify'
-import mermaid from 'mermaid'
+import { type MermaidTheme, renderMermaid } from '@renderer/utils/mermaid'
 import * as path from 'path-browserify'
 import { APP_DISPLAY_NAME } from '../../../shared/brand'
 import { markAppReady } from '@renderer/utils/boot'
@@ -113,33 +112,8 @@ function onDocumentLink(href: unknown) {
     void openEditorLink(href)
 }
 
-let mermaidSeq = 0
-const MERMAID_LIGHT_INIT = JSON.stringify({ theme: 'neutral' })
-const MERMAID_NIGHT_INIT = JSON.stringify({
-  theme: 'base',
-  themeVariables: {
-    darkMode: true,
-    background: '#1e1e1e',
-    primaryColor: '#2a2a2a',
-    primaryTextColor: '#e0e0e0',
-    primaryBorderColor: '#777777',
-    secondaryColor: '#262626',
-    tertiaryColor: '#232323',
-    lineColor: '#9a9a9a',
-    textColor: '#d0d0d0',
-    noteBkgColor: '#2a2a2a',
-    noteTextColor: '#d0d0d0',
-  },
-})
-async function renderMermaid(code: string) {
-  // 编辑区里的图表用灰阶 neutral 主题（与界面一致）；公众号输出的 mermaid 不受影响。
-  // 用户自己写了 %%{init}%% 指令时尊重用户设置。
-  const init = wb.effectiveTheme === 'night' ? MERMAID_NIGHT_INIT : MERMAID_LIGHT_INIT
-  const themed = /^\s*%%\{/.test(code) ? code : `%%{init: ${init}}%%\n${code}`
-  await mermaid.parse(themed)
-  const { svg } = await mermaid.render(`lb-mmd-${++mermaidSeq}`, themed)
-  return DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, ADD_TAGS: ['foreignObject'] })
-}
+const mermaidTheme = computed<MermaidTheme>(() => wb.effectiveTheme === 'night' ? 'dark' : 'light')
+watch(mermaidTheme, theme => editor?.setMermaidTheme(theme))
 
 // ------------------------------------------------------------------ 派生信息：预览、大纲、字数
 
@@ -704,7 +678,7 @@ const isTextView = computed(() => store.currentFileType !== 'image' && store.cur
 onMounted(() => {
   editor = new MarkdownEditor({
     parent: editorHost.value!,
-    preview: { resolveImage, renderMermaid },
+    preview: { resolveImage, renderMermaid, mermaidTheme: mermaidTheme.value },
     onDocChange: () => {
       doc.markDirty()
       refreshAll()

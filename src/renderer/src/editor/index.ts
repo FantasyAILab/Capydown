@@ -16,6 +16,7 @@ import { openSearchPanel, search, searchKeymap } from '@codemirror/search'
 import { Annotation, Compartment, EditorSelection, EditorState, type Extension, Prec, Text, type TransactionSpec } from '@codemirror/state'
 import { drawSelection, dropCursor, EditorView, keymap, placeholder, type ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { type InsertKind, insertSnippet, linkContextAt } from './affordances'
+import type { MermaidTheme } from '../utils/mermaid'
 import { mathMarkdown } from './math'
 import { footnoteMarkdown } from './footnotes'
 import { insertBlock, insertCodeBlock, insertLink, setHeading, toggleInline, toggleList, toggleQuote } from './format'
@@ -113,6 +114,8 @@ export class MarkdownEditor {
   readonly view: EditorView
   readonly sessions: DocumentSessions
   private readonly opts: MarkdownEditorOptions
+  private readonly previewComp = new Compartment()
+  private preview: LivePreviewConfig
   private readonly sourceComp = new Compartment()
   private readonly focusComp = new Compartment()
   private readonly typewriterComp = new Compartment()
@@ -126,6 +129,7 @@ export class MarkdownEditor {
 
   constructor(opts: MarkdownEditorOptions) {
     this.opts = opts
+    this.preview = { ...opts.preview, openLink: opts.openLink }
     this.insertPlugin = insertButton({ onOpen: anchor => opts.onInsertButton?.(anchor) })
     this.view = new EditorView({
       state: this.createState('', true),
@@ -185,7 +189,7 @@ export class MarkdownEditor {
         Prec.highest(keymap.of(editorKeys)),
         keymap.of([...closeBracketsKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
         ghostField,
-        livePreviewConfig.of({ ...opts.preview, openLink: opts.openLink }),
+        this.previewComp.of(livePreviewConfig.of(this.preview)),
         this.sourceComp.of(this.sourceMode ? EditorView.editorAttributes.of({ class: 'cm-source-mode' }) : livePreview()),
         this.focusComp.of(this.focus_ ? focusMode() : []),
         this.typewriterComp.of(this.typewriter ? typewriterMode() : []),
@@ -275,6 +279,7 @@ export class MarkdownEditor {
     return this.sessions.restore(path, fingerprint, () => {
       // These preferences can change while a document is inactive.
       this.clearGhost()
+      this.setMermaidTheme(this.preview.mermaidTheme ?? 'light')
       this.setSourceMode(this.sourceMode)
       this.setFocusMode(this.focus_)
       this.setTypewriterMode(this.typewriter)
@@ -423,6 +428,12 @@ export class MarkdownEditor {
 
   isSourceMode() {
     return this.sourceMode
+  }
+
+  setMermaidTheme(theme: MermaidTheme) {
+    if (this.view.state.facet(livePreviewConfig).mermaidTheme === theme) return
+    this.preview = { ...this.preview, mermaidTheme: theme }
+    this.view.dispatch({ effects: this.previewComp.reconfigure(livePreviewConfig.of(this.preview)) })
   }
 
   setSourceMode(on: boolean) {

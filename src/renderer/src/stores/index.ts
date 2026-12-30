@@ -13,7 +13,7 @@ import type { MarkdownEditor } from '@renderer/editor'
 import { initRenderer } from '@renderer/utils/renderer'
 import CodeMirror from 'codemirror'
 import DOMPurify from 'dompurify'
-import mermaid from 'mermaid'
+import { renderWeChatDiagrams } from '@renderer/utils/mermaid'
 
 // 导出其他 stores
 export { useWorkspaceStore } from './workspace'
@@ -271,7 +271,7 @@ export const useStore = defineStore(`store`, () => {
       diagramsReady = diagramsReady.then(async () => {
         const nodes = document.querySelectorAll<HTMLElement>('#output pre.mermaid:not([data-processed])')
         if (nodes.length)
-          await mermaid.run({ nodes, suppressErrors: true })
+          await renderWeChatDiagrams(nodes)
       }).catch(error => console.error('公众号图表渲染失败', error))
       await diagramsReady
     }

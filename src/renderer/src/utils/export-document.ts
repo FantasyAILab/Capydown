@@ -6,7 +6,7 @@
 import DOMPurify from 'dompurify'
 import hljs from 'highlight.js'
 import { Marked } from 'marked'
-import mermaid from 'mermaid'
+import { renderMermaid } from './mermaid'
 import { stripFrontMatter } from '../../../shared/front-matter'
 import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedMath } from '../../../shared/math'
@@ -103,13 +103,6 @@ const exportMarked = new Marked({
   },
 }, markedFootnotes, markedToc, markedMath, markedAlert())
 
-let mermaidSeq = 0
-async function renderMermaidSvg(code: string): Promise<string> {
-  const themed = /^\s*%%\{/.test(code) ? code : `%%{init: {"theme": "neutral"}}%%\n${code}`
-  const { svg } = await mermaid.render(`lb-export-mmd-${++mermaidSeq}`, themed)
-  return DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, ADD_TAGS: ['foreignObject'] })
-}
-
 export interface PrintDocumentOptions {
   markdown: string
   theme: PrintTheme
@@ -154,7 +147,7 @@ export async function buildPrintHtml(opts: PrintDocumentOptions): Promise<string
     const code = mermaidSources[Number(el.getAttribute('data-index'))] ?? ''
     el.removeAttribute('data-index')
     try {
-      el.innerHTML = await renderMermaidSvg(code)
+      el.innerHTML = await renderMermaid(code, 'neutral')
     }
     catch {
       el.outerHTML = `<pre><code>${escapeHtml(code)}</code></pre>`
