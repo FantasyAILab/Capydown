@@ -367,12 +367,79 @@
   padding-bottom: 0.6em;
 }
 
-.lb-editor .cm-lp-code-lang {
-  font-family: var(--lb-font);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: var(--lb-faint);
-  text-transform: lowercase;
+.lb-editor .cm-lp-code-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  margin-bottom: 5px;
+  vertical-align: middle;
+  color: var(--lb-muted);
+  font: 12px/1.5 var(--lb-ui-font);
+  user-select: none;
+}
+
+.lb-editor .cm-lp-code-tools :is(select, button) {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 3px 7px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lb-editor .cm-lp-code-tools select {
+  margin-right: auto;
+  max-width: 45%;
+  color: var(--lb-fg);
+  border-color: var(--lb-code-border);
+}
+
+.lb-editor .cm-lp-code-tools option {
+  background: var(--lb-popover-bg);
+  color: var(--lb-fg);
+}
+
+.lb-editor .cm-lp-code-tools :is(select, button):hover,
+.lb-editor .cm-lp-code-tools button[aria-pressed="true"] {
+  background: var(--lb-active);
+  color: var(--lb-fg-strong);
+}
+
+.lb-editor .cm-lp-code-tools button[aria-pressed="true"] { border-color: var(--lb-border-strong); }
+.lb-editor .cm-lp-code-tools :disabled { cursor: default; }
+.lb-editor .cm-lp-code-tools :focus-visible { outline: 2px solid var(--lb-accent); }
+
+.lb-editor .cm-live-preview .cm-line.cm-lp-code[data-code-line] {
+  position: relative;
+  padding-left: 5.5ch;
+}
+
+.lb-editor .cm-lp-code[data-code-line]::before {
+  content: attr(data-code-line);
+  position: absolute;
+  left: 0;
+  width: 4ch;
+  color: var(--lb-muted);
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+}
+
+.lb-editor .cm-lp-code-scroll {
+  overflow-x: auto;
+  background: var(--lb-code-bg);
+  border-inline: 1px solid var(--lb-code-border);
+}
+
+.lb-editor .cm-live-preview .cm-lp-code-scroll .cm-line.cm-lp-code {
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  border-inline: 0;
+  min-width: max-content;
 }
 
 /* 引用 */

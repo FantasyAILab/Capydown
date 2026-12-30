@@ -9,6 +9,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import { linkContextAt, resolveLink } from './affordances'
+import { codeBlockOptions, CodeLangWidget, codeOptions, toggleCodeOption } from './code-block'
 import { imageControls } from './image-controls'
 import { footnoteAt } from './footnotes'
 import { deleteInlineBoundary } from './format'
@@ -246,23 +247,6 @@ class CheckboxWidget extends WidgetType {
 
   ignoreEvent(): boolean {
     return true
-  }
-}
-
-class CodeLangWidget extends WidgetType {
-  constructor(readonly lang: string) {
-    super()
-  }
-
-  eq(other: CodeLangWidget) {
-    return other.lang === this.lang
-  }
-
-  toDOM() {
-    const el = document.createElement('span')
-    el.className = 'cm-lp-code-lang'
-    el.textContent = this.lang
-    return el
   }
 }
 
@@ -634,6 +618,7 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
             decos.push(Decoration.replace({ widget: new MermaidWidget(code), block: true }).range(first.from, last.to))
             return false
           }
+          const options = codeOptions(state, from)
           const editOpening = selectionInside(first.from, first.to)
           const editClosing = selectionInside(last.from, last.to)
           for (let n = first.number; n <= last.number; n++) {
@@ -645,10 +630,15 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
             // 光标不在代码块里时，围栏行收窄成上下内边距
             if ((n === first.number && !editOpening) || (closed && n === last.number && !editClosing))
               cls += ' cm-lp-fence'
-            decos.push(Decoration.line({ class: cls }).range(doc.line(n).from))
+            const numbered = options.numbers && n > first.number && (!closed || n < last.number)
+            const attributes = numbered ? { 'data-code-line': String(n - first.number) } : undefined
+            decos.push(Decoration.line({ class: cls, attributes }).range(doc.line(n).from))
           }
-          if (!editOpening && first.to > first.from)
-            add(Decoration.replace({ widget: new CodeLangWidget(lang) }), first.from, first.to)
+          const widget = new CodeLangWidget(from, lang.split(/\s/, 1)[0], options, state.readOnly)
+          if (editOpening)
+            add(Decoration.widget({ widget, side: -1 }), first.from)
+          else
+            add(Decoration.replace({ widget }), first.from, first.to)
           if (!editClosing && closed && last.to > last.from)
             hide(last.from, last.to)
           return false
@@ -732,6 +722,8 @@ function selectedBlock(state: EditorState, range: SelectionRange): BlockRange | 
 const livePreviewField = StateField.define<DecorationSet>({
   create: state => buildLivePreviewDecorations(state),
   update(deco, tr) {
+    if (tr.effects.some(effect => effect.is(toggleCodeOption)))
+      return buildLivePreviewDecorations(tr.state)
     const frozen = tr.state.field(pointerSelecting, false)
     if (frozen && !tr.docChanged && !tr.reconfigured)
       return deco
@@ -794,6 +786,7 @@ export function livePreview(): Extension {
     tableEditing,
     tableMouseSelection,
     htmlContainers,
+    codeBlockOptions,
     livePreviewField,
     htmlEditing(state => state.field(livePreviewField)),
     EditorView.editorAttributes.of({ class: 'cm-live-preview' }),
