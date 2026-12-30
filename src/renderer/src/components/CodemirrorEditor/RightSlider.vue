@@ -11,8 +11,11 @@ import { useDisplayStore, useStore } from '@renderer/stores'
 import { X } from 'lucide-vue-next'
 import PickColors, { type Format } from 'vue-pick-colors'
 import AISettings from '@renderer/components/AISettings.vue'
+import { editorFonts, editorWidths } from '@renderer/editor/typography'
 import { EDITOR_THEMES, useWorkbenchStore } from '@renderer/stores/workbench'
 
+const editorSizes = Array.from({ length: 9 }, (_, i) => 14 + i)
+const lineHeights = Array.from({ length: 17 }, (_, i) => (28 + i) / 20)
 const store = useStore()
 const displayStore = useDisplayStore()
 
@@ -71,6 +74,52 @@ const formatOptions = ref<Format[]>([`rgb`, `hex`, `hsl`, `hsv`])
           <span>跟随系统深色模式（自动切换到 Night）</span>
           <Switch :checked="wb.followSystem" @update:checked="(v: boolean) => (wb.followSystem = v)" />
         </label>
+      </section>
+
+      <section class="lb-prefs-section">
+        <h2>编辑区排版</h2>
+        <p class="lb-prefs-note">只影响写作画布，公众号预览和导出保持原样。</p>
+        <h3>正文字体</h3>
+        <div class="lb-seg grid-cols-4">
+          <button
+            v-for="(font, key) in editorFonts" :key="key"
+            :class="{ 'is-on': wb.typography.family === key }"
+            :aria-pressed="wb.typography.family === key"
+            @click="wb.setTypography({ family: key })"
+          >
+            {{ font.label }}
+          </button>
+        </div>
+        <div class="lb-editor-metrics">
+          <label>
+            字号
+            <select :value="wb.typography.size ?? ''" @change="wb.setTypography({ size: Number(($event.target as HTMLSelectElement).value) || null })">
+              <option value="">跟随主题</option>
+              <option v-for="size in editorSizes" :key="size" :value="size">{{ size }} px</option>
+            </select>
+          </label>
+          <label>
+            行高
+            <select :value="wb.typography.lineHeight ?? ''" @change="wb.setTypography({ lineHeight: Number(($event.target as HTMLSelectElement).value) || null })">
+              <option value="">跟随主题</option>
+              <option v-for="height in lineHeights" :key="height" :value="height">{{ height }}</option>
+            </select>
+          </label>
+        </div>
+        <h3>版心宽度</h3>
+        <div class="lb-seg grid-cols-5">
+          <button
+            v-for="(width, key) in editorWidths" :key="key" :title="width.value || width.label"
+            :class="{ 'is-on': wb.typography.width === key }"
+            :aria-pressed="wb.typography.width === key"
+            @click="wb.setTypography({ width: key })"
+          >
+            {{ width.label }}
+          </button>
+        </div>
+        <Button variant="outline" size="sm" class="mt-4" @click="wb.resetTypography">
+          恢复主题排版
+        </Button>
       </section>
 
       <section class="lb-prefs-section">
@@ -263,6 +312,29 @@ const formatOptions = ref<Format[]>([`rgb`, `hex`, `hsl`, `hsv`])
   margin: -4px 0 0;
   font-size: 12px;
   color: var(--lb-faint);
+}
+
+.lb-editor-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.lb-editor-metrics label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-editor-metrics select {
+  flex: 1;
+  padding: 5px;
+  border: 1px solid var(--lb-border-strong);
+  border-radius: 6px;
+  color: var(--lb-fg);
+  background: var(--lb-bg);
 }
 
 .lb-seg {

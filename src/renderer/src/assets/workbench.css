@@ -188,14 +188,14 @@
 }
 
 .lb-editor .cm-editor .cm-scroller {
-  font-family: var(--lb-font);
-  font-size: var(--lb-size);
-  line-height: var(--lb-line-height);
+  font-family: var(--lb-editor-font, var(--lb-font));
+  font-size: var(--lb-editor-size, var(--lb-size));
+  line-height: var(--lb-editor-line-height, var(--lb-line-height));
   overflow-x: hidden;
 }
 
 .lb-editor .cm-editor .cm-content {
-  max-width: var(--lb-width);
+  max-width: var(--lb-editor-width, var(--lb-width));
   margin: 0 auto;
   padding: 72px 40px 40vh;
   caret-color: var(--lb-fg-strong);
@@ -258,12 +258,12 @@
 /* 源代码模式：等宽字体、不做实时渲染 */
 .lb-editor .cm-editor.cm-source-mode .cm-scroller {
   font-family: var(--lb-mono);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: var(--lb-editor-size, 14px);
+  line-height: var(--lb-editor-line-height, 1.7);
 }
 
 .lb-editor .cm-editor.cm-source-mode .cm-content {
-  max-width: 900px;
+  max-width: var(--lb-editor-width, 900px);
 }
 
 /* ------------------------------------------------------------------ 语法高亮（两种模式通用） */
@@ -1100,7 +1100,7 @@
 }
 
 .lb-editor .cm-search {
-  max-width: var(--lb-width);
+  max-width: var(--lb-editor-width, var(--lb-width));
   margin: 0 auto;
   padding: 8px 40px !important;
   font-family: var(--lb-ui-font);

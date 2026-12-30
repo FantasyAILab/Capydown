@@ -2,6 +2,7 @@
  * Typora 式工作台的界面状态：侧边栏、各种写作模式、编辑器主题、当前文档信息。
  * 公众号排版相关的状态仍在主 store（stores/index.ts）里。
  */
+import { type EditorTypography, normalizeTypography, typographyVariables } from '../editor/typography'
 import { stripMarkdownExtension } from '../../../shared/file-types'
 import type { OutlineItem, TextStats } from '@renderer/editor/markdown-utils'
 import type { MenuState } from '../../../shared/commands'
@@ -45,6 +46,18 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const spellcheck = useStorage('lb-spellcheck', false)
 
   // ------------------------------------------------------------- 主题
+  const storedTypography = useStorage('lb-editor-typography', normalizeTypography())
+  const typography = computed(() => normalizeTypography(storedTypography.value))
+  const editorStyle = computed(() => typographyVariables(typography.value))
+
+  function setTypography(changes: Partial<EditorTypography>) {
+    storedTypography.value = normalizeTypography({ ...typography.value, ...changes })
+  }
+
+  function resetTypography() {
+    storedTypography.value = normalizeTypography()
+  }
+
   const editorTheme = useStorage<EditorThemeName>('lb-editor-theme', 'github')
   const followSystem = useStorage('lb-follow-system', true)
   const prefersDark = usePreferredDark()
@@ -123,6 +136,10 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     focusMode,
     typewriterMode,
     spellcheck,
+    typography,
+    editorStyle,
+    setTypography,
+    resetTypography,
     editorTheme,
     followSystem,
     effectiveTheme,

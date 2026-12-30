@@ -619,6 +619,7 @@ function onMenuCommand(id: unknown) {
 
 // ------------------------------------------------------------------ 状态同步
 
+watch(() => wb.editorStyle, () => editor?.view.requestMeasure(), { flush: 'post' })
 watch(() => wb.sourceMode, (on) => {
   editor?.setSourceMode(on)
   updateTableActions()
@@ -797,7 +798,7 @@ onBeforeUnmount(() => {
       <div class="lb-body">
         <main ref="mainEl" class="lb-main" @dragover="onFileDragOver">
           <div
-            v-show="isTextView" ref="editorHost" class="lb-editor"
+            v-show="isTextView" ref="editorHost" class="lb-editor" :style="wb.editorStyle"
             @wheel.passive="outlineSync.scroll(true)"
             @touchmove.passive="outlineSync.scroll(true)"
             @pointerdown.capture="$event.target === editorRef?.view.scrollDOM && outlineSync.scroll(true)"
