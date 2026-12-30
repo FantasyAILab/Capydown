@@ -1,4 +1,5 @@
-import type { SaveConflictChoice } from '../shared/document-version'
+import { openFileDialog, saveAsDialog } from './file-dialogs'
+import type { SaveAsRequest, SaveConflictChoice } from '../shared/document-version'
 import { readDocument, saveConflictCopy } from './document-version'
 import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy } from '../shared/file-transfer'
@@ -203,6 +204,19 @@ export const initIpcMain = () => {
   })
 
   const recovery = createRecoveryStore(path.join(app.getPath('userData'), 'recovery-drafts'))
+  ipcMain.handle('file:open', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    return openFileDialog(options => win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options))
+  })
+  ipcMain.handle('file:save-as', async (event, request: SaveAsRequest) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = await saveAsDialog(request, options =>
+      win ? dialog.showSaveDialog(win, options) : dialog.showSaveDialog(options))
+    if ('filePath' in result)
+      await recovery.record(result.filePath, request.content, result.fingerprint, 'saved').catch(console.warn)
+    return result
+  })
+
   ipcMain.handle('recovery:list', (_, file) => recovery.list(file))
   ipcMain.handle('recovery:read', (_, file, id) => recovery.read(file, id))
   ipcMain.handle('recovery:discard', (_, file, id) => recovery.discard(file, id))

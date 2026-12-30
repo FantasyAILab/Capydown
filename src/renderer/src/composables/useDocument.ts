@@ -4,6 +4,7 @@
  * - 打开文件只把内容载入编辑器，不写盘（文件保持逐字节不变）
  * - 只有用户编辑后才自动保存；切换文件、关闭工作区前会先把未保存的内容写回原文件
  */
+import type { DocumentSnapshot } from '../../../shared/document-version'
 import type { MarkdownEditor } from '@renderer/editor'
 import type { FileNode } from '@renderer/types'
 import { useStore, useWorkspaceStore } from '@renderer/stores'
@@ -97,7 +98,7 @@ export function useDocument() {
         store.currentFilePath = path
         remember(path)
         toast.success(`已另存副本：${path}`)
-        void revealCopy(path)
+        void revealFile(path)
       }
       expected = result.fingerprint
       wb.docFingerprint = expected
@@ -107,14 +108,27 @@ export function useDocument() {
     return !wb.dirty
   }
 
-  async function revealCopy(path: string) {
+  function fileNode(path: string): FileNode {
+    return { id: path, path, name: path.split(/[\\/]/).pop()!, type: 'file' }
+  }
+
+  function inWorkspace(path: string) {
+    const root = fileTree.currentWorkspacePath
+    return !!root && isSameOrDescendant(path, root.replace(/[\\/]$/, ''))
+  }
+
+  async function revealFile(path: string) {
+    if (!inWorkspace(path)) {
+      if (wb.docPath === path) fileTree.selectNode(null)
+      return
+    }
     try {
       if (!await fileTree.loadFileTree()) return
       const node = await fileTree.findPath(path)
       if (node && wb.docPath === path) fileTree.selectNode(node)
     }
     catch {
-      toast.error('副本已保存，请刷新文件树')
+      toast.error('请刷新文件树')
     }
   }
 
@@ -157,7 +171,7 @@ export function useDocument() {
   function remember(path: string) {
     recentFiles.value = [path, ...recentFiles.value.filter(p => p !== path)].slice(0, 30)
     const ws = fileTree.currentWorkspacePath
-    if (ws)
+    if (inWorkspace(path))
       localStorage.setItem(`lb-last-file:${ws}`, path)
   }
 
@@ -166,14 +180,14 @@ export function useDocument() {
       editor()?.sessions.save(wb.docPath, wb.docFingerprint)
   }
 
-  async function loadNode(node: FileNode, request: number) {
+  async function loadNode(node: FileNode, request: number, opened?: DocumentSnapshot) {
     const ed = editor()
     if (!ed || node.type !== 'file' || request !== navigation)
       return false
     const type = fileTypeOf(node.name)
     fileTree.selectNode(node)
     try {
-      const snapshot = type === 'markdown' || type === 'other' ? await fileTree.readFileContent(node.path) : null
+      const snapshot = opened ?? (type === 'markdown' || type === 'other' ? await fileTree.readFileContent(node.path) : null)
       if (request !== navigation || ed !== editor())
         return false
       const draft = type === 'markdown' && snapshot ? await checkRecovery(node.path, snapshot.content) : undefined
@@ -210,6 +224,83 @@ export function useDocument() {
       }
       return false
     }
+  }
+
+  async function openFile() {
+    const request = ++navigation
+    if (!await flushSave() || request !== navigation) return false
+    try {
+      const result = await window.$api.openFile()
+      if (request !== navigation || result.canceled) return false
+      if ('error' in result) {
+        toast.error(`打开文件失败：${result.error}`)
+        return false
+      }
+      const path = result.filePath
+      if (path === wb.docPath && wb.dirty) return false
+      if (!await loadNode(fileNode(path), request, result)) return false
+      await revealFile(path)
+      return true
+    }
+    catch (error) {
+      toast.error(`打开文件失败：${error}`)
+      return false
+    }
+  }
+
+  async function saveAs() {
+    const ed = editor()
+    const original = wb.docPath
+    if (!ed || !original || !['markdown', 'other'].includes(store.currentFileType)) {
+      toast.error('请先打开 Markdown 或文本文件')
+      return false
+    }
+    if (saving) await saving
+    if (wb.docPath !== original || editor() !== ed || saving) return false
+    const content = ed.getValue()
+    const tick = loadedTick.value
+    clearTimeout(saveTimer)
+    wb.saving = true
+    saving = window.$api.saveFileAs({ filePath: original, content, fingerprint: wb.docFingerprint })
+      .then(async (result) => {
+        if (result.canceled) return false
+        if ('error' in result) {
+          toast.error(`另存为失败：${result.error}`)
+          return false
+        }
+        if (wb.docPath !== original || editor() !== ed || loadedTick.value !== tick) return false
+        const path = result.filePath
+        if (original !== path) {
+          cacheCurrent()
+          if (wb.dirty) void discardCheckpoint(original).catch(console.warn)
+        }
+        ed.sessions.remove(path)
+        wb.docPath = path
+        store.currentFilePath = path
+        wb.docFingerprint = result.fingerprint
+        wb.autosavePaused = false
+        wb.dirty = ed.getValue() !== content
+        if (store.currentFileType === 'other') {
+          store.currentFileType = 'markdown'
+          ed.loadDocument(content)
+        }
+        else if (original !== path) {
+          // Rebuild relative image widgets against the new directory without losing undo.
+          ed.refreshDocumentPath()
+        }
+        remember(path)
+        loadedTick.value++
+        await revealFile(path)
+        return !wb.dirty || writeDirtyDocument()
+      }).catch((error) => {
+        toast.error(`另存为失败：${error}`)
+        return false
+      }).finally(() => {
+        wb.saving = false
+        saving = undefined
+        if (wb.docPath === original && wb.dirty && !wb.autosavePaused) markDirty()
+      })
+    return saving
   }
 
   async function openNode(node: FileNode): Promise<boolean> {
@@ -334,7 +425,7 @@ export function useDocument() {
     const next = migrate(wb.docPath)
     if (fileTypeOf(next) !== fileTypeOf(wb.docPath)) {
       resetDocument(false)
-      void openNode({ path: next, id: next, type: 'file', name: next.split(/[\\/]/).pop()! })
+      void openNode(fileNode(next))
       return
     }
     wb.docPath = next
@@ -354,5 +445,5 @@ export function useDocument() {
     return true
   }
 
-  return { flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, trashNode, recentFiles }
+  return { openFile, saveAs, fileNode, flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, trashNode, recentFiles }
 }

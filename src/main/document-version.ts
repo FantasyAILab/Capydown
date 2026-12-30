@@ -4,7 +4,7 @@ import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import type { DocumentSnapshot, SavedDocument, SaveResult } from '../shared/document-version'
 
-function fingerprint(data: Buffer | string) {
+export function fingerprint(data: Buffer | string) {
   return createHash('sha256').update(data).digest('hex')
 }
 

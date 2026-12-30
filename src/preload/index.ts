@@ -1,4 +1,4 @@
-import type { RecoveryEntry, RecoveryDraft, SavedDocument, SaveConflictChoice } from '../shared/document-version'
+import type { OpenFileResult, SaveAsRequest, SaveAsResult, RecoveryEntry, RecoveryDraft, SavedDocument, SaveConflictChoice } from '../shared/document-version'
 import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
 import type { MarkdownImportResult } from '../shared/markdown-import'
@@ -67,6 +67,8 @@ const api = {
     ipcRenderer.invoke('read-pdf-as-base64', { filePath }),
   updateFile: (filePath: string, content: string, expected?: string | null) =>
     ipcRenderer.invoke('update-file', { filePath, content, expected }),
+  openFile: (): Promise<OpenFileResult> => ipcRenderer.invoke('file:open'),
+  saveFileAs: (request: SaveAsRequest): Promise<SaveAsResult> => ipcRenderer.invoke('file:save-as', request),
   listRecovery: (file: string): Promise<RecoveryEntry[]> => ipcRenderer.invoke('recovery:list', file),
   readRecovery: (file: string, id: string): Promise<RecoveryDraft> => ipcRenderer.invoke('recovery:read', file, id),
   discardRecovery: (file: string, id: string) => ipcRenderer.invoke('recovery:discard', file, id),

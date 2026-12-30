@@ -23,3 +23,12 @@ export interface RecoveryDraft extends RecoveryEntry {
   content: string
   baseline: string
 }
+
+type DialogResult<T> = { canceled: true } | { canceled: false, error: string } | ({ canceled: false } & T)
+export type OpenFileResult = DialogResult<DocumentSnapshot & { filePath: string }>
+export type SaveAsResult = DialogResult<{ filePath: string, fingerprint: string }>
+export interface SaveAsRequest {
+  filePath: string
+  content: string
+  fingerprint: string | null
+}

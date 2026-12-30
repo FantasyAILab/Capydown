@@ -28,3 +28,11 @@ it('keeps the mac accelerator and swaps in the Windows/Linux one', () => {
   expect(acceleratorFor(outline, true)).toBe('Ctrl+CmdOrCtrl+1')
   expect(acceleratorFor(outline, false)).toBe('Shift+CmdOrCtrl+1')
 })
+
+it.each([true, false])('binds native open and save as accelerators (mac: %s)', (isMac) => {
+  const key = isMac ? 'meta' : 'ctrl'
+  for (const [id, suffix] of [['file.open', 'KeyO'], ['file.saveAs', 'shift+KeyS']]) {
+    const command = APP_COMMANDS.find(c => c.id === id)!
+    expect(effectiveKey(acceleratorFor(command, isMac)!, isMac)).toBe(key + '+' + suffix)
+  }
+})

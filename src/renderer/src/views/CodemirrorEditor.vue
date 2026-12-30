@@ -395,9 +395,8 @@ function onPaletteOpenFile(node: FileNode) {
 const renaming = ref(false)
 
 async function renameCurrent(name: string) {
-  const node = fileTree.findNodeByPath(fileTree.fileTree, wb.docPath)
-  if (!node)
-    return
+  if (!wb.docPath) return
+  const node = fileTree.findNodeByPath(fileTree.fileTree, wb.docPath) ?? doc.fileNode(wb.docPath)
   if (!await doc.flushSave()) return
   const oldPath = node.path
   const result = await fileTree.renameNode(node, name)
@@ -506,6 +505,8 @@ function runCommand(id: string) {
   }
   switch (id) {
     case 'file.new': emitter.emit('new-file'); break
+    case 'file.open': void doc.openFile(); break
+    case 'file.saveAs': void doc.saveAs(); break
     case 'file.quickOpen': openPalette('files'); break
     case 'app.commandPalette': openPalette('commands'); break
     case 'file.save': {
@@ -822,6 +823,9 @@ onBeforeUnmount(() => {
             <p class="lb-empty-actions">
               <button @click="runCommand('file.new')">
                 新建文件 <kbd>{{ isMac ? '⌘N' : 'Ctrl+N' }}</kbd>
+              </button>
+              <button @click="runCommand('file.open')">
+                打开文件 <kbd>{{ isMac ? '⌘O' : 'Ctrl+O' }}</kbd>
               </button>
               <button @click="runCommand('file.quickOpen')">
                 快速打开 <kbd>{{ isMac ? '⌘P' : 'Ctrl+P' }}</kbd>

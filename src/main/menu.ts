@@ -63,9 +63,11 @@ function template(): MenuItemConstructorOptions[] {
       label: '文件',
       submenu: [
         cmd('file.new'),
+        cmd('file.open'),
         cmd('file.quickOpen'),
         sep,
         cmd('file.save'),
+        cmd('file.saveAs'),
         cmd('file.rename'),
         sep,
         cmd('file.import'),

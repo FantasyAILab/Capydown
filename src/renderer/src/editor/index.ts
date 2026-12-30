@@ -255,6 +255,12 @@ export class MarkdownEditor {
 
   // ------------------------------------------------------------------ 文档
 
+  refreshDocumentPath() {
+    const anchor = this.view.scrollSnapshot()
+    this.view.setState(this.view.state)
+    this.view.dispatch({ effects: anchor })
+  }
+
   restoreDocument(path: string, fingerprint: string) {
     return this.sessions.restore(path, fingerprint, () => {
       // These preferences can change while a document is inactive.

@@ -6,6 +6,7 @@ import type { FileNode } from '../../src/renderer/src/types'
 const { tree, wb, workspace, editor, store } = vi.hoisted(() => {
   const editor = {
     sessions: { save: vi.fn(), move: vi.fn(), remove: vi.fn() },
+    refreshDocumentPath: vi.fn(),
     restoreDocument: vi.fn(() => false),
     value: '',
     readOnly: false,
@@ -52,6 +53,7 @@ describe('workspace document navigation', () => {
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem: vi.fn() })
     vi.stubGlobal('toast', { error: vi.fn(), success: vi.fn() })
     vi.stubGlobal('window', { $api: {
+      openFile: vi.fn(), saveFileAs: vi.fn(),
       listRecovery: vi.fn().mockResolvedValue([]), readRecovery: vi.fn(), discardRecovery: vi.fn(),
       promptRecovery: vi.fn(), checkpointRecovery: vi.fn().mockResolvedValue(undefined),
       resolveSaveConflict: vi.fn(), saveConflictCopy: vi.fn() } })
@@ -71,6 +73,98 @@ describe('workspace document navigation', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it('flushes dirty edits before opening a standalone file without changing workspace', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    const save = deferred<ReturnType<typeof saved>>()
+    tree.updateFileContent.mockReturnValueOnce(save.promise)
+    wb.dirty = true
+    vi.mocked(window.$api.openFile).mockResolvedValue({ canceled: false, filePath: '/B/new.md', ...snapshot('new') })
+    const pending = doc.openFile()
+    expect(window.$api.openFile).not.toHaveBeenCalled()
+    save.resolve(saved('flushed'))
+    expect(await pending).toBe(true)
+    expect(wb).toMatchObject({ docPath: '/B/new.md', docFingerprint: 'version-new', dirty: false })
+    expect(editor.value).toBe('new')
+    expect(tree.readFileContent).not.toHaveBeenCalled()
+    expect(tree.selectNode).toHaveBeenLastCalledWith(null)
+    expect(workspace.setCurrentWorkspace).not.toHaveBeenCalled()
+    expect(localStorage.setItem).not.toHaveBeenCalled()
+  })
+
+  it('leaves the original open on cancel or failed flush', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    vi.mocked(window.$api.openFile).mockResolvedValue({ canceled: true })
+    expect(await doc.openFile()).toBe(false)
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValue(null)
+    expect(await doc.openFile()).toBe(false)
+    expect(window.$api.openFile).toHaveBeenCalledOnce()
+    expect(wb.docPath).toBe('/A/current.md')
+    expect(wb.dirty).toBe(true)
+    expect(editor.value).toBe('current')
+  })
+
+  it.each([{ canceled: true }, { canceled: false, error: 'disk full' }] as const)('preserves unsaved edits on Save As failure or cancellation', async (result) => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    wb.dirty = true
+    wb.autosavePaused = true
+    vi.mocked(window.$api.saveFileAs).mockResolvedValue(result)
+    expect(await useDocument().saveAs()).toBe(false)
+    expect(wb).toMatchObject({ docPath: '/A/current.md', docFingerprint: 'base', dirty: true, autosavePaused: true })
+    expect(tree.updateFileContent).not.toHaveBeenCalled()
+    expect(editor.value).toBe('current')
+  })
+
+  it('adopts the copy and refreshes the tree without writing dirty edits to the source', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    const path = '/A/sub/copy.markdown'
+    tree.loadFileTree.mockResolvedValueOnce(true)
+    tree.findPath.mockResolvedValueOnce(file(path))
+    wb.dirty = true
+    vi.mocked(window.$api.saveFileAs).mockResolvedValue({ canceled: false, filePath: path, fingerprint: 'copy' })
+    expect(await doc.saveAs()).toBe(true)
+    expect(window.$api.saveFileAs).toHaveBeenCalledWith({ filePath: '/A/current.md', content: 'current', fingerprint: 'base' })
+    expect(tree.updateFileContent).not.toHaveBeenCalled()
+    expect(wb).toMatchObject({ docPath: path, docFingerprint: 'copy', dirty: false })
+    expect(store.currentFilePath).toBe(path)
+    expect(tree.selectNode).toHaveBeenCalledWith(file(path))
+    expect(editor.refreshDocumentPath).toHaveBeenCalledOnce()
+    expect(doc.recentFiles.value[0]).toBe(path)
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValue(saved('next'))
+    await doc.flushSave()
+    expect(tree.updateFileContent).toHaveBeenCalledWith(path, 'current', 'copy')
+  })
+
+  it('saves edits made during Save As against the new baseline', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    vi.mocked(window.$api.saveFileAs).mockImplementation(async () => {
+      editor.value = 'newer'
+      return { canceled: false as const, filePath: '/B/copy.md', fingerprint: 'copy' }
+    })
+    tree.updateFileContent.mockResolvedValue(saved('newer'))
+    expect(await useDocument().saveAs()).toBe(true)
+    expect(tree.updateFileContent).toHaveBeenCalledWith('/B/copy.md', 'newer', 'copy')
+    expect(wb.docFingerprint).toBe('newer')
+    expect(wb.dirty).toBe(false)
+  })
+
+  it('opens text read-only and enables editing on Save As Markdown', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    vi.mocked(window.$api.openFile).mockResolvedValue({ canceled: false, filePath: '/B/file.txt', ...snapshot('plain') })
+    await doc.openFile()
+    expect(editor.readOnly).toBe(true)
+    vi.mocked(window.$api.saveFileAs).mockResolvedValue({ canceled: false, filePath: '/B/copy.md', fingerprint: 'copy' })
+    await doc.saveAs()
+    expect(editor.readOnly).toBe(false)
+    expect(editor.value).toBe('plain')
+    expect(store.currentFileType).toBe('markdown')
   })
 
   it('caches only after flushing and restores the matching document on return', async () => {
