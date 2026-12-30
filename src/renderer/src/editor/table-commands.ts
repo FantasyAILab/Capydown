@@ -326,8 +326,8 @@ export function pasteTableCells(
   const top = range?.top ?? at.row
   const left = range?.left ?? at.column
   const sourceWidth = values.reduce((width, line) => Math.max(width, line.length), 1)
-  const bottom = range?.bottom ?? top + values.length - 1
-  const right = range?.right ?? left + sourceWidth - 1
+  const bottom = Math.max(range?.bottom ?? top, top + values.length - 1)
+  const right = Math.max(range?.right ?? left, left + sourceWidth - 1)
   const rows = [at.header, ...at.table.getChildren('TableRow')].map(node => readRow(state, node))
   const separator = readRow(state, at.delimiter)
   const width = Math.max(right + 1, at.columnCount)
@@ -357,7 +357,7 @@ export function pasteTableCells(
     }
     frame(row)
   }
-  return { ...replaceTable(at, rows, separator, top, left), userEvent: 'input.paste' }
+  return { ...replaceTable(at, rows, separator, top, left), annotations: isolateHistory.of('full'), userEvent: 'input.paste' }
 }
 
 function removeTable(state: EditorState, at: ActiveTable): TransactionSpec {

@@ -4,6 +4,7 @@ import { EditorSelection, EditorState, Prec, StateField, Text } from '@codemirro
 import { BlockWrapper, Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import { escapeCellText, frontMatterEnd } from './markdown-utils'
 import { pasteTableCells, reorderTable, rowCells, runTableCommand, setTableCellSelection, type TableCellPoint, tableCellSelection, type TableCellSelection, tableContext, tableSelectionExtension } from './table-commands'
+import { clipboardTable } from './table-paste'
 import { openTableMenu, tableHandleIcon, tableShortcuts } from './table-menu'
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode']
@@ -320,15 +321,14 @@ function copySelectedCells(event: ClipboardEvent, view: EditorView, cut = false)
   return true
 }
 
-function pasteIntoTable(event: ClipboardEvent, view: EditorView): boolean {
-  const text = event.clipboardData?.getData('text/plain')
-  const range = selectedCellRange(view.state)
-  const grid = text?.includes('\t') || event.clipboardData?.types.includes('application/x-capydown-cells')
-  if (text == null || (!range && (!grid || !view.state.selection.main.empty)))
+export function pasteIntoTable(event: ClipboardEvent, view: EditorView): boolean {
+  const { state } = view
+  const data = event.clipboardData
+  if (!data || state.readOnly || !state.selection.main.empty || !tableAt(state, state.selection.main.head))
     return false
-  const lines = text.replace(/\r\n?/g, '\n').split('\n')
-  if (lines.length > 1 && lines.at(-1) === '') lines.pop()
-  const edit = pasteTableCells(view.state, lines.map(line => line.split('\t')), range ?? undefined)
+  const range = selectedCellRange(state)
+  const values = clipboardTable(data, !!range)
+  const edit = values && pasteTableCells(state, values, range ?? undefined)
   if (!edit)
     return false
   event.preventDefault()

@@ -25,14 +25,36 @@ function wrap(text: string, mark: string) {
   return value ? text.replace(value, () => mark + value + mark) : text
 }
 
-/** Read an inert fragment, emitting only text and explicitly supported formatting. */
-export function htmlToMarkdown(html: string): string | null {
-  if (!html.trim()) return null
+function clipboardFragment(html: string): DocumentFragment {
   const template = document.createElement('template')
   template.innerHTML = html
   const root = template.content
   for (const el of root.querySelectorAll('script,style,head,title,iframe,object,embed,svg,math,template,noscript,[hidden]'))
     el.remove()
+  return root
+}
+
+function tableRows(table: Element, read: (cell: Element) => string): string[][] {
+  return Array.from(table.querySelectorAll('tr')).filter(row => row.closest('table') === table).map(row =>
+    Array.from(row.children).filter(cell => /^(TH|TD)$/.test(cell.tagName)).map(read))
+}
+
+/** Read just the first grid, without carrying over clipboard markup or styles. */
+export function htmlTableCells(html: string): string[][] | null {
+  if (!/<table\b/i.test(html)) return null
+  const table = clipboardFragment(html).querySelector('table')
+  if (!table) return null
+  for (const br of table.querySelectorAll('br')) br.replaceWith('\n')
+  for (const block of table.querySelectorAll('p, div')) block.append('\n')
+  const rows = tableRows(table, cell => (cell.textContent ?? '').trim()
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;'))
+  return rows.some(row => row.length) ? rows : null
+}
+
+/** Read an inert fragment, emitting only text and explicitly supported formatting. */
+export function htmlToMarkdown(html: string): string | null {
+  if (!html.trim()) return null
+  const root = clipboardFragment(html)
   if (root.querySelector('.monaco-editor,.xterm,.terminal,[data-vscode-editor],pre > span[style]:only-child'))
     return null
   const firstStyle = root.firstElementChild?.getAttribute('style') ?? ''
@@ -62,9 +84,7 @@ export function htmlToMarkdown(html: string): string | null {
   }
 
   function table(el: Element): string {
-    const rows = Array.from(el.querySelectorAll('tr')).filter(row => row.closest('table') === el).map(row =>
-      Array.from(row.children).filter(cell => /^(TH|TD)$/.test(cell.tagName)).map(cell =>
-        escapeCellText(children(cell).trim().replace(/\n+/g, '\n'))))
+    const rows = tableRows(el, cell => escapeCellText(children(cell).trim().replace(/\n+/g, '\n')))
     const width = rows.reduce((max, row) => Math.max(max, row.length), 0)
     if (!width) return ''
     rows.splice(1, 0, Array<string>(width).fill('---'))
