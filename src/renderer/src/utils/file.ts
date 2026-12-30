@@ -1,3 +1,4 @@
+import { localImageError, wechatImageError } from '../../../shared/image-asset'
 import { giteeConfig, githubConfig } from '@renderer/config'
 import fetch from '@renderer/utils/fetch'
 import * as tokenTools from '@renderer/utils/tokenTools'
@@ -446,7 +447,14 @@ async function formCustomUpload(content: string, file: File) {
   })
 }
 
-function fileUpload(content: string, file: File) {
+export function imageError(file: File) {
+  const host = localStorage.getItem('imgHost')
+  return !host || host === 'default' ? localImageError(file) : wechatImageError(file)
+}
+
+async function fileUpload(content: string, file: File) {
+  const error = wechatImageError(file)
+  if (error) throw new Error(error)
   const imgHost = localStorage.getItem(`imgHost`)
   if (!imgHost) {
     localStorage.setItem(`imgHost`, `default`)

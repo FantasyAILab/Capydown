@@ -5,6 +5,7 @@ import type { PropertiesHyphen } from 'csstype'
 import { prefix } from '@renderer/config'
 import juice from 'juice'
 import * as prettierPluginBabel from 'prettier/plugins/babel'
+import type { Plugin } from 'prettier'
 import * as prettierPluginEstree from 'prettier/plugins/estree'
 import * as prettierPluginMarkdown from 'prettier/plugins/markdown'
 import * as prettierPluginCss from 'prettier/plugins/postcss'
@@ -152,7 +153,7 @@ export function getStyleString(style: ExtendedProperties) {
  */
 export async function formatDoc(content: string, type: `markdown` | `css` = `markdown`) {
   const plugins = {
-    markdown: [prettierPluginMarkdown, prettierPluginBabel, prettierPluginEstree],
+    markdown: [prettierPluginMarkdown, prettierPluginBabel, prettierPluginEstree as Plugin],
     css: [prettierPluginCss],
   }
   const addSpaceContent = autoSpace(content)
@@ -300,28 +301,6 @@ export function toBase64(file: Blob) {
     reader.onload = () => resolve((reader.result as string).split(`,`).pop()!)
     reader.onerror = error => reject(error)
   })
-}
-
-export function checkImage(file: File) {
-  // 检查文件名后缀
-  const isValidSuffix = /\.(?:gif|jpe?g|png)$/i.test(file.name)
-  if (!isValidSuffix) {
-    return {
-      ok: false,
-      msg: `请上传 JPG/PNG/GIF 格式的图片`,
-    }
-  }
-
-  // 检查文件大小
-  const maxSizeMB = 10
-  if (file.size > maxSizeMB * 1024 * 1024) {
-    return {
-      ok: false,
-      msg: `由于公众号限制，图片大小不能超过 ${maxSizeMB}M`,
-    }
-  }
-
-  return { ok: true }
 }
 
 /**

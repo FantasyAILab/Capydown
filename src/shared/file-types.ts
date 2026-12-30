@@ -31,7 +31,7 @@ export function stripMarkdownExtension(name: string): string {
 export function fileTypeOf(path: string): OpenFileType {
   if (isMarkdownFile(path)) return 'markdown'
   const ext = fileExtension(path).slice(1).toLowerCase()
-  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'].includes(ext)) return 'image'
+  if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'avif', 'webp', 'svg', 'ico'].includes(ext)) return 'image'
   return ext === 'pdf' ? 'pdf' : 'other'
 }
 

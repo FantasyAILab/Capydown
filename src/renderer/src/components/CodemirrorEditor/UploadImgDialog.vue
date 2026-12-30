@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDisplayStore } from '@renderer/stores'
-import { checkImage } from '@renderer/utils'
+import { imageError } from '@renderer/utils/file'
 import { toTypedSchema } from '@vee-validate/yup'
 import { UploadCloud } from 'lucide-vue-next'
 import { Field, Form } from 'vee-validate'
@@ -243,9 +243,9 @@ function changeImgHost() {
 
 function beforeImageUpload(file: File) {
   // check image
-  const checkResult = checkImage(file)
-  if (!checkResult.ok) {
-    toast.error(checkResult.msg || ``)
+  const error = imageError(file)
+  if (error) {
+    toast.error(error)
     return false
   }
   // check image host

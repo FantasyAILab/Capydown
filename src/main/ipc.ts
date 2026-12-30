@@ -27,7 +27,7 @@ import {
 import * as path from 'path'
 import * as fs from 'fs/promises'
 import { existsSync } from 'fs'
-import { assetDirectory, assetFileName, markdownImagePath, uniqueAssetName } from '../shared/image-asset'
+import { assetDirectory, assetFileName, localImageError, markdownImagePath, uniqueAssetName } from '../shared/image-asset'
 
 export function listenForCloseSave(win: BrowserWindow, acknowledge: (id: number, result: CloseSaveResult) => void) {
   const onReply = (event: Electron.IpcMainEvent, id: number, result: CloseSaveResult) => {
@@ -150,6 +150,7 @@ export const initIpcMain = () => {
         'png': 'image/png',
         'gif': 'image/gif',
         'bmp': 'image/bmp',
+        'avif': 'image/avif',
         'webp': 'image/webp',
         'svg': 'image/svg+xml',
         'ico': 'image/x-icon'
@@ -171,8 +172,8 @@ export const initIpcMain = () => {
     if (typeof base64 !== 'string' || !base64)
       throw new Error('图片内容为空')
     const data = Buffer.from(base64.replace(/^data:[^;]+;base64,/, ''), 'base64')
-    if (data.length > 50 * 1024 * 1024)
-      throw new Error('图片超过 50 MB')
+    const error = localImageError({ name: fileName, type: mime, size: data.length })
+    if (error) throw new Error(error)
     const relative = assetDirectory(docPath, rule)
     let dir = path.dirname(docPath)
     for (const segment of relative.split('/')) {

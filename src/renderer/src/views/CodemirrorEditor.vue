@@ -36,9 +36,9 @@ import { tableActionFor, type TableAvailability, type TableCommand } from '../..
 import { useDisplayStore, useStore, useWorkspaceStore } from '@renderer/stores'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
-import { checkImage, toBase64 } from '@renderer/utils'
+import { toBase64 } from '@renderer/utils'
 import emitter from '@renderer/utils/event'
-import fileApi from '@renderer/utils/file'
+import fileApi, { imageError } from '@renderer/utils/file'
 import { loadLocalImage } from '@renderer/utils/local-image'
 import { buildPrintHtml } from '@renderer/utils/export-document'
 import DOMPurify from 'dompurify'
@@ -198,9 +198,9 @@ watch(loadedTick, async () => {
 const isImgLoading = ref(false)
 
 function beforeUpload(file: File) {
-  const checkResult = checkImage(file)
-  if (!checkResult.ok) {
-    toast.error(checkResult.msg!)
+  const error = imageError(file)
+  if (error) {
+    toast.error(error)
     return false
   }
   const imgHost = localStorage.getItem(`imgHost`) || `default`

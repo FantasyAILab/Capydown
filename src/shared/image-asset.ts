@@ -18,7 +18,31 @@ const MIME_EXT: Record<string, string> = {
   'image/webp': 'webp',
   'image/svg+xml': 'svg',
   'image/bmp': 'bmp',
+  'image/avif': 'avif',
 }
+
+interface ImageFile {
+  name: string
+  size: number
+  type?: string
+}
+
+function validate(file: ImageFile, local: boolean): string | undefined {
+  const label = local ? '本地图片' : '微信公众号及图床上传'
+  const formats = local ? 'PNG/JPEG/GIF/WebP/SVG/BMP/AVIF' : 'PNG/JPEG/GIF'
+  const limit = local ? 50 : 10
+  const ext = file.name.match(/\.([a-z]+)$/i)?.[1].toLowerCase().replace(/^jpeg$/, 'jpg')
+  const mime = file.type?.toLowerCase().replace(/^image\/(?:pjpeg|jpg)$/, 'image/jpeg').replace('image/x-ms-bmp', 'image/bmp')
+  if (!ext || !(local ? Object.values(MIME_EXT) : ['png', 'jpg', 'gif']).includes(ext)
+    || (mime && mime !== 'application/octet-stream' && MIME_EXT[mime] !== ext))
+    return label + '仅支持 ' + formats + '，请检查文件类型和扩展名'
+  if (file.size > limit * 1024 * 1024)
+    return label + '大小不能超过 ' + limit + ' MB'
+  return undefined
+}
+
+export const localImageError = (file: ImageFile) => validate(file, true)
+export const wechatImageError = (file: ImageFile) => validate(file, false)
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
