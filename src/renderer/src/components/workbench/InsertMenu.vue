@@ -2,11 +2,11 @@
 /**
  * 空行「+」弹出的插入菜单。键盘：↑↓ 选择、Enter 插入、Esc 关闭。
  * 有对应菜单命令的项（标题、列表、引用、代码块、图片、分割线）走 runCommand，与菜单行为一致；
- * 表格模板和 Mermaid 用编辑器事务插入。两种方式都可撤销。
+ * 表格模板、脚注和 Mermaid 用编辑器事务插入。两种方式都可撤销。
  */
 import type { MarkdownEditor } from '@renderer/editor'
 import { INSERT_ITEMS, type InsertItem } from '@renderer/editor/affordances'
-import { Heading1, Heading2, Heading3, Image, List, ListOrdered, ListTodo, Minus, SquareCode, Table, TextQuote, Workflow } from 'lucide-vue-next'
+import { Heading1, Heading2, Heading3, Image, List, ListOrdered, ListTodo, Minus, SquareCode, Superscript, Table, TextQuote, Workflow } from 'lucide-vue-next'
 
 const props = defineProps<{ editor: MarkdownEditor | null }>()
 const emit = defineEmits<{ run: [id: string] }>()
@@ -22,6 +22,7 @@ const ICONS: Record<string, any> = {
   codeBlock: SquareCode,
   table: Table,
   image: Image,
+  footnote: Superscript,
   hr: Minus,
   mermaid: Workflow,
 }
@@ -33,7 +34,7 @@ const index = ref(0)
 const pos = ref({ left: 0, top: 0 })
 const root = ref<HTMLElement>()
 const MENU_W = 220
-const MENU_H = 12 * 32 + 2 * 9 + 12
+const MENU_H = INSERT_ITEMS.length * 32 + 2 * 9 + 12
 
 async function show(anchor: DOMRect) {
   // 默认在「+」下方、与正文左边缘对齐；下方放不下时放到上方
@@ -61,7 +62,7 @@ function choose(item: InsertItem) {
   close()
   if (item.command)
     emit('run', item.command)
-  else if (item.kind === 'table' || item.kind === 'mermaid')
+  else if (item.kind === 'table' || item.kind === 'mermaid' || item.kind === 'footnote')
     props.editor?.insertSnippet(item.kind)
 }
 

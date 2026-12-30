@@ -10,11 +10,13 @@ import { readFile } from 'fs/promises'
 import * as path from 'path'
 import {
   AlignmentType,
+  Bookmark,
   BorderStyle,
   Document,
   ExternalHyperlink,
   HeadingLevel,
   ImageRun,
+  InternalHyperlink,
   LevelFormat,
   Packer,
   Paragraph,
@@ -26,7 +28,8 @@ import {
   TextRun,
   WidthType,
 } from 'docx'
-import { Lexer, type Token, type Tokens } from 'marked'
+import { Marked, type Token, type Tokens } from 'marked'
+import { type FootnoteEntry, indexFootnoteTokens, markedFootnotes } from '../../shared/marked-footnotes'
 import { fitImage, type ImageInfo, readImageInfo } from './image-size'
 
 // ---------------------------------------------------------------------------- 版式常量
@@ -191,6 +194,18 @@ export function inlineRuns(tokens: Token[] | undefined, style: InlineStyle, ctx:
       case 'br':
         out.push(new TextRun({ text: '', break: 1 }))
         break
+      case 'footnoteReference': {
+        if (!t.number) {
+          out.push(textRun(t.raw, style))
+          break
+        }
+        const link = new InternalHyperlink({
+          anchor: `fn_${t.number}`,
+          children: [new TextRun({ text: String(t.number), superScript: true })],
+        })
+        out.push(new Bookmark({ id: t.anchor, children: [link] }))
+        break
+      }
       case 'link': {
         const children = inlineRuns(t.tokens, { ...style, link: true }, ctx)
         if (/^(?:https?:|mailto:)/i.test(t.href))
@@ -348,6 +363,20 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
   const out: Block[] = []
   for (const t of tokens) {
     switch (t.type) {
+      case 'footnoteSection':
+        out.push(new Paragraph({ heading: HeadingLevel.HEADING_4, text: '脚注' }))
+        for (const { number, tokens, backlinks } of t.entries as FootnoteEntry[]) {
+          out.push(new Paragraph({
+            children: [
+              new Bookmark({ id: `fn_${number}`, children: [textRun(`${number}. `)] }),
+              ...inlineRuns(tokens, {}, ctx),
+              ...backlinks.map(anchor => new InternalHyperlink({ anchor, children: [textRun(' ↩')] })),
+            ],
+          }))
+        }
+        break
+      case 'footnoteDefinition':
+        break
       case 'heading':
         out.push(new Paragraph({
           heading: HEADINGS[Math.min(Math.max(t.depth, 1), 6) - 1],
@@ -448,8 +477,17 @@ function headingStyle(sizeHalfPt: number, before: number, after: number): { run:
   }
 }
 
+const wordMarkdown = new Marked({ gfm: true }, markedFootnotes)
+
+function wordTokens(markdown: string) {
+  return indexFootnoteTokens(wordMarkdown.lexer(markdown.replace(FRONT_MATTER, '')))
+}
+
 export function buildDocument(markdown: string, images: Map<string, LoadedImage | null>): Document {
-  const tokens = new Lexer({ gfm: true }).lex(markdown.replace(FRONT_MATTER, ''))
+  return documentFromTokens(wordTokens(markdown), images)
+}
+
+function documentFromTokens(tokens: Token[], images: Map<string, LoadedImage | null>): Document {
   const ctx: Ctx = { images, listInstance: 0 }
   const children = blocks(tokens, { indent: 0, quote: 0 }, ctx)
   const levels = Array.from({ length: 9 }, (_, level) => ({
@@ -490,9 +528,9 @@ export function buildDocument(markdown: string, images: Map<string, LoadedImage 
 
 /** Markdown → .docx 文件内容。图片加载失败时以「[图片：…]」占位，不会让整个导出失败 */
 export async function markdownToDocx(markdown: string, opts: DocxExportOptions = {}): Promise<Buffer> {
-  const tokens = new Lexer({ gfm: true }).lex(markdown.replace(FRONT_MATTER, ''))
+  const tokens = wordTokens(markdown)
   const sources = collectImageSources(tokens)
   const loaded = await Promise.all(sources.map(src => loadImage(src, opts)))
   const images = new Map(sources.map((src, i) => [src, loaded[i]]))
-  return Packer.toBuffer(buildDocument(markdown, images))
+  return Packer.toBuffer(documentFromTokens(tokens, images))
 }

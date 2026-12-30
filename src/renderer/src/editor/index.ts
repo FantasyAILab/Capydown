@@ -16,6 +16,7 @@ import { openSearchPanel, search, searchKeymap } from '@codemirror/search'
 import { Annotation, Compartment, EditorSelection, EditorState, type Extension, Prec, Text, type TransactionSpec } from '@codemirror/state'
 import { drawSelection, dropCursor, EditorView, keymap, placeholder, type ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { type InsertKind, insertSnippet, linkContextAt } from './affordances'
+import { footnoteMarkdown } from './footnotes'
 import { insertBlock, insertCodeBlock, insertLink, setHeading, toggleInline, toggleList, toggleQuote } from './format'
 import { markdownHighlighting } from './highlight'
 import { linkAt, livePreview, type LivePreviewConfig, livePreviewConfig } from './live-preview'
@@ -168,7 +169,7 @@ export class MarkdownEditor {
       extensions: [
         readOnly ? readOnlyDocument : [],
         sep ? [EditorState.lineSeparator.of(sep), sep === '\n' ? [] : normalizeInsertedLineBreaks()] : [],
-        markdown({ base: markdownLanguage, codeLanguages: languages }),
+        markdown({ base: markdownLanguage, extensions: footnoteMarkdown, codeLanguages: languages }),
         markdownHighlighting,
         history(),
         drawSelection(),
@@ -381,8 +382,8 @@ export class MarkdownEditor {
     this.view.focus()
   }
 
-  /** 插入菜单里没有对应菜单命令的块（表格模板、Mermaid） */
-  insertSnippet(kind: Extract<InsertKind, 'table' | 'mermaid'>) {
+  /** 插入菜单里的表格模板、Mermaid 和脚注 */
+  insertSnippet(kind: Extract<InsertKind, 'table' | 'mermaid' | 'footnote'>) {
     this.view.dispatch({ ...insertSnippet(this.view.state, kind), userEvent: 'input.format', scrollIntoView: true })
     this.view.focus()
   }
@@ -511,7 +512,7 @@ export function createDocumentState(doc: string): EditorState {
     doc,
     extensions: [
       sep ? [EditorState.lineSeparator.of(sep), sep === '\n' ? [] : normalizeInsertedLineBreaks()] : [],
-      markdown({ base: markdownLanguage }),
+      markdown({ base: markdownLanguage, extensions: footnoteMarkdown }),
       livePreview(),
     ],
   })

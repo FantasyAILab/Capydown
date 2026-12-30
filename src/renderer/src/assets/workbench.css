@@ -408,6 +408,27 @@
   color: var(--lb-muted);
 }
 
+/* 作者脚注 */
+.lb-editor .cm-lp-footnote {
+  vertical-align: super;
+  line-height: 1.2;
+  font-size: 0.75em;
+  color: var(--lb-link);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-radius: 0.35em;
+  padding: 0 0.3em;
+  cursor: pointer;
+}
+
+.lb-editor .cm-lp-footnote.is-definition {
+  vertical-align: baseline;
+  font-size: 1em;
+}
+
+.lb-editor .cm-lp-footnote-definition {
+  color: var(--lb-muted);
+}
+
 /* 链接 */
 .lb-editor .cm-lp-link {
   color: var(--lb-link);

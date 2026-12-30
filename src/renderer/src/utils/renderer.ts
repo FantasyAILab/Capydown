@@ -9,6 +9,7 @@ import hljs from 'highlight.js'
 import { Marked } from 'marked'
 import readingTime from 'reading-time'
 
+import { markedFootnotes } from '../../../shared/marked-footnotes'
 import { getStyleString } from '.'
 import markedAlert from './MDAlert'
 
@@ -326,7 +327,7 @@ export function initRenderer(opts: IOpts) {
   }
 
   // Marked.use() stacks hooks. Register each once so repeated edits cost the same as the first.
-  const parser = new Marked({ breaks: true, renderer }, MDKatex({ nonStandard: true }), markedAlert({
+  const parser = new Marked({ breaks: true, renderer }, markedFootnotes, MDKatex({ nonStandard: true }), markedAlert({
     get styles() { return styleMapping },
   }))
 

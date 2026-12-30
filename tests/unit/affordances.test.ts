@@ -112,7 +112,7 @@ describe('insert menu', () => {
       if (item.command)
         expect(COMMAND_MAP[item.command], item.kind).toBeDefined()
       else
-        expect(['table', 'mermaid']).toContain(item.kind)
+        expect(['table', 'mermaid', 'footnote']).toContain(item.kind)
     }
   })
 

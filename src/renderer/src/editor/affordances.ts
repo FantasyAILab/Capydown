@@ -149,7 +149,7 @@ export function emptyLineEligible(state: EditorState): boolean {
 
 export type InsertKind =
   | 'h1' | 'h2' | 'h3' | 'ul' | 'ol' | 'task' | 'quote'
-  | 'codeBlock' | 'table' | 'image' | 'hr' | 'mermaid'
+  | 'codeBlock' | 'table' | 'image' | 'hr' | 'mermaid' | 'footnote'
 
 export interface InsertItem {
   kind: InsertKind
@@ -170,6 +170,7 @@ export const INSERT_ITEMS: InsertItem[] = [
   { kind: 'codeBlock', label: '代码块', command: 'para.codeBlock', hint: '```' },
   { kind: 'table', label: '表格', hint: '| |' },
   { kind: 'image', label: '图片…', command: 'fmt.uploadImage', hint: '![]()' },
+  { kind: 'footnote', label: '脚注', hint: '[^1]' },
   { kind: 'hr', label: '分割线', command: 'para.hr', hint: '---' },
   { kind: 'mermaid', label: 'Mermaid 图', hint: 'graph' },
 ]
@@ -177,8 +178,20 @@ export const INSERT_ITEMS: InsertItem[] = [
 export const TABLE_SNIPPET = '| 列 1 | 列 2 | 列 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n'
 export const MERMAID_SNIPPET = '```mermaid\ngraph TD\n  A[开始] --> B[结束]\n```\n'
 
-/** 插入菜单里没有对应菜单命令的项：表格（选中「列 1」便于直接改写）、Mermaid（光标停在图表代码里） */
-export function insertSnippet(state: EditorState, kind: 'table' | 'mermaid'): TransactionSpec {
+/** 插入表格、图表或脚注，并把光标放到待编辑的内容处。 */
+export function insertSnippet(state: EditorState, kind: 'table' | 'mermaid' | 'footnote'): TransactionSpec {
+  if (kind === 'footnote') {
+    const used = new Set(Array.from(state.doc.toString().matchAll(/\[\^(\d+)\]/g), match => match[1]))
+    let id = 1
+    while (used.has(String(id))) id++
+    const ref = `[^${id}]`
+    const end = state.doc.length
+    const definition = `\n\n${ref}: `
+    return {
+      changes: [{ from: state.selection.main.to, insert: ref }, { from: end, insert: definition }],
+      selection: EditorSelection.cursor(end + ref.length + definition.length),
+    }
+  }
   if (kind === 'table') {
     const spec = insertBlock(state, TABLE_SNIPPET, 2)
     const caret = (spec.selection as { head: number }).head

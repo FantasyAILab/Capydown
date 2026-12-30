@@ -7,6 +7,7 @@ import DOMPurify from 'dompurify'
 import hljs from 'highlight.js'
 import { Marked } from 'marked'
 import mermaid from 'mermaid'
+import { markedFootnotes } from '../../../shared/marked-footnotes'
 import { loadLocalImage } from './local-image'
 
 export type PrintTheme = 'github' | 'newsprint'
@@ -94,7 +95,7 @@ const exportMarked = new Marked({
       return `<pre><code class="hljs${valid ? ` language-${valid}` : ''}">${body}</code></pre>\n`
     },
   },
-})
+}, markedFootnotes)
 
 let mermaidSeq = 0
 async function renderMermaidSvg(code: string): Promise<string> {
@@ -111,12 +112,15 @@ export interface PrintDocumentOptions {
   title: string
 }
 
+export function parsePrintMarkdown(markdown: string) {
+  pendingMermaid = []
+  const raw = exportMarked.parse(markdown.replace(FRONT_MATTER, ''), { async: false })
+  return { raw, mermaidSources: pendingMermaid }
+}
+
 /** 把 Markdown 排成打印用的完整 HTML 文档 */
 export async function buildPrintHtml(opts: PrintDocumentOptions): Promise<string> {
-  const source = opts.markdown.replace(FRONT_MATTER, '')
-  pendingMermaid = []
-  const raw = exportMarked.parse(source, { async: false }) as string
-  const mermaidSources = pendingMermaid
+  const { raw, mermaidSources } = parsePrintMarkdown(opts.markdown)
   const clean = DOMPurify.sanitize(raw)
   const doc = new DOMParser().parseFromString(`<body>${clean}</body>`, 'text/html')
 

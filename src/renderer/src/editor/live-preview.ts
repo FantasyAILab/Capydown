@@ -9,6 +9,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import { linkContextAt, resolveLink } from './affordances'
+import { footnoteAt } from './footnotes'
 import { deleteInlineBoundary } from './format'
 import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainers, type HtmlPreviewOptions, inlineHtmlRanges, insideHtmlSource, renderedEntity } from './html-preview'
 import { deleteHtmlBoundary, htmlEditing, htmlTag } from './html-editing'
@@ -116,6 +117,31 @@ class BulletWidget extends WidgetType {
     el.className = 'cm-lp-bullet'
     el.textContent = BULLETS[this.depth % BULLETS.length]
     return el
+  }
+}
+
+class FootnoteWidget extends WidgetType {
+  constructor(readonly number: number, readonly target: number, readonly title: string, readonly back: boolean) {
+    super()
+  }
+
+  eq(other: FootnoteWidget) {
+    return this.number === other.number && this.target === other.target && this.title === other.title && this.back === other.back
+  }
+
+  toDOM(view: EditorView) {
+    const badge = document.createElement('button')
+    badge.type = 'button'
+    badge.className = this.back ? 'cm-lp-footnote is-definition' : 'cm-lp-footnote'
+    badge.title = this.title
+    badge.textContent = this.back ? `${this.number} ↩` : String(this.number)
+    badge.setAttribute('aria-label', this.back ? '返回正文' : `脚注 ${this.number}：${this.title}`)
+    badge.addEventListener('mousedown', e => e.preventDefault())
+    badge.addEventListener('click', () => {
+      view.dispatch({ selection: { anchor: this.target }, scrollIntoView: true, userEvent: 'select.pointer' })
+      view.focus()
+    })
+    return badge
   }
 }
 
@@ -403,6 +429,19 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           if (!editingMark(from, from + 1, true))
             hide(from, from + 1)
           return
+        }
+        case 'FootnoteReference':
+        case 'FootnoteDefinition': {
+          const back = name === 'FootnoteDefinition'
+          const end = back ? from + doc.sliceString(from, doc.lineAt(from).to).indexOf(']') + 2 : to
+          const note = footnoteAt(state, from)
+          if (back)
+            lineClass(from, to, 'cm-lp-footnote-definition')
+          if (note && !sel.some(r => r.from > from && r.to < end)) {
+            const widget = new FootnoteWidget(note.number, note.target, note.text, back)
+            add(Decoration.replace({ widget }), from, end)
+          }
+          return false
         }
         case 'Link': {
           const marks = node.getChildren('LinkMark')
