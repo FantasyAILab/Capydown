@@ -3,6 +3,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorState, StateField } from '@codemirror/state'
 import { BlockWrapper, Decoration, EditorView, WidgetType } from '@codemirror/view'
 import DOMPurify from 'dompurify'
+import { imageControls } from './image-controls'
 import { frontMatterEnd } from './markdown-utils'
 import { emptyHtmlSlot, htmlEntity, htmlTag } from './html-editing'
 
@@ -566,6 +567,10 @@ export class HtmlWidget extends WidgetType {
     if (this.block) root.title = '点击编辑正文'
     const fragment = renderFragment(this.renderSource, this.options, view)
     root.appendChild(fragment)
+    if (!this.block && /^<img\b/i.test(this.source)) {
+      const img = root.querySelector('img')
+      if (img) imageControls(view, root, img, this.source)
+    }
     root.addEventListener('mousedown', (event) => {
       if (event.button !== 0)
         return

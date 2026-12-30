@@ -9,6 +9,7 @@ import { syntaxTree } from '@codemirror/language'
 import { EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetType } from '@codemirror/view'
 import { linkContextAt, resolveLink } from './affordances'
+import { imageControls } from './image-controls'
 import { footnoteAt } from './footnotes'
 import { deleteInlineBoundary } from './format'
 import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainers, type HtmlPreviewOptions, inlineHtmlRanges, insideHtmlSource, renderedEntity } from './html-preview'
@@ -46,12 +47,16 @@ function placeCursor(view: EditorView, dom: HTMLElement, offset = 0) {
 }
 
 class ImageWidget extends WidgetType {
-  constructor(readonly src: string, readonly alt: string, readonly editing: boolean) {
+  constructor(
+    readonly src: string, readonly alt: string, readonly editing: boolean,
+    readonly source: string, readonly title?: string,
+  ) {
     super()
   }
 
   eq(other: ImageWidget) {
-    return other.src === this.src && other.alt === this.alt && other.editing === this.editing
+    return other.source === this.source && other.src === this.src
+      && other.title === this.title && other.editing === this.editing
   }
 
   toDOM(view: EditorView) {
@@ -81,7 +86,9 @@ class ImageWidget extends WidgetType {
     catch {
       img.onerror?.(new Event('error'))
     }
+    if (this.title) img.title = this.title
     wrap.appendChild(img)
+    imageControls(view, wrap, img, this.source, this, this.editing)
     if (!this.editing) {
       wrap.addEventListener('mousedown', (e) => {
         e.preventDefault()
@@ -538,17 +545,18 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           return
         }
         case 'Image': {
-          const src = resolveLink(state, node)?.url
+          const target = resolveLink(state, node)
+          const src = target?.url
           const marks = node.getChildren('LinkMark')
           if (!src || marks.length < 2)
             return false
           const alt = text(marks[0].to, marks[1].from)
           if (selectionInside(from, to)) {
             add(Decoration.mark({ class: 'cm-lp-image-src' }), from, to)
-            add(Decoration.widget({ widget: new ImageWidget(src, alt, true), side: 1 }), to)
+            add(Decoration.widget({ widget: new ImageWidget(src, alt, true, text(from, to), target.title), side: 1 }), to)
           }
           else {
-            add(Decoration.replace({ widget: new ImageWidget(src, alt, false) }), from, to)
+            add(Decoration.replace({ widget: new ImageWidget(src, alt, false, text(from, to), target.title) }), from, to)
           }
           return false
         }
