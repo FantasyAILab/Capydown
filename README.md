@@ -1,30 +1,42 @@
 <div align="center">
 
-<img src="docs/assets/brand/banner.png" alt="Capydown — Words find an echo in time." width="100%">
+<img src="docs/assets/brand/app-icon-1024.png" alt="Capydown Marvel comic app icon" width="148" height="148">
 
-<p><b>Words find an echo in time.</b></p>
+# Capydown
 
-<p>A desktop Markdown editor for WeChat Official Account writers. Keep your drafts in your own folders, from the first line to the finished article. When it’s ready, copy it to WeChat or export a PDF or Word document.</p>
+**A local-first Markdown editor with Typora-class live preview, rock-solid file safety, and publishing-ready exports.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/FantasyAILab/capydown/ci.yml?style=flat-square&label=CI&color=111111)](https://github.com/FantasyAILab/capydown/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/FantasyAILab/capydown?style=flat-square&color=111111)](https://github.com/FantasyAILab/capydown/releases)
-[![License](https://img.shields.io/github/license/FantasyAILab/capydown?style=flat-square&color=111111)](./LICENSE)
+<p>Write in your own folders on macOS, Windows and Linux. Preview as you type, keep every draft safe, then copy to a WeChat Official Account or export HTML, PDF, Word or a PNG long image.</p>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/FantasyAILab/Capydown/ci.yml?style=flat-square&label=CI&color=111111)](https://github.com/FantasyAILab/Capydown/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/FantasyAILab/Capydown?style=flat-square&color=e23636)](https://github.com/FantasyAILab/Capydown/releases)
+[![License](https://img.shields.io/github/license/FantasyAILab/Capydown?style=flat-square&color=111111)](./LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-111111?style=flat-square)](#download)
 
-**English** · [简体中文](./README.zh-CN.md) · [Website](https://fantasyailab.github.io/capydown/en/) · [Download](https://github.com/FantasyAILab/capydown/releases) · [User guide (zh)](./docs/usage.md) · [Changelog](./CHANGELOG.md) · [Roadmap](./docs/ROADMAP.md)
+**English** · [简体中文](./README.zh-CN.md) · [Website](https://fantasyailab.github.io/Capydown/) · [Download](https://github.com/FantasyAILab/Capydown/releases/latest) · [Changelog](./CHANGELOG.md) · [Roadmap](./docs/ROADMAP.md)
+
+<img src="docs/assets/screenshots/marvel-theme-v08.png" alt="Capydown v0.8.0 in the new Marvel comic theme" width="100%">
+
+<sub>Capydown v0.8.0 · the new Marvel comic theme</sub>
 
 </div>
 
 > [!NOTE]
-> **Formerly LazyBox / Slothdown.** Renamed to Capydown in v0.4.0. Existing users just install the new version: on first launch the preferences, AI settings and workspace list of your previous version (Slothdown, or the older LazyBox) are copied over automatically (the old data is left untouched), and your articles stay in your own folders.
+> **Formerly LazyBox / Slothdown.** Renamed to Capydown in v0.4.0. Existing users just install the new version: on first launch the preferences, AI settings and workspace list of the previous version are copied over automatically, and your articles stay in your own folders.
 
-<img src="docs/assets/screenshots/01-writing.png" alt="Capydown writing view with live preview" width="100%">
+## What's new in v0.8.0
 
-> The UI is in Chinese, since Capydown is built for writers publishing on WeChat.
+v0.8.0 is a Typora-class polish release: **40 editing, safety and export improvements**, a new **Marvel comic app icon**, and a new **Marvel** dark theme.
+
+- **Live preview** now handles Setext headings, reference links, standard footnotes, `[TOC]`, GitHub Alerts and YAML front matter consistently, and remembers each document's cursor, scroll position and undo history.
+- **File safety**: atomic saves, local recovery drafts, external-change conflict resolution, Trash instead of permanent delete, and a save-before-close handshake.
+- **Writing & media**: paste web pages as Markdown, configurable image folders, queued in-place image insertion, visual image resizing, table alignment, drag-to-reorder and CSV/HTML table paste, richer code blocks, offline KaTeX math and theme-aware Mermaid.
+- **Workspace**: full-text search (`⇧⌘F`), a collapsible synced outline, optional spellcheck and independent editor typography.
+- **Exports**: standalone responsive HTML, Word with embedded Mermaid diagrams and images, configurable PDF and native print, and full-article PNG long images.
 
 ## Download
 
-Get the latest build from **[GitHub Releases](https://github.com/FantasyAILab/capydown/releases)**.
+Get the latest build from **[GitHub Releases](https://github.com/FantasyAILab/Capydown/releases/latest)**.
 
 | OS | Package | Notes |
 | --- | --- | --- |
@@ -39,75 +51,72 @@ Get the latest build from **[GitHub Releases](https://github.com/FantasyAILab/ca
 > xattr -cr /Applications/Capydown.app
 > ```
 
-## Why
+## Highlights
 
-Getting a draft into WeChat often takes three tools. You write in a local editor, format the article on a website and paste it into WeChat, only to find a paragraph that still needs work.
+### Typora-class live preview
 
-And once an article is published, WeChat lets you change **at most 20 characters** of the body. A typo that ships stays shipped.
+- **Live preview** on CodeMirror 6: edit bold text, links and inline code in place, or switch to source mode (`⌘/`) to see the full Markdown.
+- **Headings**: ATX and Setext (`===` / `---`) headings switch levels cleanly, with no leftover underlines.
+- **Standard Markdown**: footnotes (`[^1]`) with hover preview and two-way jumps, reference links (`[text][id]`), a `[TOC]` table of contents, GitHub Alerts, and YAML front matter with both `---` and `...` endings.
+- **Formatting that respects structure**: nested inline formats can be removed from just the selection, and mixed lists keep their checked tasks when turned into task lists.
+- **Per-document sessions**: switching files keeps each document's cursor, scroll position and undo history.
+- **Byte-exact files**: open, don't edit, close, and line endings, indentation and table alignment stay exactly as they were.
 
-In Capydown, your folders sit beside the draft. Open the WeChat preview to see how a change looks as you write, review any typos the AI flags, then copy the formatted article into WeChat.
+<img src="docs/assets/screenshots/02-outline.png" alt="Capydown outline sidebar beside the live preview" width="100%">
 
-<img src="docs/assets/brand/workflow.png" alt="Write → proofread → format → copy to WeChat Official Account / export PDF · Word" width="100%">
+### Bulletproof file safety
 
-## Writing
+- **Atomic saves** write to a temporary file and replace the original, with local recovery drafts.
+- **External changes** are detected before autosave; choose to reload, keep your version or save a copy.
+- **Save before close**: the window waits for the last save to finish, and stays open if saving fails.
+- **Trash, not delete**: removing a file or folder moves it to the system Trash.
+- **Safe file operations**: moving or copying onto an existing name asks before replacing; renaming keeps the original extension; cancelling an import never clears the current article.
+- **Open and Save As**: native dialogs for `⌘O` and `⇧⌘S`.
 
-<img src="docs/assets/screenshots/02-outline.png" alt="Outline sidebar" width="100%">
+### Rich writing and media
 
-- **Live preview** lets you edit bold text, links and inline code in place. Switch to source mode to see the complete Markdown.
-- **Tables** support direct cell editing. Press `Tab` to move between cells. The Table menu in the title bar or context menu lets you insert, delete or move rows and columns, or select, move and delete a whole table.
-- **HTML preview** renders common README elements such as centered paragraphs, bold text, links and images. Use source mode to edit the tags and attributes.
-- **Byte-exact files**: open, don't edit, close, and the file is unchanged — line endings, indentation and table alignment are never reformatted
-- **Source mode** `⌘/`, **Files / Outline sidebar** `⇧⌘L`, **Focus mode** `F8`, **Typewriter mode** `F9`
-- **Quick open** `⇧⌘O` and a **command palette** `⇧⌘P` covering every menu command
-- **Editor themes**: GitHub, Newsprint, Night and Marvel, optionally following the system dark mode
-- **Images**: pasted or dropped images are saved to an `assets/` folder next to the document with a relative path; if an image host is configured they are uploaded instead
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/03-focus.png" alt="Focus mode"><p align="center"><sub>Focus mode</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/07-quick-open.png" alt="Quick open"><p align="center"><sub>Quick open</sub></p></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/05-newsprint.png" alt="Newsprint theme"><p align="center"><sub>Newsprint</sub></p></td>
-    <td><img src="docs/assets/screenshots/04-night.png" alt="Night theme"><p align="center"><sub>Night</sub></p></td>
-  </tr>
-</table>
-
-### Formatting where you write <sup>v0.3.0</sup>
-
-No permanent toolbar, but the common actions are at hand. They all run the same commands as the menus, and all can be undone.
-
-- **Floating toolbar on selection**: bold, italic, strikethrough, inline code, link, headings 1–3, quote; hover for the shortcut
-- **"+" on empty lines**: insert a heading, list, quote, code block, table, image, divider or Mermaid diagram; arrow keys + Enter work
-- **Native right-click menu**: cut / copy / paste, paragraph, format, insert, proofread; open or copy links
-- **Sidebar bottom-left**: settings, light / dark toggle, WeChat Official Account preview
+- **Paste from the web**: rich HTML is converted to clean Markdown; plain-text paste stays available.
+- **Images**: configurable local image folder, migration of references when a document moves, queued in-place insertion for async uploads, batch upload as a single undoable change, and visual resizing with a full-size viewer. Dropped Markdown files and attachments open or link safely.
+- **Tables**: left / center / right column alignment, context shortcuts, drag-to-reorder rows and columns, and pasting HTML tables or quoted CSV/TSV.
+- **Code blocks**: language picker, one-click copy, line numbers and an independent wrap toggle.
+- **Math & diagrams**: offline KaTeX math in the editor and in HTML, PDF and Word exports; Mermaid diagrams re-render when you switch themes.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/15-floating-toolbar.png" alt="Floating toolbar"><p align="center"><sub>Select text, the toolbar appears</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/16-insert-menu.png" alt="Insert menu"><p align="center"><sub>The "+" insert menu on an empty line</sub></p></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/17-sidebar-actions.png" alt="Sidebar actions"><p align="center"><sub>Settings, light / dark and WeChat Official Account preview</sub></p></td>
-    <td><img src="docs/assets/screenshots/12-export-menu.png" alt="Export commands"><p align="center"><sub>Export: PDF, Word, Markdown, HTML</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/15-floating-toolbar.png" alt="Floating formatting toolbar"><p align="center"><sub>Select text and the formatting toolbar appears</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/16-insert-menu.png" alt="Insert menu on an empty line"><p align="center"><sub>The "+" insert menu on an empty line</sub></p></td>
   </tr>
 </table>
 
-## WeChat Official Account formatting
+### Themes and workspace
 
-<img src="docs/assets/screenshots/06-wechat.png" alt="WeChat preview panel" width="100%">
+- **Four built-in themes**: GitHub, Newsprint, Night and the new **Marvel** comic dark theme, optionally following the system dark mode.
+- **Independent editor typography**: font, size, line height and content width for the writing canvas, separate from WeChat Official Account styling.
+- **Workspace full-text search** (`⇧⌘F`) with hit context and jump-to-match; **quick open** (`⇧⌘O`) lists only matching files.
+- **Collapsible outline** that stays in sync with scrolling and the cursor.
+- **Optional system spellcheck** that skips code, links and math.
+- **Focus mode** (`F8`), **typewriter mode** (`F9`) and a **command palette** (`⇧⌘P`).
 
-- `⌥⌘P` opens a side panel that renders the article exactly as it will appear in WeChat Official Account
-- Three article themes with adjustable font, size, accent colour and code style, plus custom CSS
-- **Copy to WeChat Official Account** (`⇧⌘C`) puts inline-styled HTML on the clipboard — paste it straight into the WeChat editor
-- Local images are flagged before copying, since they must be re-uploaded in the WeChat backend (or configure an image host)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/05-newsprint.png" alt="Newsprint theme"><p align="center"><sub>Newsprint</sub></p></td>
+    <td width="50%"><img src="docs/assets/screenshots/04-night.png" alt="Night theme"><p align="center"><sub>Night</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/01-writing.png" alt="GitHub theme"><p align="center"><sub>GitHub</sub></p></td>
+    <td><img src="docs/assets/screenshots/marvel-theme-v08.png" alt="Marvel theme"><p align="center"><sub>Marvel · new in v0.8.0</sub></p></td>
+  </tr>
+</table>
 
-## Export to PDF / Word <sup>v0.3.0</sup>
+### WeChat Official Account publishing and Pro exports
 
-- **Print** `⌘P` opens the system print dialog for the current document.
-- **PDF** remembers paper size, orientation, margins, headers and page numbers. It uses the GitHub or Newsprint light theme and keeps code highlighting, tables, task lists, local images and Mermaid diagrams. Page breaks keep headings with their text and avoid splitting code blocks and images.
-- **Word (.docx)** keeps heading styles, bold / italic / strikethrough / inline code, links, nested lists, quotes, code blocks and tables, and embeds images scaled to the page width
-- Saved next to the article with the same name by default; Markdown (with front matter) and HTML export are also available
+<img src="docs/assets/screenshots/06-wechat.png" alt="WeChat Official Account preview panel" width="100%">
+
+- **WeChat Official Account preview** (`⌥⌘P`) renders the article as it will appear in WeChat, with three article themes, adjustable typography and custom CSS. **Copy to WeChat Official Account** (`⇧⌘C`) puts inline-styled HTML on the clipboard.
+- **Standalone HTML**: responsive export that keeps clickable external links and heading anchors.
+- **Word (.docx)**: heading styles, lists, tables, embedded images, Mermaid diagrams rendered as images, and a summary of anything that had to be simplified.
+- **PDF & print**: native print (`⌘P`) and PDF export with remembered paper size, orientation, margins, headers and page numbers.
+- **PNG long image**: export the whole article as one image, with scale options and splitting for very long articles.
 
 <table>
   <tr>
@@ -116,79 +125,45 @@ No permanent toolbar, but the common actions are at hand. They all run the same 
   </tr>
 </table>
 
-## Open with Capydown <sup>v0.3.0</sup>
+## Two optional AI helpers
 
-After installing, Capydown registers as an "Open With" handler for `.md`, `.markdown` and friends without taking over the default app: right-click a file → Open With → Capydown (Windows: "Open with → Choose another app"; Linux registers `text/markdown`). A file inside the current workspace opens directly; otherwise its folder opens as the workspace. If the app is already running, the existing window takes it. Opening never modifies the file.
+AI is off until you bring your own API key (BYOK), and only runs when you ask.
 
-## Two AI helpers
+- **Pre-publish proofreading** flags typos, grammar, punctuation and repeated words. Accept or ignore each suggestion; one `⌘Z` undoes the lot. Code, links and front matter are never touched.
+- **Titles + summary** suggests 3–5 titles and a short summary in the publish dialog.
 
-AI does exactly two things, both right before publishing. It is off until you bring your own API key (BYOK).
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/08-proofread.png" alt="Pre-publish proofreading"></td>
-    <td width="50%"><img src="docs/assets/screenshots/09-publish-titles.png" alt="Titles and summary"></td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Pre-publish proofreading</b><br><sub>Typos, grammar, punctuation and repeated words. Jump to, accept or ignore each issue, or accept all — a single <code>⌘Z</code> undoes it. Code, links and front matter are never touched. CJK/Latin spacing is an opt-in style suggestion.</sub></td>
-    <td valign="top"><b>Titles + summary</b><br><sub>In the publish dialog: 3–5 title candidates (≤ 64 characters each) and a summary of ≤ 120 characters, matching WeChat's limits.</sub></td>
-  </tr>
-</table>
-
-### Setting up AI
-
-**Preferences → AI** (`⌘,`):
-
-1. **Provider**: Claude (Anthropic) or "OpenAI-compatible" — DeepSeek, Kimi, Qwen, OpenAI or any `chat/completions` gateway
-2. **Base URL** (OpenAI-compatible): usually ends in `/v1`, e.g. `https://api.deepseek.com/v1`; presets fill it in for common providers
-3. **API key** and **model**, e.g. `deepseek-chat`, `qwen-plus`, `claude-sonnet-4-6`
-4. Click **Test connection**, then save
-
-> **Privacy**: article text is sent to your provider only when you start a proofread or ask for titles. Capydown has no server of its own and never sees your text or key.
+> **Privacy**: article text goes straight from your computer to the provider you chose, only when you start a proofread or ask for titles. Capydown has no server of its own.
 
 ## Local first
 
-- Articles are plain `.md` files on your disk; any folder can be a workspace. No account, no cloud sync
-- Images live in `assets/` beside the document, so you can keep the folder in Git, sync it to a cloud drive, or open it in another Markdown editor
-- AI requests go straight from your computer to the provider you chose; keys are stored only in the local app config
-- No analytics or tracking
+- Articles are plain `.md` files on your disk; any folder can be a workspace. No account, no cloud sync.
+- Images live in a folder beside the document, so the whole folder works in Git, a cloud drive or another Markdown editor.
+- After installing, Capydown registers as an "Open With" handler for Markdown files without taking over the default app.
+- No analytics or tracking.
 
 ## Shortcuts
 
-`⌘` is `Ctrl` and `⌥` is `Alt` on Windows / Linux. Full list in the [user guide](./docs/usage.md#快捷键).
+`⌘` is `Ctrl` and `⌥` is `Alt` on Windows / Linux.
 
 | Action | Shortcut | Action | Shortcut |
 | --- | --- | --- | --- |
-| Quick open | `⇧⌘O` | Command palette | `⇧⌘P` |
-| Source mode | `⌘/` | Sidebar | `⇧⌘L` |
-| Outline / Files | `⌃⌘1` / `⌃⌘3` | WeChat Official Account preview | `⌥⌘P` |
+| Open file | `⌘O` | Save As | `⇧⌘S` |
+| Quick open | `⇧⌘O` | Workspace search | `⇧⌘F` |
+| Command palette | `⇧⌘P` | Source mode | `⌘/` |
+| Sidebar | `⇧⌘L` | WeChat Official Account preview | `⌥⌘P` |
+| Copy to WeChat Official Account | `⇧⌘C` | Print | `⌘P` |
 | Focus mode | `F8` | Typewriter mode | `F9` |
-| Heading 1–6 / Paragraph | `⌘1`–`⌘6` / `⌘0` | Bold / Italic | `⌘B` / `⌘I` |
-| Inline code | `⌘E` | Link | `⌥⌘K` |
-| Copy to WeChat Official Account | `⇧⌘C` | Preferences | `⌘,` |
-
-## Current limitations
-
-- To change table column alignment, edit the delimiter row in source mode.
-- Math expressions appear as source in the editor
-- Pasting rich text from the web inserts plain text
-- The WeChat Official Account preview follows the editor's scroll, not the other way round
-- Publishing is via clipboard; saving straight to the WeChat Official Account draft box is not implemented yet
-- Builds are unsigned; Windows / Linux are lightly tested
+| Bold / Italic | `⌘B` / `⌘I` | Preferences | `⌘,` |
 
 ## FAQ
 
-**I use Slothdown or LazyBox — what do I need to do?** Nothing. Both are Capydown's old names. On first launch the new version copies the preferences, AI settings and workspace list of your most recent old version (Slothdown first, otherwise LazyBox) into its new profile (the old one is kept). Your articles live in your own folders and are unaffected, and the default workspace keeps its old folder. Once everything looks right you can delete the old `Slothdown.app` / `LazyBox.app`.
+**I use Slothdown or LazyBox — what do I need to do?** Nothing. On first launch the new version copies the preferences, AI settings and workspace list of your most recent old version into its new profile and keeps the old one. Your articles are unaffected.
 
-**Images disappear after pasting into WeChat?** WeChat cannot read files on your computer. Re-upload them in the backend, or configure an image host (GitHub, Aliyun OSS, Tencent COS, Qiniu, MinIO, Cloudflare R2 …) so new images are uploaded on paste.
+**Images disappear after pasting into WeChat?** WeChat cannot read files on your computer. Re-upload them in the backend, or configure an image host so new images are uploaded on paste.
 
-**Do I need AI?** No. Writing, formatting, copying and PDF / Word export work without it.
+**Do I need AI?** No. Writing, formatting, copying and every export work without it.
 
-**How is it different from doocs/md?** The WeChat Official Account formatting comes from [doocs/md](https://github.com/doocs/md). Capydown wraps it in a local-first desktop editor with live preview, workspaces, pre-publish proofreading and PDF / Word export.
-
-## Roadmap
-
-Planned work includes table column alignment controls, saving to the WeChat Official Account draft box (AppID / AppSecret), math rendering, paste-from-web as Markdown, macOS signing and notarization, Windows / Linux QA. See [docs/ROADMAP.md](./docs/ROADMAP.md).
+**How is it different from doocs/md?** The WeChat Official Account formatting comes from [doocs/md](https://github.com/doocs/md). Capydown wraps it in a local-first desktop editor with live preview, workspaces, file safety, proofreading and exports.
 
 ## Development
 
@@ -202,17 +177,18 @@ pnpm test         # unit tests (Vitest)
 pnpm build:mac    # package; also build:win / build:linux
 ```
 
-Stack: Electron · Vue 3 · electron-vite · TypeScript · CodeMirror 6 · Pinia · Tailwind / UnoCSS. See [CLAUDE.md](./CLAUDE.md) and [docs/dev/](./docs/dev/); brand assets and their generators live in [docs/assets/brand/](./docs/assets/brand/). Website: <https://fantasyailab.github.io/capydown/en/> (source in [`website/`](./website/), auto-deployed to GitHub Pages).
+Stack: Electron · Vue 3 · electron-vite · TypeScript · CodeMirror 6 · Pinia · Tailwind / UnoCSS. See [CLAUDE.md](./CLAUDE.md) and [docs/dev/](./docs/dev/). Website: <https://fantasyailab.github.io/Capydown/> (source in [`website/`](./website/), auto-deployed to GitHub Pages).
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `pnpm test` and `pnpm build` before submitting, and open an issue first for larger roadmap items.
+Issues and pull requests are welcome. Please run `pnpm test` and `pnpm build` before submitting.
 
 ## Acknowledgements
 
 - [doocs/md](https://github.com/doocs/md) — Markdown rendering and WeChat Official Account formatting; Capydown is a fork
 - [electron-vite](https://github.com/alex8088/electron-vite)
 - [CodeMirror](https://codemirror.net/)
+- [KaTeX](https://katex.org/)
 - Sample photos in screenshots from [Unsplash](https://unsplash.com/)
 
 ## License
@@ -221,20 +197,20 @@ Issues and pull requests are welcome. Please run `pnpm test` and `pnpm build` be
 
 ## Star History
 
-<a href="https://www.star-history.com/#FantasyAILab/capydown&Date">
+<a href="https://www.star-history.com/#FantasyAILab/Capydown&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=FantasyAILab/capydown&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=FantasyAILab/capydown&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=FantasyAILab/capydown&type=Date" width="600" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=FantasyAILab/Capydown&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=FantasyAILab/Capydown&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=FantasyAILab/Capydown&type=Date" width="600" />
  </picture>
 </a>
 
 <br><br>
 
 <div align="center">
-  <img src="docs/assets/brand/logo-mark.png" width="36" alt="">
+  <img src="docs/assets/brand/app-icon-1024.png" width="40" alt="">
   <br>
-  <sub>The icon is a capybara coiled into a capital C — the C of Capydown — with a baby capybara perched on its top terminal</sub>
+  <sub>The icon is a capybara coiled into a capital C — the C of Capydown — drawn in Marvel comic style</sub>
   <br>
   <sub>Capydown · Made by <a href="https://github.com/melonlee">Melon</a> · <a href="https://fantasyailab.com/">FantasyAI Lab</a></sub>
 </div>

@@ -1,349 +1,249 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Capydown — 文字落下，时光便有了回声。</title>
-  <meta name="description" content="Capydown 是免费开源的 Markdown 桌面编辑器。文章保存在自己的文件夹里，可实时预览、发布前校对、复制到公众号，也可导出 PDF 或 Word。">
-  <meta name="theme-color" content="#ffffff">
-  <link rel="alternate" hreflang="zh-CN" href="https://melonlee.github.io/capydown/">
-  <link rel="alternate" hreflang="en" href="https://melonlee.github.io/capydown/en/">
+  <title>Capydown — A local-first Markdown editor with Typora-class live preview</title>
+  <meta name="description" content="Capydown v0.8.0 is a free, open-source desktop Markdown editor for macOS, Windows and Linux: Typora-class live preview, rock-solid file safety, the new Marvel comic theme, WeChat Official Account publishing, and HTML, PDF, Word and PNG exports.">
+  <meta name="theme-color" content="#0b1122">
+  <link rel="alternate" hreflang="en" href="https://fantasyailab.github.io/Capydown/">
+  <link rel="alternate" hreflang="zh-CN" href="https://fantasyailab.github.io/Capydown/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://fantasyailab.github.io/Capydown/">
 
-  <!-- Open Graph / Twitter（绝对地址指向 GitHub Pages；换自定义域名时一并修改） -->
-  <link rel="canonical" href="https://melonlee.github.io/capydown/">
+  <link rel="canonical" href="https://fantasyailab.github.io/Capydown/">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://melonlee.github.io/capydown/">
+  <meta property="og:url" content="https://fantasyailab.github.io/Capydown/">
   <meta property="og:site_name" content="Capydown">
-  <meta property="og:title" content="Capydown — 文字落下，时光便有了回声。">
-  <meta property="og:description" content="Capydown 是免费开源的 Markdown 桌面编辑器。文章保存在自己的文件夹里，可实时预览、发布前校对、复制到公众号，也可导出 PDF 或 Word。">
-  <meta property="og:image" content="https://melonlee.github.io/capydown/assets/social-preview.png">
-  <meta property="og:image:width" content="2560">
-  <meta property="og:image:height" content="1280">
-  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="Capydown — A local-first Markdown editor with Typora-class live preview">
+  <meta property="og:description" content="Typora-class live preview, rock-solid file safety, the new Marvel comic theme, and publishing-ready exports. Free and open source.">
+  <meta property="og:image" content="https://fantasyailab.github.io/Capydown/assets/marvel-theme-v08.png">
+  <meta property="og:image:width" content="2880">
+  <meta property="og:image:height" content="1800">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Capydown — 文字落下，时光便有了回声。">
-  <meta name="twitter:description" content="Capydown 是免费开源的 Markdown 桌面编辑器。文章保存在自己的文件夹里，可实时预览、发布前校对、复制到公众号，也可导出 PDF 或 Word。">
-  <meta name="twitter:image" content="https://melonlee.github.io/capydown/assets/social-preview.png">
+  <meta name="twitter:title" content="Capydown — A local-first Markdown editor with Typora-class live preview">
+  <meta name="twitter:description" content="Typora-class live preview, rock-solid file safety, the new Marvel comic theme, and publishing-ready exports. Free and open source.">
+  <meta name="twitter:image" content="https://fantasyailab.github.io/Capydown/assets/marvel-theme-v08.png">
 
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="icon" href="assets/icon-512.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
   <link rel="stylesheet" href="style.css">
-  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Capydown 首页">
-      <img src="assets/favicon.svg" alt="" width="24" height="24">
+    <a class="brand" href="./" aria-label="Capydown home">
+      <img src="assets/icon-512.png" alt="" width="34" height="34">
       <span>Capydown</span>
     </a>
-    <nav class="nav-links" aria-label="页面导航">
-      <a href="#writing">写作</a>
-      <a href="#wechat">公众号</a>
-      <a href="#export">导出</a>
-      <a href="#ai">AI</a>
-      <a href="#shortcuts">快捷键</a>
-      <a href="#faq">常见问题</a>
-      <a class="keep" href="https://github.com/melonlee/capydown">GitHub</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#themes">Themes</a>
+      <a href="#publish">Publishing</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/FantasyAILab/Capydown">GitHub</a>
     </nav>
-    <a class="lang" href="en/" hreflang="en" lang="en">EN</a>
+    <a class="lang" href="zh/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+    <a class="nav-cta" href="https://github.com/FantasyAILab/Capydown/releases/latest">Download</a>
   </div>
 </header>
 
 <main>
-  <!-- ============================================================ hero -->
-  <section class="hero anim">
-    <div class="wrap">
-      <h1 class="sr-only">Capydown</h1>
-      <!-- logo: the letter-animal C settles, then "apydown" slides in. Layout generated by letter_capy.py (style.css between the lockup markers + the inline hl-word below) — don't hand-edit. -->
-      <div class="hero-lockup" aria-hidden="true">
-        <img class="hl-mark" src="assets/capybara.svg" alt="" width="1024" height="1024" fetchpriority="high">
-        <svg class="hl-word" viewBox="0 -1.3 615.3 133.8"><path fill="currentColor" d="M34.44074481937057 104.43646802969859Q26.37956768062943 104.43646802969859 20.17603231660018 101.43809217087767Q13.972496952570923 98.43971631205675 10.50330195866578 93.24874120401154Q7.034106964760639 88.05776609596631 7.034106964760639 81.45433358266844Q7.034106964760639 73.79475911458333 11.005738170434398 69.37196122839094Q14.977369376108157 64.94916334219857 23.82296514849291 63.008634959552296Q32.66856092087766 61.068106576906025 47.251149711879435 61.068106576906025H55.06794381648937V73.00178690159575H47.21184480274823Q41.67819841533689 73.00178690159575 38.10559861203458 73.80756351119237Q34.53299880873227 74.613340120789 32.832576670545215 76.21720550753545Q31.132154532358157 77.82107089428192 31.132154532358157 80.4221208721188Q31.132154532358157 83.74435533023049 33.44353425587323 85.86262155086436Q35.754913979388306 87.98088777149823 40.21190021054965 87.98088777149823Q43.715283549423766 87.98088777149823 46.47184764239806 86.41632729388297Q49.22841173537235 84.85176681626773 50.903199107934405 82.06358564660904Q52.57798648049646 79.27540447695036 52.57798648049646 75.57890763519504V59.17627645722518Q52.57798648049646 53.98614112367021 50.00086574689717 51.90717981216755Q47.423745013297875 49.82821850066489 41.04417733266845 49.82821850066489Q37.56472323803192 49.82821850066489 33.35639683067376 50.59469020113032Q29.148070423315602 51.36116190159574 23.809269032579788 53.31963721742021Q20.02734028701241 54.686807402482266 17.291294395500888 53.711846534242014Q14.555248503989363 52.73688566600177 13.103486189605498 50.37510215813386Q11.651723875221633 48.01331865026596 11.697011095412236 45.16106355274823Q11.742298315602838 42.3088084552305 13.511071171320923 39.70862422429077Q15.279844027039008 37.108439993351055 19.061772772606382 35.7532344304078Q25.767744348404257 33.239347850177296 31.569677041777485 32.33103217808067Q37.37160973515071 31.42271650598404 42.154999861480505 31.42271650598404Q53.816956865026604 31.42271650598404 61.363733169880334 34.76971998282358Q68.91050947473406 38.11672345966312 72.67108024434842 45.017514059729606Q76.43165101396278 51.9183046597961 76.43165101396278 62.662552637411345V91.36121384640958Q76.43165101396278 97.56986577460107 73.44353425587323 100.86132293051861Q70.4554174977837 104.15278008643617 64.76287192486703 104.15278008643617Q59.070326351950364 104.15278008643617 56.01128760804522 100.86132293051861Q52.952248864140074 97.56986577460107 52.952248864140074 91.36121384640958V87.72280862145391L53.81527731604611 89.62487186945923Q53.094092835771285 94.1365386746454 50.50330195866579 97.43654940990692Q47.91251108156029 100.73656014516844 43.83235850232713 102.58651408743351Q39.752205923093975 104.43646802969859 34.44074481937057 104.43646802969859ZM100.32050296431738 129.6846949800532Q94.2536950077571 129.6846949800532 90.98787261746455 126.41887258976064Q87.72205022717199 123.15305019946808 87.72205022717199 116.9443982712766V44.446701158023046Q87.72205022717199 38.23804922983156 90.94258539727394 34.972226839539005Q94.1631205673759 31.70640444924645 100.08808455230498 31.70640444924645Q106.15489250886526 31.70640444924645 109.37542767896721 34.972226839539005Q112.59596284906917 38.23804922983156 112.59596284906917 44.446701158023046V52.61214885305851L111.0356791611259 45.63959649268617Q113.07276429521278 39.31129834330674 119.39678565492022 35.367007424645394Q125.72080701462767 31.42271650598404 133.79053773271278 31.42271650598404Q142.77797747672872 31.42271650598404 149.6574101008422 35.81987962655141Q156.5368427249557 40.21704274711879 160.41191717918886 48.36708880485372Q164.28699163342202 56.51713486258865 164.28699163342202 67.90395750221631Q164.28699163342202 79.14893617021276 160.41191717918886 87.3955389793883Q156.5368427249557 95.64214178856383 149.6830448664672 100.0393049091312Q142.82924700797872 104.43646802969859 133.79053773271278 104.43646802969859Q125.95322542664007 104.43646802969859 119.70012605274823 100.69896075742466Q113.44702667885639 96.96145348515071 111.2680975731383 91.0979921597961H112.97022523271278V116.9443982712766Q112.97022523271278 123.15305019946808 109.67876807679522 126.41887258976064Q106.38731092087767 129.6846949800532 100.32050296431738 129.6846949800532ZM125.74646775265958 85.79854762300532Q129.63607809729612 85.79854762300532 132.566103238586 83.92466443650267Q135.4961283798759 82.05078125 137.19655051806296 78.10221354166666Q138.89697265625 74.15364583333333 138.89697265625 67.90395750221631Q138.89697265625 58.45850301972518 135.2064581255541 54.25956996620124Q131.5159435948582 50.0606369126773 125.74646775265958 50.0606369126773Q121.94743184840426 50.0606369126773 118.97211948692376 51.90888533355496Q115.99680712544327 53.75713375443262 114.29638498725622 57.66041424257536Q112.59596284906917 61.56369473071808 112.59596284906917 67.90395750221631Q112.59596284906917 77.29814245345744 116.28647737976509 81.54834503823139Q119.97699191046101 85.79854762300532 125.74646775265958 85.79854762300532ZM192.97119833222519 129.6846949800532Q188.673163231383 129.6846949800532 185.91746488530586 127.4194682236259Q183.16176653922872 125.15424146719859 182.5354332890071 121.46288716201241Q181.90910003878548 117.77153285682624 183.81971686613477 113.61534172761525L193.28395805629435 93.10264641511525V103.19576615137412L169.0081207058954 47.8270272329344Q167.18807831892732 43.5289921320922 167.84004633477394 39.88292504709663Q168.49201435062056 36.236857962101055 171.59634031471631 33.97163120567375Q174.70066627881207 31.70640444924645 180.0702189993351 31.70640444924645Q184.60067251218973 31.70640444924645 187.35637085826687 33.78450001385195Q190.11206920434398 35.862595578457444 192.39694841533688 41.87813400376773L206.65486480496455 78.72004515735816H201.85609901374113L216.81127063940605 41.64571559175532Q219.09614985039894 35.95317001883865 222.0389793882979 33.82978723404255Q224.98180892619683 31.70640444924645 229.88652482269504 31.70640444924645Q234.09398548315605 31.70640444924645 236.66255263741135 33.97163120567375Q239.23111979166669 36.236857962101055 239.8378005873227 39.85729028147163Q240.44448138297872 43.4777226008422 238.48259502437946 47.7757577016844L206.2788709275266 120.15895113031915Q203.80087821365248 125.76092226285462 200.72218701518176 127.72280862145391Q197.643495816711 129.6846949800532 192.97119833222519 129.6846949800532ZM273.70358904033685 104.43646802969859Q264.8067237367021 104.43646802969859 257.8820038923981 100.0393049091312Q250.95728404809398 95.64214178856383 247.08220959386082 87.3955389793883Q243.20713513962767 79.14893617021276 243.20713513962767 67.90395750221631Q243.20713513962767 56.51713486258865 247.08220959386082 48.36708880485372Q250.95728404809398 40.21704274711879 257.83671667220744 35.81987962655141Q264.7161492963209 31.42271650598404 273.70358904033685 31.42271650598404Q281.54090134640956 31.42271650598404 287.7683659546764 35.13458901263297Q293.9958305629433 38.84646151928191 296.17475966866135 44.70992284463652H294.52390154033685V14.261275487588648Q294.52390154033685 8.052623559397162 297.7897239306294 4.786801169104606Q301.05554632092196 1.5209787788120508 307.12235427748226 1.5209787788120508Q313.18916223404256 1.5209787788120508 316.4806193899601 4.786801169104606Q319.77207654587767 8.052623559397162 319.77207654587767 14.261275487588648V91.36121384640958Q319.77207654587767 97.56986577460107 316.5968285959663 100.86132293051861Q313.42158064605496 104.15278008643617 307.35477268949467 104.15278008643617Q301.28796473293437 104.15278008643617 298.06742956283244 100.86132293051861Q294.8468943927305 97.56986577460107 294.8468943927305 91.36121384640958V83.19576615137412L296.40717808067376 90.16831851174646Q294.4606673869681 96.54788619237588 288.11699357269504 100.49217711103724Q281.77331975842196 104.43646802969859 273.70358904033685 104.43646802969859ZM281.7476590203901 85.79854762300532Q285.6372693650266 85.79854762300532 288.5672945063165 83.92466443650267Q291.4973196476064 82.05078125 293.1977417857935 78.10221354166666Q294.8981639239805 74.15364583333333 294.8981639239805 67.90395750221631Q294.8981639239805 58.45850301972518 291.20764939328456 54.25956996620124Q287.51713486258865 50.0606369126773 281.7476590203901 50.0606369126773Q277.94862311613474 50.0606369126773 274.9733107546542 51.90888533355496Q271.99799839317376 53.75713375443262 270.29757625498667 57.66041424257536Q268.59715411679963 61.56369473071808 268.59715411679963 67.90395750221631Q268.59715411679963 77.29814245345744 272.2876686474956 81.54834503823139Q275.9781831781915 85.79854762300532 281.7476590203901 85.79854762300532ZM366.6909214317376 104.43646802969859Q355.0956096243351 104.43646802969859 346.42775168993796 100.0393049091312Q337.75989375554076 95.64214178856383 332.955145653258 87.3955389793883Q328.1503975509752 79.14893617021276 328.1503975509752 67.90395750221631Q328.1503975509752 59.44458873559397 330.85910315547426 52.71298239417109Q333.5678087599734 45.981376052748224 338.6562448055186 41.184315782912236Q343.74468085106383 36.38725551307624 350.8582374085771 33.90498600953014Q357.97179396609044 31.42271650598404 366.6909214317376 31.42271650598404Q378.3768076795213 31.42271650598404 386.99937839372785 35.81987962655141Q395.62194910793437 40.21704274711879 400.4266972102172 48.39272357047872Q405.2314453125 56.56840439383865 405.2314453125 67.90395750221631Q405.2314453125 76.36332626883865 402.5227397080009 83.12056737588652Q399.8140341035018 89.8778084829344 394.7255980579566 94.6748687527704Q389.63716201241135 99.47192902260639 382.5236054548981 101.95419852615248Q375.41004889738474 104.43646802969859 366.6909214317376 104.43646802969859ZM366.6909214317376 85.79854762300532Q370.58053177637413 85.79854762300532 373.510556917664 83.92466443650267Q376.4405820589539 82.05078125 378.141004197141 78.10221354166666Q379.84142633532804 74.15364583333333 379.84142633532804 67.90395750221631Q379.84142633532804 58.45850301972518 376.1509118046321 54.25956996620124Q372.46039727393617 50.0606369126773 366.6909214317376 50.0606369126773Q362.89188552748226 50.0606369126773 359.91657316600174 51.90888533355496Q356.9412608045213 53.75713375443262 355.2408386663342 57.66041424257536Q353.54041652814715 61.56369473071808 353.54041652814715 67.90395750221631Q353.54041652814715 77.29814245345744 357.2309310588431 81.54834503823139Q360.921445589539 85.79854762300532 366.6909214317376 85.79854762300532ZM444.1677228778812 104.15278008643617Q439.26300698138294 104.15278008643617 435.75878386801855 101.79099657856827Q432.2545607546542 99.42921307070036 430.15083042442376 94.42195811170212L410.7609222628546 47.8270272329344Q408.9408798758865 43.4264530695922 409.5279082169769 39.80602075022163Q410.11493655806737 36.185588430851055 413.0124788757757 33.94599644004875Q415.910021193484 31.70640444924645 421.08646041112587 31.70640444924645Q425.38449551196805 31.70640444924645 428.23076829842637 33.78450001385195Q431.07704108488474 35.862595578457444 433.31065076462767 41.78755956338652L447.03194259751774 77.51864818816489H443.9506801307624L458.3299222905585 39.203616744237586Q459.73639738475174 35.35845384530141 462.1947376440603 33.53242914727393Q464.6530779033688 31.70640444924645 468.58881524268617 31.70640444924645Q472.61512702238474 31.70640444924645 475.05381482712767 33.60335113308953Q477.49250263187054 35.500297816932616 478.84770819481383 39.203616744237586L493.21498573249113 77.51864818816489H490.6891345301418L504.3711214539007 40.99972988696808Q506.4235822528812 35.63017716644504 509.57319543716756 33.66829080784574Q512.7228086214539 31.70640444924645 516.2330140458777 31.70640444924645Q520.9958859707447 31.70640444924645 523.564453125 33.99726597129875Q526.1330202792553 36.288127493351055 526.5072826628989 39.95384703291223Q526.8815450465426 43.6195665724734 525.0615026595744 47.9176016733156L505.90401291001774 94.33138367132092Q503.8515521110372 99.28736909906915 500.3216942320479 101.72007459275267Q496.7918363530585 104.15278008643617 491.8871204565603 104.15278008643617Q486.98240456006204 104.15278008643617 483.4978339012633 101.72007459275267Q480.0132632424645 99.28736909906915 477.960802443484 94.33138367132092L462.36819869237587 55.255862837987586H472.71766608488474L457.91289201019504 94.09896525930851Q455.9510056515957 99.19679465868795 452.5373569786126 101.67478737256207Q449.1237083056294 104.15278008643617 444.1677228778812 104.15278008643617ZM546.455254737367 104.15278008643617Q540.3884467808067 104.15278008643617 537.1226243905141 100.86132293051861Q533.8568020002216 97.56986577460107 533.8568020002216 91.36121384640958V44.446701158023046Q533.8568020002216 38.23804922983156 537.0773371703235 34.972226839539005Q540.2978723404254 31.70640444924645 546.2228363253546 31.70640444924645Q552.1478003102836 31.70640444924645 555.323048260195 34.972226839539005Q558.4982962101063 38.23804922983156 558.4982962101063 44.446701158023046V51.01256025598404L556.938012522163 45.20209995567376Q560.3303032191932 38.59011386303192 566.6543245789006 35.00641518450798Q572.9783459386081 31.42271650598404 580.9848425033244 31.42271650598404Q589.3536368295655 31.42271650598404 594.7437077515514 34.67914554244238Q600.1337786735372 37.93557457890071 602.8288141345301 44.60992907801419Q605.523849595523 51.28428357712766 605.523849595523 61.56369473071808V91.36121384640958Q605.523849595523 97.56986577460107 602.2580272052304 100.86132293051861Q598.9922048149378 104.15278008643617 592.9253968583776 104.15278008643617Q586.8585889018173 104.15278008643617 583.5671317458998 100.86132293051861Q580.2756745899823 97.56986577460107 580.2756745899823 91.36121384640958V62.59590744126773Q580.2756745899823 56.23171542553192 578.0864863835327 53.49480378712323Q575.8972981770833 50.75789214871454 571.5975315824468 50.75789214871454Q565.9698997118794 50.75789214871454 562.5374383588209 54.38346700465425Q559.1049770057623 58.00904186059397 559.1049770057623 64.10151055518617V91.36121384640958Q559.1049770057623 104.15278008643617 546.455254737367 104.15278008643617Z"/></svg>
-      </div>
-      <p class="hero-slogan">给公众号作者的 Markdown 编辑器</p>
-      <p class="hero-title">文字落下，时光便有了回声。</p>
-      <p class="hero-sub">草稿留在自己的文件夹里，写作时可以实时预览。定稿后复制到公众号，或导出 PDF 与 Word。</p>
-      <div class="hero-cta">
-        <a class="btn btn-solid" href="https://github.com/melonlee/capydown/releases">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          免费下载
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/melonlee/capydown">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-          GitHub
-        </a>
-      </div>
-      <p class="hero-note"><span>免费开源 · macOS / Windows / Linux</span><span>原名 LazyBox / Slothdown</span></p>
-      <div class="hero-stage">
-        <img class="peek" src="assets/capybara.svg" alt="" width="1024" height="1024">
-        <div class="hero-shot win">
-          <img src="assets/01-writing.webp" srcset="assets/01-writing-1000.webp 1000w, assets/01-writing.webp 2000w" sizes="(max-width: 1168px) calc(100vw - 48px), 1120px" width="2000" height="1250" alt="Capydown 的写作界面：单栏实时预览，左侧是文件树" fetchpriority="high">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="hero-id">
+          <img src="assets/icon-512.png" alt="Capydown Marvel comic app icon" width="92" height="92">
+          <div>
+            <div class="name">Capydown</div>
+            <span class="ver">v0.8.0 · New Marvel theme</span>
+          </div>
+        </div>
+        <h1>Write boldly.<br><em>Keep every draft safe.</em></h1>
+        <p class="hero-sub">A free, open-source, local-first Markdown editor with Typora-class live preview, dependable file safety, and publishing-ready exports for macOS, Windows and Linux.</p>
+        <div class="hero-cta">
+          <a class="btn btn-solid" href="https://github.com/FantasyAILab/Capydown/releases/latest">Download free</a>
+          <a class="btn btn-ghost" href="https://github.com/FantasyAILab/Capydown">View on GitHub</a>
+        </div>
+        <div class="hero-meta">
+          <span>macOS · Windows · Linux</span>
+          <span>MIT licensed</span>
+          <span>No account, no tracking</span>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ writing -->
-  <section class="section" id="writing">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">写作体验</p>
-        <h2>写作，就只是写作。</h2>
-        <p class="lede">输入 Markdown，立刻看到排好的样子。标记只在光标所在处出现，其余时间界面里只有你的文字。</p>
-      </div>
-
-      <div class="section-body reveal" data-switcher>
-        <div class="switcher" role="tablist" aria-label="编辑器主题">
-          <button role="tab" aria-selected="true" tabindex="0">GitHub</button>
-          <button role="tab" aria-selected="false" tabindex="-1">Newsprint</button>
-          <button role="tab" aria-selected="false" tabindex="-1">Night</button>
+      <figure style="margin:0">
+        <div class="shot">
+          <img src="assets/marvel-theme-v08.png" alt="Capydown v0.8.0 showing the Marvel comic theme with headings, a note callout, a code block, math and a table" width="2880" height="1800" fetchpriority="high">
         </div>
-        <div class="win stack">
-          <img class="is-on" src="assets/02-outline.webp" srcset="assets/02-outline-1000.webp 1000w, assets/02-outline.webp 2000w" sizes="(max-width: 1168px) calc(100vw - 48px), 1120px" width="2000" height="1250" alt="GitHub 主题，左侧是大纲" loading="lazy">
-          <img src="assets/05-newsprint.webp" srcset="assets/05-newsprint-1000.webp 1000w, assets/05-newsprint.webp 2000w" sizes="(max-width: 1168px) calc(100vw - 48px), 1120px" width="2000" height="1250" alt="Newsprint 主题" loading="lazy" aria-hidden="true">
-          <img src="assets/04-night.webp" srcset="assets/04-night-1000.webp 1000w, assets/04-night.webp 2000w" sizes="(max-width: 1168px) calc(100vw - 48px), 1120px" width="2000" height="1250" alt="Night 主题" loading="lazy" aria-hidden="true">
-        </div>
-        <p class="cap">三套编辑器主题，可跟随系统深色模式</p>
-      </div>
-
-      <div class="features reveal">
-        <div class="feature"><h3>实时预览</h3><p>基于 CodeMirror 6，标题、加粗、图片、表格、Mermaid 随写随现。</p></div>
-        <div class="feature"><h3>文件原样保存</h3><p>打开、不改、关闭，文件逐字节不变。换行符、缩进、表格对齐都不会被重排。</p></div>
-        <div class="feature"><h3>专注与打字机</h3><p><kbd>F8</kbd> 只留当前段落，<kbd>F9</kbd> 让正在写的那一行停在窗口中央。</p></div>
-        <div class="feature"><h3>大纲与文件</h3><p><kbd>⇧⌘L</kbd> 打开侧边栏，在文件树和大纲之间切换，点标题即跳转。</p></div>
-        <div class="feature"><h3>快速打开、命令面板</h3><p><kbd>⌘P</kbd> 找文章，<kbd>⇧⌘P</kbd> 找命令。<kbd>⌘/</kbd> 随时切回源代码。</p></div>
-        <div class="feature"><h3>图片就在旁边</h3><p>粘贴或拖入的图片存进文档旁的 <code>assets/</code>，写相对路径；也可以上传图床。</p></div>
-      </div>
-
-      <div class="duo reveal">
-        <figure style="margin:0">
-          <div class="win"><img src="assets/03-focus.webp" srcset="assets/03-focus-1000.webp 1000w, assets/03-focus.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 544px" width="2000" height="1250" alt="专注模式" loading="lazy"></div>
-          <figcaption class="cap">专注模式</figcaption>
-        </figure>
-        <figure style="margin:0">
-          <div class="win"><img src="assets/07-quick-open.webp" srcset="assets/07-quick-open-1000.webp 1000w, assets/07-quick-open.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 544px" width="2000" height="1250" alt="快速打开" loading="lazy"></div>
-          <figcaption class="cap">快速打开</figcaption>
-        </figure>
-      </div>
+        <figcaption class="shot-cap">Capydown v0.8.0 in the new Marvel comic theme</figcaption>
+      </figure>
     </div>
   </section>
 
-  <!-- ============================================================ editing (0.3.0) -->
-  <section class="section" id="editing">
+  <section class="section features" id="features">
     <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">编辑区 · v0.3.0</p>
-        <h2>要用的，都在手边。</h2>
-        <p class="lede">没有常驻工具栏。选中文字，浮动格式条出现；停在空行，左边有个「+」；右键是熟悉的原生菜单。它们执行的都是菜单里的同一条命令，都能撤销。</p>
+      <div class="section-head">
+        <span class="eyebrow">What's new in v0.8.0</span>
+        <h2>40 improvements, measured against Typora.</h2>
+        <p>Sharper live preview, safer files, richer media and exports that hold up when the article leaves your desk.</p>
       </div>
-      <div class="duo section-body reveal">
-        <figure style="margin:0">
-          <div class="win"><img src="assets/15-floating-toolbar.webp" srcset="assets/15-floating-toolbar-1000.webp 1000w, assets/15-floating-toolbar.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 544px" width="2000" height="1250" alt="选中文字后出现的浮动格式条" loading="lazy"></div>
-          <figcaption class="cap">选区浮动格式条</figcaption>
-        </figure>
-        <figure style="margin:0">
-          <div class="win"><img src="assets/16-insert-menu.webp" srcset="assets/16-insert-menu-1000.webp 1000w, assets/16-insert-menu.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 544px" width="2000" height="1250" alt="空行左侧「+」打开的插入菜单" loading="lazy"></div>
-          <figcaption class="cap">空行「+」插入菜单</figcaption>
-        </figure>
-      </div>
-      <div class="features reveal">
-        <div class="feature"><h3>浮动格式条</h3><p>加粗、斜体、删除线、行内代码、链接、标题 1–3、引用。已有的格式会高亮，悬停显示快捷键。</p></div>
-        <div class="feature"><h3>空行「+」</h3><p>插入标题、列表、引用、代码块、表格、图片、分割线、Mermaid 图，方向键加回车就行。</p></div>
-        <div class="feature"><h3>右键菜单与左下角</h3><p>右键有段落、格式、插入和发布前校对；设置、浅色 / 深色、公众号预览放在侧边栏左下角。</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ wechat -->
-  <section class="section" id="wechat">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">公众号排版</p>
-        <h2>写完，就排好了。</h2>
-        <p class="lede">按 <kbd>⌥⌘P</kbd> 打开公众号预览，选一套主题，点「复制到公众号」，到后台粘贴。不用再一段一段调格式。</p>
-      </div>
-      <div class="section-body reveal">
-        <div class="win"><img src="assets/06-wechat.webp" srcset="assets/06-wechat-1000.webp 1000w, assets/06-wechat.webp 2000w" sizes="(max-width: 1168px) calc(100vw - 48px), 1120px" width="2000" height="1250" alt="右侧是公众号预览面板" loading="lazy"></div>
-      </div>
-      <div class="features reveal">
-        <div class="feature"><h3>所见即所发</h3><p>预览面板按公众号的实际效果渲染，复制时样式已内联，粘贴后不走样。</p></div>
-        <div class="feature"><h3>主题与自定义 CSS</h3><p>经典、优雅、简洁三套文章主题，可调字体、字号、主题色和代码块样式。</p></div>
-        <div class="feature"><h3>图片提醒</h3><p>公众号读不到本地图片。复制前 Capydown 会告诉你哪些图片需要在后台重新上传。</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ export & open with (0.3.0) -->
-  <section class="section" id="export">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">导出与打开方式 · v0.3.0</p>
-        <h2>不止公众号。</h2>
-        <p class="lede">同一篇稿子，导出 PDF 发给编辑，导出 Word 交给要改稿的人。在访达里右键 <code>.md</code>，就能用 Capydown 打开。</p>
-      </div>
-      <div class="duo section-body reveal">
-        <figure style="margin:0">
-          <div class="win"><img src="assets/12-export-menu.webp" srcset="assets/12-export-menu-1000.webp 1000w, assets/12-export-menu.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 544px" width="2000" height="1250" alt="命令面板里搜「导出」：PDF、Word、Markdown、HTML" loading="lazy"></div>
-          <figcaption class="cap">命令面板搜「导出」</figcaption>
-        </figure>
-        <figure style="margin:0">
-          <div class="win doc"><img src="assets/13-export-pdf.webp" srcset="assets/13-export-pdf-1000.webp 1000w, assets/13-export-pdf.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 544px" width="2000" height="1250" alt="导出的 PDF：A4、页码、代码高亮与图片" loading="lazy"></div>
-          <figcaption class="cap">导出的 PDF</figcaption>
-        </figure>
-      </div>
-      <div class="features reveal">
-        <div class="feature"><h3>导出 PDF</h3><p>按编辑器主题排版，A4、页脚页码；代码高亮、表格、本地图片、Mermaid 都在，标题不落在页尾。</p></div>
-        <div class="feature"><h3>导出 Word</h3><p>标题样式、列表、引用、代码块、表格原样保留，图片嵌入并按页宽缩放，中文用宋体 / 黑体。</p></div>
-        <div class="feature"><h3>右键用 Capydown 打开</h3><p>登记为 <code>.md</code> 的「打开方式」，不抢默认应用。不在工作区里的文件，会连同所在文件夹一起打开。</p></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ AI -->
-  <section class="section" id="ai">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">两个 AI 帮手</p>
-        <h2>发出去之前，再看一遍。</h2>
-        <p class="lede">公众号文章发布后，正文最多只能改 20 个字。所以 Capydown 的 AI 只做两件事，都在你点「发布」之前。</p>
-      </div>
-      <div class="ai-grid">
-        <article class="ai-card reveal">
-          <div class="win"><img src="assets/08-proofread.webp" srcset="assets/08-proofread-1000.webp 1000w, assets/08-proofread.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 540px" width="2000" height="1250" alt="发布前校对面板" loading="lazy"></div>
-          <h3>发布前校对</h3>
-          <p>只挑确定的错误，不改写你的文风。每一处都由你决定。</p>
+      <div class="cards">
+        <article class="card">
+          <div class="ico" aria-hidden="true">✍️</div>
+          <h3>Typora-class live preview</h3>
+          <p>Edit formatted Markdown in place on CodeMirror 6.</p>
           <ul>
-            <li>错别字、语病、标点、重复用词</li>
-            <li>逐条定位、接受、忽略；全部接受后一次 <kbd>⌘Z</kbd> 还原</li>
-            <li>代码块、链接、Front Matter 不会被改动</li>
-            <li>中英文空格是可选的风格建议，默认不报</li>
+            <li>Setext and ATX headings, reference links</li>
+            <li>Footnotes, <kbd>[TOC]</kbd> and GitHub Alerts</li>
+            <li>YAML front matter, per-document undo history</li>
           </ul>
         </article>
-        <article class="ai-card reveal">
-          <div class="win"><img src="assets/09-publish-titles.webp" srcset="assets/09-publish-titles-1000.webp 1000w, assets/09-publish-titles.webp 2000w" sizes="(max-width: 720px) calc(100vw - 48px), 540px" width="2000" height="1250" alt="发布对话框里的标题和摘要候选" loading="lazy"></div>
-          <h3>标题 + 摘要</h3>
-          <p>在发布对话框里，根据全文拟好候选，挑一个就行。</p>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🛡️</div>
+          <h3>Bulletproof file safety</h3>
+          <p>Your drafts survive crashes, conflicts and mistakes.</p>
           <ul>
-            <li>3～5 个标题，每个不超过 64 字</li>
-            <li>一段不超过 120 字的摘要</li>
-            <li>点击填入，或一键复制到公众号后台</li>
-            <li>不配置 AI，其它功能照常使用</li>
+            <li>Atomic saves and local recovery drafts</li>
+            <li>External-change conflict resolution</li>
+            <li>Trash instead of delete, save before close</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🖼️</div>
+          <h3>Rich writing and media</h3>
+          <p>Paste, drop and arrange content without fighting the source.</p>
+          <ul>
+            <li>Web pages pasted as clean Markdown</li>
+            <li>Image folders, queued insertion, visual resize</li>
+            <li>Tables, code blocks, offline KaTeX, Mermaid</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🎨</div>
+          <h3>Themes and workspace</h3>
+          <p>Four themes, including the new Marvel comic dark theme.</p>
+          <ul>
+            <li>Workspace full-text search with <kbd>⇧⌘F</kbd></li>
+            <li>Collapsible outline synced to your cursor</li>
+            <li>Independent typography and optional spellcheck</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">🚀</div>
+          <h3>Publishing and Pro exports</h3>
+          <p>From a WeChat Official Account post to a print-ready PDF.</p>
+          <ul>
+            <li>WeChat preview and one-click styled copy</li>
+            <li>Standalone HTML and Word with diagrams</li>
+            <li>Configurable PDF, native print, PNG long image</li>
           </ul>
         </article>
       </div>
+    </div>
+  </section>
 
-      <div class="byok reveal">
-        <h3>自带 Key，<br>文章不经过我们。</h3>
-        <div>
-          <p>在偏好设置里填入你自己的 API Key，请求从你的电脑直接发到你选择的服务商。Capydown 没有服务器，Key 只保存在本机。</p>
-          <p>只有你点击「校对」或「拟标题」时，文章才会被发送。</p>
-          <div class="providers"><span>Claude</span><span>DeepSeek</span><span>Kimi</span><span>通义千问</span><span>OpenAI</span><span>任意 OpenAI 兼容网关</span></div>
+  <section class="section themes" id="themes">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Themes</span>
+        <h2>Four ways to look at your words.</h2>
+        <p>GitHub, Newsprint, Night, and the new Marvel comic theme — deep navy, crimson headings and gold highlights.</p>
+      </div>
+      <div class="theme-grid">
+        <div class="theme-card marvel">
+          <figure>
+            <div class="frame"><img src="assets/marvel-theme-v08.png" alt="Marvel theme" width="2880" height="1800" loading="lazy"></div>
+            <figcaption><b>Marvel</b> <span class="tag-new">New</span> <span>Comic-book dark theme</span></figcaption>
+          </figure>
+        </div>
+        <div class="theme-card">
+          <figure>
+            <div class="frame"><img src="assets/01-writing.webp" alt="GitHub theme" width="2000" height="1250" loading="lazy"></div>
+            <figcaption><b>GitHub</b> <span>Clean and familiar</span></figcaption>
+          </figure>
+        </div>
+        <div class="theme-card">
+          <figure>
+            <div class="frame"><img src="assets/05-newsprint.webp" alt="Newsprint theme" width="2000" height="1250" loading="lazy"></div>
+            <figcaption><b>Newsprint</b> <span>Warm paper for long reads</span></figcaption>
+          </figure>
+        </div>
+        <div class="theme-card">
+          <figure>
+            <div class="frame"><img src="assets/04-night.webp" alt="Night theme" width="2000" height="1250" loading="lazy"></div>
+            <figcaption><b>Night</b> <span>Quiet dark mode, can follow the system</span></figcaption>
+          </figure>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="local reveal">
-        <div><strong>本地 .md</strong><span>文章就是硬盘上的文件，任意文件夹都是工作区。</span></div>
-        <div><strong>没有账号</strong><span>不用注册，不做云同步，用 Git 或网盘随你。</span></div>
-        <div><strong>没有追踪</strong><span>应用里没有统计和追踪代码。</span></div>
-        <div><strong>开源</strong><span>MIT 许可，代码都在 GitHub 上。</span></div>
+  <section class="section publish" id="publish">
+    <div class="wrap split">
+      <div>
+        <div class="section-head" style="margin-bottom:24px">
+          <span class="eyebrow">Publishing</span>
+          <h2>Finish in WeChat, PDF, Word or PNG.</h2>
+          <p>Preview the article as it will appear in a WeChat Official Account, copy styled HTML, or export a file you can hand to anyone.</p>
+        </div>
+        <ul class="export-list">
+          <li><b>WeChat Official Account</b><span>Side-by-side preview, article themes, and inline-styled copy.</span></li>
+          <li><b>HTML</b><span>Standalone, responsive, with working links and anchors.</span></li>
+          <li><b>Word &amp; PDF</b><span>Embedded diagrams and images, plus paper, margin and header settings.</span></li>
+          <li><b>PNG long image</b><span>The whole article as one image, with scale and split options.</span></li>
+        </ul>
+      </div>
+      <div class="shot">
+        <img src="assets/06-wechat.webp" alt="Capydown with the WeChat Official Account preview open" width="2000" height="1250" loading="lazy">
       </div>
     </div>
   </section>
 
-  <!-- ============================================================ shortcuts -->
-  <section class="section" id="shortcuts">
+  <section class="section download" id="download">
     <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">快捷键</p>
-        <h2>手不离键盘。</h2>
-        <p class="lede">菜单、快捷键和命令面板共用同一张命令表，看到的就是能用的。</p>
+      <div class="section-head">
+        <span class="eyebrow">Download</span>
+        <h2>Get Capydown v0.8.0</h2>
+        <p>Free and open source. Your articles stay in your own folders.</p>
       </div>
-      <div class="keys reveal">
-        <div><span>快速打开</span><span><kbd>⌘</kbd><kbd>P</kbd></span></div>
-        <div><span>命令面板</span><span><kbd>⇧</kbd><kbd>⌘</kbd><kbd>P</kbd></span></div>
-        <div><span>源代码模式</span><span><kbd>⌘</kbd><kbd>/</kbd></span></div>
-        <div><span>侧边栏</span><span><kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd></span></div>
-        <div><span>专注模式</span><span><kbd>F8</kbd></span></div>
-        <div><span>打字机模式</span><span><kbd>F9</kbd></span></div>
-        <div><span>公众号预览</span><span><kbd>⌥</kbd><kbd>⌘</kbd><kbd>P</kbd></span></div>
-        <div><span>复制到公众号</span><span><kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd></span></div>
-        <div><span>标题 1～6</span><span><kbd>⌘</kbd><kbd>1</kbd> … <kbd>6</kbd></span></div>
-        <div><span>加粗 / 斜体</span><span><kbd>⌘</kbd><kbd>B</kbd> <kbd>⌘</kbd><kbd>I</kbd></span></div>
+      <div class="dl-grid">
+        <a class="dl" href="https://github.com/FantasyAILab/Capydown/releases/latest">
+          <div class="os">macOS</div>
+          <div class="pkg">Apple silicon and Intel · .dmg</div>
+          <span class="go">Download for macOS →</span>
+        </a>
+        <a class="dl" href="https://github.com/FantasyAILab/Capydown/releases/latest">
+          <div class="os">Windows</div>
+          <div class="pkg">Windows 10 / 11 · .exe</div>
+          <span class="go">Download for Windows →</span>
+        </a>
+        <a class="dl" href="https://github.com/FantasyAILab/Capydown/releases/latest">
+          <div class="os">Linux</div>
+          <div class="pkg">AppImage and .deb</div>
+          <span class="go">Download for Linux →</span>
+        </a>
       </div>
-      <p class="keys-note">Windows / Linux 上 ⌘ 是 Ctrl，⌥ 是 Alt。<a href="https://github.com/melonlee/capydown/blob/main/docs/usage.md#快捷键">完整快捷键列表</a></p>
-    </div>
-  </section>
-
-  <!-- ============================================================ FAQ -->
-  <section class="section" id="faq">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="eyebrow">常见问题</p>
-        <h2>你可能想知道</h2>
-      </div>
-      <div class="faq reveal">
-        <details>
-          <summary>为什么叫「Capydown」？Slothdown、LazyBox 呢？</summary>
-          <p>Capydown 的名字来自 Capybara 和 Markdown。它曾用名 LazyBox、Slothdown。安装新版后，首次启动会自动带入旧版的偏好设置、AI 配置和工作区列表，文章仍在原来的文件夹里。</p>
-        </details>
-        <details>
-          <summary>怎样调整表格的行和列？</summary>
-          <p>点击单元格即可编辑，用 <kbd>Tab</kbd> 换格。标题栏和右键的「表格」菜单都可以插入、移动或删除行列，也可以选中、移动或删除整张表格。列对齐方式可在源代码模式里调整。</p>
-        </details>
-        <details>
-          <summary>免费吗？需要注册吗？</summary>
-          <p>免费、开源（MIT），不需要注册。AI 功能使用你自己的 API Key，费用由你的服务商按用量计算；不用 AI 也能完整使用写作和排版。</p>
-        </details>
-        <details>
-          <summary>支持哪些系统？</summary>
-          <p>macOS（Apple 芯片与 Intel）是主要开发和测试平台。Windows 与 Linux 安装包随版本自动构建（<code>Capydown-&lt;版本&gt;-…</code>），实机测试较少，欢迎反馈问题。</p>
-        </details>
-        <details>
-          <summary>macOS 提示「已损坏，无法打开」？</summary>
-          <p>安装包暂未签名。把应用拖进「应用程序」后，在终端执行 <code>xattr -cr /Applications/Capydown.app</code> 即可。</p>
-        </details>
-        <details>
-          <summary>复制到公众号后图片不见了？</summary>
-          <p>公众号后台读不到你电脑上的图片。Capydown 会在复制前提醒你，到后台重新上传这些图片即可；也可以在设置里配置图床（GitHub、阿里云 OSS、腾讯云 COS、七牛云、Cloudflare R2 等），之后粘贴的图片会直接上传。</p>
-        </details>
-        <details>
-          <summary>README 里的 HTML 和目录链接能用吗？</summary>
-          <p>编辑区能预览常见的居中段落、粗体、链接和图片。按住 ⌘（Windows 和 Linux 用 Ctrl）点击目录链接即可跳到相应标题，也可以打开同一工作区内的相对文件链接。数学公式在编辑区仍显示为源码。</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ closing -->
-  <section class="closing">
-    <img class="closing-peek" src="assets/capybara.svg" alt="" width="1024" height="1024" loading="lazy">
-    <div class="wrap reveal">
-      <h2 class="serif">开始写吧。</h2>
-      <p>打开一个文件夹，写下第一行。</p>
-      <div class="hero-cta">
-        <a class="btn btn-solid" href="https://github.com/melonlee/capydown/releases">免费下载</a>
-        <a class="btn btn-ghost" href="https://github.com/melonlee/capydown/blob/main/docs/usage.md">使用指南</a>
-      </div>
+      <p class="dl-note">All builds are on <a href="https://github.com/FantasyAILab/Capydown/releases/latest">GitHub Releases</a>. The macOS build is not notarized yet; if macOS blocks it, run <code>xattr -cr /Applications/Capydown.app</code>.</p>
     </div>
   </section>
 </main>
 
 <footer class="footer">
   <div class="wrap">
-    <a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="20" height="20"><span>Capydown</span></a>
-    <nav aria-label="页脚">
-      <a href="https://github.com/melonlee/capydown">GitHub</a>
-      <a href="https://github.com/melonlee/capydown/releases">下载</a>
-      <a href="https://github.com/melonlee/capydown/blob/main/CHANGELOG.md">更新日志</a>
-      <a href="https://github.com/melonlee/capydown/blob/main/LICENSE">MIT 许可</a>
-      <a href="en/" hreflang="en" lang="en">English</a>
+    <a class="brand" href="./"><img src="assets/icon-512.png" alt="" width="28" height="28"><span>Capydown</span></a>
+    <nav aria-label="Footer">
+      <a href="https://github.com/FantasyAILab/Capydown">GitHub</a>
+      <a href="https://github.com/FantasyAILab/Capydown/releases/latest">Releases</a>
+      <a href="https://github.com/FantasyAILab/Capydown/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/FantasyAILab/Capydown/blob/main/LICENSE">MIT License</a>
+      <a href="zh/" hreflang="zh-CN" lang="zh-CN">简体中文</a>
     </nav>
-    <p class="fine">由 <a href="https://github.com/melonlee">Melon</a> · <a href="https://fantasyailab.com/">FantasyAI Lab</a> 制作。公众号排版能力来自 <a href="https://github.com/doocs/md">doocs/md</a>。</p>
+    <p class="fine">Made by <a href="https://github.com/melonlee">Melon</a> · <a href="https://fantasyailab.com/">FantasyAI Lab</a>. WeChat Official Account formatting comes from <a href="https://github.com/doocs/md">doocs/md</a>.</p>
   </div>
 </footer>
 
-<script src="main.js" defer></script>
+<script src="main.js" defer><\/script>
 </body>
 </html>

@@ -127,13 +127,13 @@
     "wxt": "^0.19.25",
     "yup": "^1.6.1"
   },
-  "homepage": "https://github.com/FantasyAILab/capydown",
+  "homepage": "https://github.com/FantasyAILab/Capydown",
   "repository": {
     "type": "git",
-    "url": "https://github.com/FantasyAILab/capydown.git"
+    "url": "https://github.com/FantasyAILab/Capydown.git"
   },
   "bugs": {
-    "url": "https://github.com/FantasyAILab/capydown/issues"
+    "url": "https://github.com/FantasyAILab/Capydown/issues"
   },
   "license": "MIT"
 }
