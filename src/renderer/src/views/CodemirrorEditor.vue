@@ -24,6 +24,8 @@ import TitleBar from '@renderer/components/workbench/TitleBar.vue'
 import ProofreadPanel from '@renderer/components/workbench/ProofreadPanel.vue'
 import WeChatPanel from '@renderer/components/workbench/WeChatPanel.vue'
 import { loadedTick, useDocument } from '@renderer/composables/useDocument'
+import { useOpenWith } from '@renderer/composables/useOpenWith'
+import { dropInsertion, openDroppedMarkdown, planFileDrop } from '@renderer/editor/file-drop'
 import { bindProofreadEditor, useProofread } from '@renderer/composables/useProofread'
 import { registerWeChatHtmlProvider, useWeChatCopy } from '@renderer/composables/useWeChatCopy'
 import { computeTextStats, extractOutline, type FormatCommand, MarkdownEditor } from '@renderer/editor'
@@ -52,6 +54,7 @@ const fileTree = useFileTreeStore()
 const workspace = useWorkspaceStore()
 const wb = useWorkbenchStore()
 const doc = useDocument()
+const { openExternalFile } = useOpenWith()
 const { copy: copyToWeChat } = useWeChatCopy()
 registerWeChatHtmlProvider()
 
@@ -233,15 +236,16 @@ async function saveImageLocally(file: File, base64: string): Promise<string> {
   return window.$api.saveImageAsset(docPath, file.name, file.type, base64)
 }
 
-function uploadImage(file: File, cb?: (url: any) => void) {
+async function uploadImage(file: File, insert = true): Promise<string | undefined> {
+  const tick = loadedTick.value
   isImgLoading.value = true
-  toBase64(file)
-    .then(base64Content => isLocalImageHost() ? saveImageLocally(file, base64Content) : fileApi.fileUpload(base64Content, file))
-    .then((url) => {
-      if (cb) {
-        cb(url)
-      }
-      else if (isLocalImageHost()) {
+  try {
+    const content = await toBase64(file)
+    if (loadedTick.value !== tick) return undefined
+    const local = isLocalImageHost()
+    const url = await (local ? saveImageLocally(file, content) : fileApi.fileUpload(content, file))
+    if (insert && loadedTick.value === tick) {
+      if (local) {
         display.toggleShowUploadImgDialog(false)
         editor?.replaceSelection(`![](${url})`)
         toast.success(`图片已保存到 ${url}`, { duration: 1600 })
@@ -249,9 +253,17 @@ function uploadImage(file: File, cb?: (url: any) => void) {
       else {
         uploaded(url)
       }
-    })
-    .catch(err => toast.error(String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')))
-    .finally(() => (isImgLoading.value = false))
+    }
+    return url
+  }
+  catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    toast.error(message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+    return undefined
+  }
+  finally {
+    isImgLoading.value = false
+  }
 }
 
 function onPasteFiles(files: File[]) {
@@ -264,37 +276,51 @@ function onPasteFiles(files: File[]) {
   return true
 }
 
-/** 拖入图片：上传；拖入包含 .md 与图片的文件夹：上传其中的本地图片并替换链接（原有功能） */
+function onFileDragOver(evt: DragEvent) {
+  if (isTextView.value && evt.dataTransfer?.types.some(type => type === 'Files' || type === 'nodepath'))
+    evt.preventDefault()
+}
+
 function onDropFiles(evt: DragEvent) {
-  const items = Array.from(evt.dataTransfer?.items ?? [])
-  if (!items.length)
-    return false
-  const pos = editor?.view.posAtCoords({ x: evt.clientX, y: evt.clientY })
-  if (pos != null)
-    editor?.view.dispatch({ selection: { anchor: pos } })
-  for (const item of items) {
-    if (item.kind !== 'file')
-      continue
-    // getAsFileSystemHandle 可能不存在或被拒绝（非真实文件系统拖放），此时按普通文件处理
-    let handlePromise: Promise<any> | undefined
-    try {
-      handlePromise = (item as any).getAsFileSystemHandle?.()
-    }
-    catch {}
-    const file = item.getAsFile()
-    Promise.resolve(handlePromise).catch(() => null).then(async (handle: any) => {
-      if (handle?.kind === 'directory') {
-        const list = await readDirectoryHandle(handle)
-        const md = await readFirstMarkdown(list)
-        if (md)
-          uploadMarkdownImages(md, list)
-      }
-      else if (file && file.type.startsWith('image/') && beforeUpload(file)) {
-        uploadImage(file)
-      }
-    })
+  if (!editor || !evt.dataTransfer) return false
+  const { view } = editor
+  const plan = planFileDrop(evt.dataTransfer, {
+    document: wb.docPath,
+    workspace: fileTree.currentWorkspacePath,
+    readOnly: view.state.readOnly,
+    treeNode: path => fileTree.findNodeByPath(fileTree.fileTree, path),
+  })
+  if (!plan) return false
+
+  const { links, images, folders, markdown } = plan
+  if (links.length || images.length) {
+    const pos = view.posAtCoords({ x: evt.clientX, y: evt.clientY }, false)
+    view.dispatch(dropInsertion(view.state, pos, links))
+    view.focus()
   }
+  const tick = loadedTick.value
+  // Complete imports in the original document before opening a dropped Markdown file.
+  const imports = images.filter(beforeUpload).map(file => uploadImage(file))
+  const directories = folders.map(async (pending) => {
+    const handle = await pending
+    if (handle?.kind !== 'directory') {
+      toast.error('无法读取拖入的文件夹')
+      return
+    }
+    const list = await readDirectoryHandle(handle)
+    const md = await readFirstMarkdown(list)
+    if (md && loadedTick.value === tick)
+      await uploadMarkdownImages(md, list)
+  })
+  void Promise.all([...imports, ...directories]).then(async () => {
+    if (loadedTick.value === tick)
+      await openDroppedMarkdown(markdown, doc.flushSave, openExternalFile)
+  }).catch(error => toast.error(String(error)))
   return true
+}
+
+function dropOnEmptyEditor(evt: DragEvent) {
+  if (onDropFiles(evt)) evt.preventDefault()
 }
 
 async function readDirectoryHandle(root: any) {
@@ -320,23 +346,20 @@ function readFirstMarkdown(list: { path: string, file?: File }[]) {
   const found = list.find(item => isMarkdownFile(item.path) && item.file)
   if (!found)
     return Promise.resolve(null)
-  return new Promise<{ str: string, path: string }>((resolve) => {
-    const reader = new FileReader()
-    reader.readAsText(found.file!, `UTF-8`)
-    reader.onload = evt => resolve({ str: evt.target!.result as string, path: found.path })
-  })
+  return found.file!.text().then(str => ({ str, path: found.path }))
 }
 
 async function uploadMarkdownImages(md: { str: string, path: string }, list: { path: string, file?: File }[]) {
   const root = md.path.match(/.+?\//)![0]
   const images = [...md.str.matchAll(/!\[(.*?)\]\((.*?)\)/g)]
-  const results = await Promise.all(images.map(([, , raw]) => new Promise<{ matchStr: string, url: string }>((resolve) => {
-    const matchStr = raw.replace(/^.\//, ``)
-    const { file } = list.find(f => f.path === `${root}${matchStr}`) || {}
-    if (!file)
-      return resolve({ matchStr, url: raw })
-    uploadImage(file, url => resolve({ matchStr, url }))
-  })))
+  const tick = loadedTick.value
+  const results = await Promise.all(images.map(async ([, , raw]) => {
+    const matchStr = raw.replace(/^\.\//, '')
+    const file = list.find(f => f.path === `${root}${matchStr}`)?.file
+    const url = file ? await uploadImage(file, false) : undefined
+    return { matchStr, url: url ?? raw }
+  }))
+  if (loadedTick.value !== tick) return
   let str = md.str
   for (const item of results) {
     str = str.replace(`](./${item.matchStr})`, `](${item.url})`).replace(`](${item.matchStr})`, `](${item.url})`)
@@ -797,7 +820,7 @@ onBeforeUnmount(() => {
       />
 
       <div class="lb-body">
-        <main ref="mainEl" class="lb-main">
+        <main ref="mainEl" class="lb-main" @dragover="onFileDragOver">
           <div v-show="isTextView" ref="editorHost" class="lb-editor" />
           <SelectionToolbar v-if="isWritableDocument(wb.docPath)" :editor="editorRef" :container="mainEl" @run="runCommand" />
           <InsertMenu ref="insertMenu" :editor="editorRef" @run="runCommand" />
@@ -816,7 +839,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <div v-if="!wb.docPath && isTextView" class="lb-empty">
+          <div v-if="!wb.docPath && isTextView" class="lb-empty" @drop="dropOnEmptyEditor">
             <p class="lb-empty-title">
               没有打开的文档
             </p>

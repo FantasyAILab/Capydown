@@ -220,14 +220,8 @@ export class MarkdownEditor {
             e.preventDefault()
             return true
           },
-          drop: (e, view) => {
-            if (view.state.readOnly) return true
-            if (e.dataTransfer?.files?.length && opts.onDropFiles?.(e)) {
-              e.preventDefault()
-              return true
-            }
-            return false
-          },
+          // CodeMirror prevents the default only when the handler returns true.
+          drop: e => opts.onDropFiles?.(e) ?? false,
           contextmenu: (e, view) => {
             if (!opts.onContextMenu)
               return false
