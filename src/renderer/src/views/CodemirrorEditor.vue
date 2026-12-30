@@ -185,7 +185,7 @@ function onScroll() {
 }
 
 watch(loadedTick, async () => {
-  updateTableActions()
+  onSelectionChange()
   await nextTick()
   refreshAll()
 })
@@ -578,6 +578,12 @@ const lastHandled = new Map<string, number>()
 function onKeydown(e: KeyboardEvent) {
   if (e.isComposing || e.keyCode === 229)
     return
+  if (e.ctrlKey && e.key === 'Tab' && !e.altKey && !e.metaKey && !palette.open
+    && !(e.target as HTMLElement | null)?.closest('[role="dialog"]')) {
+    e.preventDefault()
+    openPalette('files')
+    return
+  }
   const hit = SHORTCUTS.find(s => matchShortcut(e, s.spec, isMac))
   if (!hit)
     return

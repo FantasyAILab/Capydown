@@ -5,6 +5,7 @@
  * （getValue / setValue / getSelection / replaceSelection / getCursor / replaceRange …），
  * 这样插入表格、AI、导入导出等功能不必重写。
  */
+import { DocumentSessions } from './document-sessions'
 import { readOnlyDocument } from './read-only'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from '@codemirror/commands'
@@ -107,6 +108,7 @@ function normalizeInsertedLineBreaks(): Extension {
 
 export class MarkdownEditor {
   readonly view: EditorView
+  readonly sessions: DocumentSessions
   private readonly opts: MarkdownEditorOptions
   private readonly sourceComp = new Compartment()
   private readonly focusComp = new Compartment()
@@ -125,6 +127,7 @@ export class MarkdownEditor {
       state: this.createState('', true),
       parent: opts.parent,
     })
+    this.sessions = new DocumentSessions(this.view)
     this.view.scrollDOM.addEventListener('scroll', () => opts.onScroll?.(), { passive: true })
   }
 
@@ -252,10 +255,21 @@ export class MarkdownEditor {
 
   // ------------------------------------------------------------------ 文档
 
+  restoreDocument(path: string, fingerprint: string) {
+    return this.sessions.restore(path, fingerprint, () => {
+      // These preferences can change while a document is inactive.
+      this.clearGhost()
+      this.setSourceMode(this.sourceMode)
+      this.setFocusMode(this.focus_)
+      this.setTypewriterMode(this.typewriter)
+    })
+  }
+
   /** 载入文件内容：新建编辑状态（撤销历史清空），不触发保存 */
   loadDocument(content: string, readOnly = false) {
     this.view.setState(this.createState(content, readOnly))
     this.view.scrollDOM.scrollTop = 0
+    this.view.scrollDOM.scrollLeft = 0
     // setState 之后的首次测量可能恢复旧的滚动锚点，显式滚回文首
     this.view.dispatch({ effects: EditorView.scrollIntoView(0, { y: 'start' }) })
   }

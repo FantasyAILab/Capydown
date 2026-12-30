@@ -5,6 +5,8 @@ import type { FileNode } from '../../src/renderer/src/types'
 
 const { tree, wb, workspace, editor, store } = vi.hoisted(() => {
   const editor = {
+    sessions: { save: vi.fn(), move: vi.fn(), remove: vi.fn() },
+    restoreDocument: vi.fn(() => false),
     value: '',
     readOnly: false,
     getValue() { return this.value },
@@ -69,6 +71,28 @@ describe('workspace document navigation', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it('caches only after flushing and restores the matching document on return', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValue(saved('version-current'))
+    tree.readFileContent.mockResolvedValueOnce(snapshot('other')).mockResolvedValueOnce(snapshot('current'))
+    await doc.openNode(file('/A/other.md'))
+    expect(editor.sessions.save).toHaveBeenCalledWith('/A/current.md', 'version-current')
+    editor.restoreDocument.mockImplementationOnce(() => { editor.value = 'restored'; return true })
+    await doc.openNode(file('/A/current.md'))
+    expect(editor.restoreDocument).toHaveBeenLastCalledWith('/A/current.md', 'version-current')
+    expect(editor.value).toBe('restored')
+    expect(wb.dirty).toBe(false)
+    doc.pathChanged('/A', '/B')
+    expect(editor.sessions.move).toHaveBeenCalledWith('/A', '/B')
+    expect(wb.docPath).toBe('/B/current.md')
+    tree.deleteNode.mockResolvedValue('/B')
+    await doc.trashNode({ ...file('/B'), type: 'folder' })
+    expect(editor.sessions.remove).toHaveBeenCalledWith('/B')
+    expect(editor.sessions.save).not.toHaveBeenCalledWith('/B/current.md', 'version-current')
   })
 
   it.each(['/A/current.md', '/A', 'C:\\A'])('saves before moving the active file or parent %s to Trash', async (path) => {

@@ -161,6 +161,11 @@ export function useDocument() {
       localStorage.setItem(`lb-last-file:${ws}`, path)
   }
 
+  function cacheCurrent() {
+    if (wb.docPath && wb.docFingerprint && !wb.dirty)
+      editor()?.sessions.save(wb.docPath, wb.docFingerprint)
+  }
+
   async function loadNode(node: FileNode, request: number) {
     const ed = editor()
     if (!ed || node.type !== 'file' || request !== navigation)
@@ -180,12 +185,15 @@ export function useDocument() {
       }
       if (request !== navigation || ed !== editor())
         return false
+      cacheCurrent()
       store.currentFileType = type
       store.currentFilePath = node.path
       wb.docPath = node.path
       wb.docFingerprint = draft?.baseline ?? snapshot?.fingerprint ?? null
       wb.autosavePaused = !!draft
-      ed.loadDocument(draft?.content ?? snapshot?.content ?? '', !isWritableDocument(node.path))
+      if (draft) ed.sessions.remove(node.path)
+      if (!snapshot || draft || !ed.restoreDocument(node.path, snapshot.fingerprint))
+        ed.loadDocument(draft?.content ?? snapshot?.content ?? '', !isWritableDocument(node.path))
       wb.dirty = !!draft
       if (type === 'markdown')
         remember(node.path)
@@ -197,6 +205,7 @@ export function useDocument() {
     catch {
       if (request === navigation) {
         fileTree.selectNode(fileTree.findNodeByPath(fileTree.fileTree, wb.docPath))
+        ed.sessions.remove(node.path)
         toast.error(`无法读取文件：${node.name}`)
       }
       return false
@@ -301,7 +310,8 @@ export function useDocument() {
     }
   }
 
-  function resetDocument() {
+  function resetDocument(keepSession = true) {
+    if (keepSession) cacheCurrent()
     ++navigation
     clearTimeout(saveTimer)
     wb.dirty = false
@@ -316,30 +326,31 @@ export function useDocument() {
 
   /** 文件被重命名 / 移动后，更新当前文档路径 */
   function pathChanged(oldPath: string, newPath: string) {
-    if (wb.docPath === oldPath) {
-      wb.docPath = newPath
-      store.currentFilePath = newPath
-      if (fileTypeOf(newPath) !== fileTypeOf(oldPath)) {
-        resetDocument()
-        void openNode({ path: newPath, id: newPath, type: 'file', name: newPath.split(/[\\/]/).pop()! })
-      }
-      else if (isWritableDocument(newPath)) remember(newPath)
+    editor()?.sessions.move(oldPath, newPath)
+    const migrate = (path: string) => isSameOrDescendant(path, oldPath)
+      ? newPath + path.slice(oldPath.length) : path
+    recentFiles.value = [...new Set(recentFiles.value.map(migrate))]
+    if (!isSameOrDescendant(wb.docPath, oldPath)) return
+    const next = migrate(wb.docPath)
+    if (fileTypeOf(next) !== fileTypeOf(wb.docPath)) {
+      resetDocument(false)
+      void openNode({ path: next, id: next, type: 'file', name: next.split(/[\\/]/).pop()! })
+      return
     }
-    else if (wb.docPath.startsWith(`${oldPath}/`) || wb.docPath.startsWith(`${oldPath}\\`)) {
-      wb.docPath = newPath + wb.docPath.slice(oldPath.length)
-      store.currentFilePath = wb.docPath
-    }
-    recentFiles.value = recentFiles.value.map(p => p === oldPath ? newPath : p)
+    wb.docPath = next
+    store.currentFilePath = next
+    if (isWritableDocument(next)) remember(next)
   }
 
   async function trashNode(node: FileNode) {
     const affected = (path: string) => isSameOrDescendant(path, node.path)
     if (affected(wb.docPath) && !await flushSave()) return false
     if (!await fileTree.deleteNode(node)) return false
+    editor()?.sessions.remove(node.path)
     recentFiles.value = recentFiles.value.filter(path => !affected(path))
     const key = `lb-last-file:${fileTree.currentWorkspacePath}`
     if (affected(localStorage.getItem(key) ?? '')) localStorage.removeItem(key)
-    if (affected(wb.docPath)) resetDocument()
+    if (affected(wb.docPath)) resetDocument(false)
     return true
   }
 
