@@ -6,6 +6,7 @@
  */
 import { fileTypeOf, isMarkdownFile, stripMarkdownExtension } from '../../../../shared/file-types'
 import type { FileNode } from '@renderer/types'
+import { rankQuickOpen, workspaceRelativePath } from '@renderer/editor/quick-open'
 import { fuzzyScore } from '@renderer/editor/markdown-utils'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { FileImage, FileText, Search, TerminalSquare } from 'lucide-vue-next'
@@ -72,25 +73,17 @@ function flatFiles(): FileNode[] {
   return out
 }
 
-function relative(path: string) {
-  const root = fileTree.currentWorkspacePath
-  const rel = root && path.startsWith(root) ? path.slice(root.length + 1) : path
-  const parts = rel.split('/')
-  parts.pop()
-  return parts.join(' / ')
-}
-
 const rows = computed<Row[]>(() => {
   if (effectiveMode.value === 'files') {
     const files = flatFiles()
     const toRow = (n: FileNode): Row => ({
       key: n.path,
       label: stripMarkdownExtension(n.name),
-      hint: relative(n.path),
+      hint: workspaceRelativePath(n.path, fileTree.currentWorkspacePath).split('/').slice(0, -1).join(' / '),
       kind: isMarkdownFile(n.name) ? 'file' : 'image',
       node: n,
     })
-    if (!q.value) {
+    if (!q.value.trim()) {
       const recentRank = new Map(props.recentFiles.map((p, i) => [p, i]))
       return files
         .filter(n => n.path !== props.currentPath)
@@ -98,12 +91,7 @@ const rows = computed<Row[]>(() => {
         .slice(0, 50)
         .map(toRow)
     }
-    return files
-      .map(n => ({ n, s: Math.max(fuzzyScore(q.value, n.name) + 50, fuzzyScore(q.value, relative(n.path) + n.name)) }))
-      .filter(x => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 50)
-      .map(x => toRow(x.n))
+    return rankQuickOpen(files, q.value, fileTree.currentWorkspacePath).map(toRow)
   }
   const source = props.commands
   const kind = (): Row['kind'] => 'command'
