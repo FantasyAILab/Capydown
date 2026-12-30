@@ -28,7 +28,7 @@ interface CapydownAPI {
   removePost: (title: string) => Promise<string>
   updatePost: (title: string, content: string) => Promise<string>
   getPost: (title: string) => Promise<string>
-  importPost: () => Promise<string>
+  importPost: () => Promise<import('../shared/markdown-import').MarkdownImportResult>
 
   // 新版文件树 API
   readDirectoryTree: (workspaceDir?: string, shallow?: boolean) => Promise<FileNodeData[]>

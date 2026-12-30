@@ -1,3 +1,8 @@
+import { defineStore } from 'pinia'
+import { computed, markRaw, nextTick, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
+import { useDark, useStorage, useToggle } from '@vueuse/core'
+import { toast } from 'vue-sonner'
+import { useOpenWith } from '@renderer/composables/useOpenWith'
 import type { ReadTimeResults } from 'reading-time'
 import DEFAULT_CONTENT from '@renderer/assets/example/markdown.md?raw'
 import DEFAULT_CSS_CONTENT from '@renderer/assets/example/theme-css.txt?raw'
@@ -58,10 +63,6 @@ export const useStore = defineStore(`store`, () => {
 
   // 主编辑器（CodeMirror 6，见 editor/index.ts；必须 markRaw 后再赋值）
   const editor = shallowRef<MarkdownEditor | null>(null)
-  // 编辑区域内容
-  // 预备弃用
-  const editorContent = useStorage(`__editor_content`, '')
-
   const isOpenRightSlider = useStorage(addPrefix(`is_open_right_slider`), false)
 
   const isOpenPostSlider = useStorage(addPrefix(`is_open_post_slider`), true)
@@ -463,35 +464,7 @@ export const useStore = defineStore(`store`, () => {
     toast.success(`文档已重置为默认文档`)
   }
 
-  // 导入 Markdown 文档
-  const importMarkdownContent = () => {
-    window.$api.importPost().then((c) => {
-      (editor.value!).setValue(c as string)
-      toast.success(`文档导入成功`)
-    })
-    // const body = document.body
-    // const input = document.createElement(`input`)
-    // input.type = `file`
-    // input.name = `filename`
-    // input.accept = `.md`
-    // input.onchange = () => {
-    //   const file = input.files![0]
-    //   if (!file) {
-    //     return
-    //   }
-
-    //   const reader = new FileReader()
-    //   reader.readAsText(file)
-    //   reader.onload = (event) => {
-    //     (editor.value!).setValue((event.target!).result as string)
-    //     toast.success(`文档导入成功`)
-    //   }
-    // }
-
-    // body.appendChild(input)
-    // input.click() // in electron File chooser dialog can only be shown with a user activation.
-    // body.removeChild(input)
-  }
+  const importMarkdownContent = () => useOpenWith().importMarkdownContent()
 
   const isOpenConfirmDialog = ref(false)
 

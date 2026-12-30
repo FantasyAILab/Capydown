@@ -46,9 +46,9 @@ describe('workspace document links', () => {
 describe('document anchor lines', () => {
   it('links the Chinese README to its download heading and the user guide shortcuts', () => {
     const root = resolve(__dirname, '../..')
-    const readme = readFileSync(resolve(root, 'README.md'), 'utf8')
+    const readme = readFileSync(resolve(root, 'README.zh-CN.md'), 'utf8')
     const guide = readFileSync(resolve(root, 'docs/usage.md'), 'utf8')
-    expect(resolveDocumentLink('./docs/usage.md#快捷键', resolve(root, 'README.md'), root))
+    expect(resolveDocumentLink('./docs/usage.md#快捷键', resolve(root, 'README.zh-CN.md'), root))
       .toEqual({ path: resolve(root, 'docs/usage.md'), fragment: '快捷键' })
     for (const [doc, title] of [[readme, '下载'], [guide, '快捷键']]) {
       const expected = doc.split('\n').indexOf('## ' + title)

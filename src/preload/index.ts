@@ -1,3 +1,4 @@
+import type { MarkdownImportResult } from '../shared/markdown-import'
 import { contextBridge, ipcRenderer } from 'electron'
 import type { EditorContext } from '../shared/context-menu'
 
@@ -21,7 +22,7 @@ const api = {
   removePost: (title) => ipcRenderer.invoke('remove-post', { title }),
   updatePost: (title, content) => ipcRenderer.invoke('update-post', { title, content }),
   getPost: (title) => ipcRenderer.invoke('get-post', { title }),
-  importPost: () => ipcRenderer.invoke('import-post'),
+  importPost: (): Promise<MarkdownImportResult> => ipcRenderer.invoke('import-post'),
 
   // 新版文件树 API
   readDirectoryTree: (workspaceDir?: string, shallow = false) => ipcRenderer.invoke('read-directory-tree', { workspaceDir, shallow }),

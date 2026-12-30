@@ -1,3 +1,4 @@
+import type { MarkdownImportResult } from '../shared/markdown-import'
 import { ipcMain, dialog, BrowserWindow, shell } from 'electron'
 import { 
   writeContent2File, 
@@ -43,15 +44,22 @@ export const initIpcMain = () => {
     return getFileContent(defaultAppDir, `${title}.md`);
   })
 
-  ipcMain.handle('import-post', async () => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() as BrowserWindow, {
-      title: '选择 markdown 文件',
-      filters: [{ name: 'Markdowns', extensions: ['md'] }],
-      properties: ['openFile']
-    })
-    if (canceled || !filePaths.length) return ''
-    const filePath = filePaths[0]
-    return await getFileContent(filePath, '');
+  ipcMain.handle('import-post', async (): Promise<MarkdownImportResult> => {
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow() as BrowserWindow, {
+        title: '选择 Markdown 文件',
+        filters: [{ name: 'Markdown', extensions: ['md'] }],
+        properties: ['openFile']
+      })
+      if (canceled || !filePaths[0]) return { canceled: true }
+      // Check readability before switching workspaces. The normal document loader reads the text.
+      const filePath = filePaths[0]
+      await fs.access(filePath, fs.constants.R_OK)
+      return { canceled: false, filePath }
+    }
+    catch (error) {
+      return { canceled: false, error: String(error) }
+    }
   })
 
   // 新版文件树操作
