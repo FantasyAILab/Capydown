@@ -177,6 +177,7 @@ function template(): MenuItemConstructorOptions[] {
         cmd('theme.github', { type: 'radio', checked: state.theme === 'github' }),
         cmd('theme.newsprint', { type: 'radio', checked: state.theme === 'newsprint' }),
         cmd('theme.night', { type: 'radio', checked: state.theme === 'night' }),
+        cmd('theme.marvel', { type: 'radio', checked: state.theme === 'marvel' }),
         sep,
         cmd('theme.followSystem', { type: 'checkbox', checked: state.followSystem }),
         cmd('theme.toggleDark'),

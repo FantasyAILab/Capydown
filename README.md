@@ -59,7 +59,7 @@ In Capydown, your folders sit beside the draft. Open the WeChat preview to see h
 - **Byte-exact files**: open, don't edit, close, and the file is unchanged — line endings, indentation and table alignment are never reformatted
 - **Source mode** `⌘/`, **Files / Outline sidebar** `⇧⌘L`, **Focus mode** `F8`, **Typewriter mode** `F9`
 - **Quick open** `⌘P` and a **command palette** `⇧⌘P` covering every menu command
-- **Editor themes**: GitHub, Newsprint and Night, optionally following the system dark mode
+- **Editor themes**: GitHub, Newsprint, Night and Marvel, optionally following the system dark mode
 - **Images**: pasted or dropped images are saved to an `assets/` folder next to the document with a relative path; if an image host is configured they are uploaded instead
 
 <table>
@@ -104,7 +104,7 @@ No permanent toolbar, but the common actions are at hand. They all run the same 
 
 ## Export to PDF / Word <sup>v0.3.0</sup>
 
-- **PDF** follows the editor theme (GitHub / Newsprint; Night exports light): A4 with page numbers, code highlighting, tables, task lists, local images and Mermaid; headings never sit at a page bottom, code blocks and images don't split across pages
+- **PDF** follows the editor theme (GitHub / Newsprint; Night and Marvel export in light mode): A4 with page numbers, code highlighting, tables, task lists, local images and Mermaid; headings never sit at a page bottom, code blocks and images don't split across pages
 - **Word (.docx)** keeps heading styles, bold / italic / strikethrough / inline code, links, nested lists, quotes, code blocks and tables, and embeds images scaled to the page width
 - Saved next to the article with the same name by default; Markdown (with front matter) and HTML export are also available
 

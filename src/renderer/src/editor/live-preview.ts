@@ -602,7 +602,7 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
             add(Decoration.replace({ widget: new AlertWidget(marker.variant) }), from, first.to)
           const deco = Decoration.line({
             class: 'cm-lp-quote cm-lp-alert',
-            attributes: { style: `--alert-color:${marker.variant.color}` },
+            attributes: { style: `--alert-color:var(--lb-alert-${marker.variant.type}, ${marker.variant.color})` },
           })
           const last = doc.lineAt(to).number
           for (let i = first.number; i <= last; i++)

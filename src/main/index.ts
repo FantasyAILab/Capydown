@@ -23,11 +23,11 @@ import { APP_DISPLAY_NAME, APP_SLOGAN_ZH } from '../shared/brand'
 import { getStore, setStore } from './store'
 
 /**
- * 窗口底色与渲染进程的编辑器主题一致（GitHub 白 / Newsprint 米色 / Night 深灰），避免启动闪白。
+ * 窗口底色与渲染进程的编辑器主题一致（GitHub 白 / Newsprint 米色 / Night 深灰 / Marvel 深蓝），避免启动闪白。
  * 主题保存在渲染进程的 localStorage 里，主进程读不到，所以由渲染进程每次应用主题时推送一份（ui.bootTheme）；
  * 第一次启动还没有记录时按系统深浅色。
  */
-const BOOT_BACKGROUNDS = { light: '#ffffff', paper: '#f6f6f3', dark: '#1e1e1e' } as const
+const BOOT_BACKGROUNDS = { light: '#ffffff', paper: '#f6f6f3', dark: '#1e1e1e', marvel: '#0e1424' } as const
 type BootTheme = keyof typeof BOOT_BACKGROUNDS
 const BOOT_THEME_KEY = 'ui.bootTheme'
 

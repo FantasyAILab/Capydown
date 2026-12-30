@@ -53,17 +53,18 @@ const formatOptions = ref<Format[]>([`rgb`, `hex`, `hsl`, `hsv`])
         </button>
       </header>
 
-      <!-- 编辑器（界面）主题：整个应用都跟随，黑白灰三套 -->
+      <!-- 编辑器（界面）主题：整个应用都跟随 -->
       <section class="lb-prefs-section">
         <h2>编辑器主题</h2>
-        <div class="lb-seg grid-cols-3">
+        <div class="lb-seg grid-cols-2">
           <button
             v-for="t in EDITOR_THEMES" :key="t.id"
             :class="{ 'is-on': wb.effectiveTheme === t.id }"
             :title="t.desc"
+            :aria-pressed="wb.effectiveTheme === t.id"
             @click="wb.setTheme(t.id)"
           >
-            {{ t.label }}
+            {{ t.id === 'marvel' ? 'Marvel 漫威' : t.label }}
           </button>
         </div>
         <label class="lb-prefs-row">

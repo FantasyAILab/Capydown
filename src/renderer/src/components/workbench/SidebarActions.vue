@@ -4,7 +4,7 @@
  * 与菜单、⌘, 和命令面板共用同一组命令（emit('run', id) → runCommand）。
  */
 import { useStore } from '@renderer/stores'
-import { useWorkbenchStore } from '@renderer/stores/workbench'
+import { isDarkEditorTheme, useWorkbenchStore } from '@renderer/stores/workbench'
 import { Moon, Settings, Smartphone, Sun } from 'lucide-vue-next'
 import { acceleratorFor, COMMAND_MAP, formatAccelerator } from '../../../../shared/commands'
 
@@ -19,7 +19,7 @@ function tip(id: string, label: string) {
   return acc ? `${label}  ${formatAccelerator(acc, isMac)}` : label
 }
 
-const isDark = computed(() => wb.effectiveTheme === 'night')
+const isDark = computed(() => isDarkEditorTheme(wb.effectiveTheme))
 </script>
 
 <template>
@@ -39,7 +39,7 @@ const isDark = computed(() => wb.effectiveTheme === 'night')
       type="button"
       class="lb-sa-btn"
       :aria-label="isDark ? '切换到浅色主题' : '切换到深色主题'"
-      :data-tip="isDark ? '切换到浅色' : '切换到深色（Night）'"
+      :data-tip="isDark ? '切换到浅色' : '切换到深色'"
       data-cmd="theme.toggleDark"
       @click="emit('run', 'theme.toggleDark')"
     >

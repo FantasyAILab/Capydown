@@ -7,13 +7,18 @@ import type { OutlineItem, TextStats } from '@renderer/editor/markdown-utils'
 import type { MenuState } from '../../../shared/commands'
 import { defineStore } from 'pinia'
 
-export type EditorThemeName = 'github' | 'newsprint' | 'night'
+export type EditorThemeName = 'github' | 'newsprint' | 'night' | 'marvel'
 
 export const EDITOR_THEMES: { id: EditorThemeName, label: string, desc: string }[] = [
   { id: 'github', label: 'GitHub', desc: '干净的无衬线排版，默认主题' },
   { id: 'newsprint', label: 'Newsprint', desc: '米色纸张与衬线字体，适合长文' },
   { id: 'night', label: 'Night', desc: '低对比度深色，夜间写作' },
+  { id: 'marvel', label: 'Marvel', desc: '漫威漫画风：深蓝底色、绯红与金色点缀' },
 ]
+
+export function isDarkEditorTheme(theme: string): boolean {
+  return theme === 'night' || theme === 'marvel'
+}
 
 const emptyStats: TextStats = {
   words: 0,
@@ -48,28 +53,34 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     return editorTheme.value
   })
 
-  // ◐ 按钮回到浅色时用的主题：记住用户最后一次用的浅色主题（GitHub / Newsprint）
   const lastLightTheme = useStorage<EditorThemeName>('lb-last-light-theme', 'github')
-  watch(editorTheme, (t) => {
-    if (t !== 'night')
-      lastLightTheme.value = t
-  }, { immediate: true })
+  const lastDarkTheme = useStorage<'night' | 'marvel'>('lb-last-dark-theme', 'night')
 
-  /**
-   * 浅色 ↔ 深色切换（侧边栏底部 ◐）：以「当前看到的」主题为准切到另一边，
-   * 这是用户的明确选择，所以同时关闭「跟随系统深色模式」，否则系统深色时切不回浅色。
-   */
+  watch(editorTheme, (t) => {
+    if (t === 'github' || t === 'newsprint')
+      lastLightTheme.value = t
+    else if (t === 'night' || t === 'marvel')
+      lastDarkTheme.value = t
+  }, { immediate: true, flush: 'sync' })
+
   function toggleDark() {
-    const toDark = effectiveTheme.value !== 'night'
+    const toDark = !isDarkEditorTheme(effectiveTheme.value)
     followSystem.value = false
-    editorTheme.value = toDark ? 'night' : (lastLightTheme.value === 'night' ? 'github' : lastLightTheme.value)
+    editorTheme.value = toDark
+      ? (lastDarkTheme.value === 'marvel' ? 'marvel' : 'night')
+      : (lastLightTheme.value === 'newsprint' ? 'newsprint' : 'github')
   }
 
   function setTheme(theme: EditorThemeName) {
     editorTheme.value = theme
-    // 系统处于深色时手动选浅色主题：视为不再跟随系统
-    if (followSystem.value && prefersDark.value && theme !== 'night')
+    if (theme === 'marvel') {
+      // Marvel 是用户明确选择的深色主题
       followSystem.value = false
+    }
+    else if (followSystem.value && prefersDark.value && theme !== 'night') {
+      // 保留原有行为：系统处于深色时手动选浅色主题，关闭跟随系统
+      followSystem.value = false
+    }
   }
 
   // ------------------------------------------------------------- 当前文档
@@ -95,7 +106,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     sidebarTab: sidebarTab.value,
     statusBar: statusBarVisible.value,
     wechat: wechatOpen.value,
-    theme: editorTheme.value,
+    theme: effectiveTheme.value,
     followSystem: followSystem.value,
   }))
 

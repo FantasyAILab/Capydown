@@ -1,7 +1,55 @@
 import DOMPurify from 'dompurify'
 import mermaid from 'mermaid'
 
-export type MermaidTheme = 'light' | 'dark'
+export type MermaidTheme = 'light' | 'dark' | 'marvel'
+
+const marvelConfig = {
+  theme: 'base',
+  themeVariables: {
+    darkMode: true,
+    background: '#0e1424',
+    primaryColor: '#172138',
+    primaryTextColor: '#eef2ff',
+    primaryBorderColor: '#e23636',
+    secondaryColor: '#1d2942',
+    secondaryTextColor: '#eef2ff',
+    secondaryBorderColor: '#8ecfff',
+    tertiaryColor: '#131b2e',
+    tertiaryTextColor: '#eef2ff',
+    tertiaryBorderColor: '#596b91',
+    lineColor: '#f5b82e',
+    textColor: '#eef2ff',
+    titleColor: '#fff8e7',
+    mainBkg: '#172138',
+    nodeBorder: '#e23636',
+    nodeTextColor: '#eef2ff',
+    clusterBkg: '#131b2e',
+    clusterBorder: '#596b91',
+    edgeLabelBackground: '#0e1424',
+    noteBkgColor: '#3b321c',
+    noteTextColor: '#fff8e7',
+    noteBorderColor: '#f5b82e',
+    actorBkg: '#172138',
+    actorBorder: '#e23636',
+    actorTextColor: '#eef2ff',
+    actorLineColor: '#9aa7c3',
+    signalColor: '#eef2ff',
+    signalTextColor: '#eef2ff',
+    labelBoxBkgColor: '#172138',
+    labelBoxBorderColor: '#596b91',
+    labelTextColor: '#eef2ff',
+    loopTextColor: '#eef2ff',
+    pie1: '#e23636',
+    pie2: '#f5b82e',
+    pie3: '#8ecfff',
+    pie4: '#c5b5ff',
+    pie5: '#8edfd2',
+    pieStrokeColor: '#0e1424',
+    pieTitleTextColor: '#fff8e7',
+    pieLegendTextColor: '#eef2ff',
+    pieSectionTextColor: '#0e1424',
+  },
+} as const
 
 let sequence = 0
 let pending = Promise.resolve()
@@ -10,7 +58,9 @@ let pending = Promise.resolve()
 // render so another editor theme or a print/WeChat job can't change it mid-flight.
 function withTheme<T>(theme: MermaidTheme | 'neutral', render: () => Promise<T>): Promise<T> {
   const result = pending.then(() => {
-    mermaid.initialize({ startOnLoad: false, theme: theme === 'light' ? 'default' : theme })
+    mermaid.initialize(theme === 'marvel'
+      ? { startOnLoad: false, ...marvelConfig }
+      : { startOnLoad: false, theme: theme === 'light' ? 'default' : theme })
     return render()
   })
   pending = result.then(() => {}, () => {})

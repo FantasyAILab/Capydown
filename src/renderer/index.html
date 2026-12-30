@@ -17,6 +17,7 @@
         const follow = localStorage.getItem('lb-follow-system') !== 'false'
         const dark = theme === 'night' || (follow && window.matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('lb-boot-dark')
+        else if (theme === 'marvel') document.documentElement.classList.add('lb-boot-marvel')
         else if (theme === 'newsprint') document.documentElement.classList.add('lb-boot-paper')
       } catch {}
     </script>
@@ -32,6 +33,17 @@
       html, body { margin: 0; background: #ffffff; }
       html.lb-boot-paper, html.lb-boot-paper body { background: #f6f6f3; }
       html.lb-boot-dark, html.lb-boot-dark body { background: #1e1e1e; }
+
+      html.lb-boot-marvel, html.lb-boot-marvel body { background: #0e1424; color-scheme: dark; }
+      .lb-splash.is-marvel {
+        --sp-bg: #0e1424;
+        --sp-fg: #fff8e7;
+        --sp-soft: #eef2ff;
+        --sp-muted: #b4bfd8;
+        background-image:
+          radial-gradient(ellipse at 0% 0%, rgba(226, 54, 54, 0.18), transparent 50%),
+          radial-gradient(ellipse at 100% 100%, rgba(58, 120, 220, 0.18), transparent 50%);
+      }
 
       /* 配色固定在启动画面元素上（启动脚本复制 lb-boot-* 到 is-*），主题提前应用也不会中途变色 */
       .lb-splash { --sp-bg: #ffffff; --sp-fg: #111111; --sp-soft: #111111; --sp-muted: #8a8a8a; }
@@ -134,6 +146,7 @@
         const root = document.documentElement
         if (root.classList.contains('lb-boot-dark')) el.classList.add('is-dark')
         else if (root.classList.contains('lb-boot-paper')) el.classList.add('is-paper')
+        else if (root.classList.contains('lb-boot-marvel')) el.classList.add('is-marvel')
         const SEQUENCE_MS = 1000 // 时间轴总长（与上面 CSS 的最后一个动画结束时间一致）
         const LEAVE_MS = 200 // 整体淡出
         const MAX_CATCHUP_MS = 250 // 就绪时剩余的动画最多再播这么久（必要时加速）

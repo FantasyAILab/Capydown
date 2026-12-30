@@ -1,0 +1,421 @@
+/* Marvel：漫威漫画风深色主题 */
+:root[data-lb-theme='marvel'] {
+  color-scheme: dark;
+  --lb-bg: #0e1424;
+  --lb-fg: #eef2ff;
+  --lb-fg-strong: #fff8e7;
+  --lb-muted: #b4bfd8;
+  --lb-faint: #9aa7c3;
+  --lb-border: #344363;
+  --lb-border-strong: #596b91;
+  --lb-chrome-bg: #131b2e;
+  --lb-sidebar-bg: #11192b;
+  --lb-sidebar-fg: #d5dcf0;
+  --lb-hover: #1a2740;
+  --lb-active: #3d2233;
+  --lb-accent: #c92a2a;
+  --lb-accent-fg: #ffffff;
+  --lb-accent-soft: rgba(226, 54, 54, 0.16);
+  --lb-focus-ring: #f5b82e;
+  --lb-link: #ff8780;
+  --lb-link-line: #e23636;
+  --lb-code-bg: #131b2e;
+  --lb-code-border: #3b4b6d;
+  --lb-inline-code-bg: #2b281f;
+  --lb-quote-border: #e23636;
+  --lb-quote-fg: #cdd5ea;
+  --lb-hr: #596b91;
+  --lb-stripe: #172138;
+  --lb-selection: #263e66;
+  --lb-search-match: #3b321c;
+  --lb-search-current: #493a18;
+  --lb-popover-bg: #172138;
+  --lb-overlay: rgba(4, 7, 15, 0.68);
+  --lb-shadow: 4px 4px 0 #04070f, 4px 4px 0 1px #3b4b6d, 0 14px 36px rgba(0, 0, 0, 0.45);
+  --lb-ui-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --lb-font: 'Open Sans', 'Clear Sans', 'Helvetica Neue', Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+  --lb-heading-font: 'Arial Black', 'Avenir Next Condensed', 'Arial Rounded MT Bold', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', Arial, sans-serif;
+  --lb-mono: 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --lb-size: 16px;
+  --lb-line-height: 1.75;
+  --lb-width: 860px;
+  --tok-keyword: #ff8780;
+  --tok-string: #f5d18a;
+  --tok-comment: #a0adc8;
+  --tok-number: #ffab70;
+  --tok-function: #8ecfff;
+  --tok-type: #c5b5ff;
+  --tok-property: #8edfd2;
+  --tok-tag: #ffaaa3;
+  --tok-meta: #b4bfd8;
+  --lb-comic-red: #e23636;
+  --lb-comic-red-text: #ff8780;
+  --lb-comic-red-strong: #c92a2a;
+  --lb-comic-red-pressed: #ad2222;
+  --lb-comic-gold: #f5b82e;
+  --lb-comic-gold-bg: #3b321c;
+  --lb-comic-ink: #04070f;
+  --lb-comic-blue: #8ecfff;
+  --lb-alert-note: #8ecfff;
+  --lb-alert-tip: #8edca0;
+  --lb-alert-important: #cbb8ff;
+  --lb-alert-warning: #f5b82e;
+  --lb-alert-caution: #ff9b94;
+  --background: 223.6 44.0% 9.8%;
+  --foreground: 225.9 100.0% 96.7%;
+  --card: 222.2 41.5% 12.7%;
+  --card-foreground: 225.9 100.0% 96.7%;
+  --popover: 221.8 41.8% 15.5%;
+  --popover-foreground: 225.9 100.0% 96.7%;
+  --primary: 0.0 65.4% 47.6%;
+  --primary-foreground: 0.0 0.0% 100.0%;
+  --secondary: 220.5 38.9% 18.6%;
+  --secondary-foreground: 225.9 100.0% 96.7%;
+  --muted: 222.2 40.7% 17.8%;
+  --muted-foreground: 221.7 31.6% 77.6%;
+  --accent: 322.2 28.4% 18.6%;
+  --accent-foreground: 42.5 100.0% 95.3%;
+  --destructive: 3.9 100.0% 79.0%;
+  --destructive-foreground: 223.6 44.0% 9.8%;
+  --border: 220.9 31.1% 29.6%;
+  --input: 220.7 23.9% 45.9%;
+  --ring: 41.6 90.9% 57.1%;
+  --radius: 0.375rem;
+  --blockquote-background: #131b2e;
+}
+
+:root[data-lb-theme='marvel'] {
+  background-color: var(--lb-bg);
+}
+:root[data-lb-theme='marvel'] body {
+  background-color: var(--lb-bg);
+  color: var(--lb-fg);
+}
+
+/* 外围界面：网点只出现在非正文区域 */
+:root[data-lb-theme='marvel'] .lb-titlebar {
+  background-color: var(--lb-chrome-bg);
+  box-shadow: inset 0 -2px 0 var(--lb-comic-red);
+}
+:root[data-lb-theme='marvel'] .lb-sidebar {
+  background-color: var(--lb-sidebar-bg);
+  background-image: radial-gradient(rgba(142, 207, 255, 0.09) 1px, transparent 1.2px);
+  background-size: 10px 10px;
+  box-shadow: inset -2px 0 0 var(--lb-border);
+}
+:root[data-lb-theme='marvel'] .lb-statusbar {
+  background: var(--lb-chrome-bg);
+  box-shadow: inset 0 1px 0 var(--lb-border-strong);
+}
+:root[data-lb-theme='marvel'] .lb-welcome {
+  background-color: var(--lb-bg);
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(226, 54, 54, 0.16), transparent 48%),
+    radial-gradient(ellipse at 100% 100%, rgba(58, 120, 220, 0.16), transparent 50%),
+    radial-gradient(rgba(238, 242, 255, 0.06) 1px, transparent 1.2px);
+  background-size: auto, auto, 12px 12px;
+}
+:root[data-lb-theme='marvel'] .lb-welcome .lb-welcome-action {
+  background: var(--lb-chrome-bg);
+  border: 2px solid var(--lb-border-strong);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--lb-comic-ink);
+}
+:root[data-lb-theme='marvel'] .lb-welcome .lb-welcome-action:hover {
+  border-color: var(--lb-comic-red);
+  background: var(--lb-hover);
+}
+
+/* 活动项 */
+:root[data-lb-theme='marvel'] :is(.file-tree-node.is-selected, .lb-outline-item.is-active, .lb-palette-row.is-selected) {
+  background-color: var(--lb-active);
+  color: var(--lb-fg-strong);
+  box-shadow: inset 3px 0 0 var(--lb-comic-red);
+}
+:root[data-lb-theme='marvel'] .lb-sidebar-tabs button.is-active::after {
+  background: var(--lb-comic-red);
+  height: 2px;
+}
+:root[data-lb-theme='marvel'] .lb-outline-item.is-active::before {
+  background: transparent;
+}
+:root[data-lb-theme='marvel'] :is(.lb-chip.is-active, .lb-sa-btn.is-on) {
+  background: var(--lb-active);
+  color: var(--lb-fg-strong);
+}
+:root[data-lb-theme='marvel'] .lb-prefs .lb-seg button.is-on {
+  background: var(--lb-active);
+  color: var(--lb-fg-strong);
+  border-color: var(--lb-comic-red);
+  box-shadow: inset 0 0 0 1px var(--lb-comic-red), inset 0 -2px 0 var(--lb-comic-gold);
+}
+
+/* Markdown */
+:root[data-lb-theme='marvel'] .lb-editor .tok-heading {
+  font-weight: 800;
+  color: var(--lb-comic-red-text);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-h {
+  font-weight: 800;
+  color: var(--lb-comic-red-text);
+  letter-spacing: -0.01em;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-h1 {
+  color: var(--lb-comic-red);
+  border-bottom: 2px solid var(--lb-comic-red);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-h2 {
+  color: var(--lb-comic-red);
+  border-bottom: 1px solid var(--lb-border-strong);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview :is(.cm-lp-h1, .cm-lp-h2) .tok-heading,
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-preview :is(h1, h2),
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview :is(.cm-lp-html-h1, .cm-lp-html-h2) {
+  color: var(--lb-comic-red);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-h3,
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-h3 .tok-heading,
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-preview h3 {
+  color: var(--lb-comic-gold);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-preview :is(h4, h5, h6) {
+  color: var(--lb-comic-red-text);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-source-mode .tok-heading {
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--lb-comic-red-text);
+}
+:root[data-lb-theme='marvel'] .lb-editor :is(.tok-link, .cm-lp-link):hover {
+  color: var(--lb-comic-gold);
+  text-decoration-color: currentColor;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .tok-mono {
+  color: var(--lb-comic-gold);
+  box-shadow: inset 0 0 0 1px rgba(245, 184, 46, 0.28);
+  border-radius: 3px;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-code .tok-mono {
+  color: inherit;
+  box-shadow: none;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-preview :is(code, kbd),
+:root[data-lb-theme='marvel'] .lb-editor :is(kbd, code).cm-lp-html-inline {
+  color: var(--lb-comic-gold);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-code {
+  border-left: 2px solid var(--lb-code-border);
+  border-right: 2px solid var(--lb-code-border);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-code-begin {
+  border-top: 2px solid var(--lb-code-border);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-code-end {
+  border-bottom: 2px solid var(--lb-code-border);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-lp-code-lang {
+  color: var(--lb-comic-gold);
+}
+:root[data-lb-theme='marvel'] .lb-editor .tok-punct {
+  color: var(--lb-fg);
+}
+:root[data-lb-theme='marvel'] .lb-editor .tok-invalid,
+:root[data-lb-theme='marvel'] .cm-s-lb-mono .cm-error {
+  color: var(--lb-alert-caution) !important;
+  text-decoration: underline wavy;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-quote {
+  background: var(--lb-chrome-bg);
+  border-left: 4px solid var(--lb-quote-border);
+}
+:root[data-lb-theme='marvel'] .lb-editor :is(.cm-lp-bullet, .cm-lp-ol-mark) {
+  color: var(--lb-comic-red-text);
+  font-weight: 700;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-lp-hr {
+  border-top: 2px dashed var(--lb-hr);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-lp-image img {
+  outline: 1px solid var(--lb-border-strong);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview mark {
+  background: var(--lb-comic-gold-bg);
+  color: var(--lb-comic-gold);
+  border-radius: 2px;
+}
+
+/* 表格、目录、Alerts */
+:root[data-lb-theme='marvel'] .lb-editor .cm-lp-table {
+  --lb-table-range-fill: rgba(226, 54, 54, 0.14);
+  --lb-table-range-edge: var(--lb-comic-gold);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-line.cm-lp-table-header,
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-header {
+  background: #1d2942;
+  color: var(--lb-comic-gold);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-pre {
+  background: var(--lb-code-bg);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-lp-html-pre code {
+  color: var(--lb-fg);
+  background: transparent;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-lp-toc {
+  background: var(--lb-chrome-bg);
+  border-left: 4px solid var(--lb-comic-red);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-live-preview .cm-line.cm-lp-quote.cm-lp-alert {
+  border-left: 4px solid var(--alert-color);
+  background: color-mix(in srgb, var(--alert-color) 8%, var(--lb-bg));
+  color: var(--lb-fg);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-lp-alert-title {
+  color: var(--alert-color);
+  font-weight: 800;
+}
+
+/* 专注模式保留层次，同时让其他段落比原深色主题更容易辨认 */
+:root[data-lb-theme='marvel'] .lb-editor .cm-focus-mode .cm-content > * {
+  opacity: 0.4;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-focus-mode .cm-content > .cm-focus-line {
+  opacity: 1;
+}
+
+/* 光标、搜索与 CodeMirror 默认浅色部件 */
+:root[data-lb-theme='marvel'] .lb-editor .cm-editor :is(.cm-cursor, .cm-dropCursor) {
+  border-left-color: var(--lb-comic-gold) !important;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-searchMatch-selected {
+  outline: 1px solid var(--lb-comic-gold);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-search input:focus,
+:root[data-lb-theme='marvel'] .lb-editor .cm-search button:focus-visible {
+  outline: none;
+  border-color: var(--lb-comic-gold);
+  box-shadow: 0 0 0 2px var(--lb-focus-ring);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-panels,
+:root[data-lb-theme='marvel'] .lb-editor .cm-gutters {
+  background-color: var(--lb-chrome-bg) !important;
+  color: var(--lb-fg) !important;
+  border-color: var(--lb-border) !important;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-gutterElement {
+  color: var(--lb-muted);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-activeLineGutter {
+  background-color: var(--lb-hover) !important;
+  color: var(--lb-fg-strong) !important;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-foldPlaceholder,
+:root[data-lb-theme='marvel'] .cm-tooltip {
+  background-color: var(--lb-popover-bg) !important;
+  color: var(--lb-fg) !important;
+  border: 1px solid var(--lb-border-strong) !important;
+}
+:root[data-lb-theme='marvel'] .cm-tooltip-autocomplete ul li[aria-selected] {
+  background-color: var(--lb-active) !important;
+  color: var(--lb-fg-strong) !important;
+}
+:root[data-lb-theme='marvel'] .cm-completionDetail {
+  color: var(--lb-muted);
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-matchingBracket {
+  background-color: var(--lb-search-match) !important;
+  outline: 1px solid var(--lb-comic-gold) !important;
+  color: var(--lb-fg-strong) !important;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-nonmatchingBracket,
+:root[data-lb-theme='marvel'] .lb-editor .cm-specialChar {
+  color: var(--lb-alert-caution) !important;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-selectionMatch {
+  background-color: var(--lb-search-match) !important;
+}
+
+/* 弹层，包括 Teleport 到 body 的对话框 */
+:root[data-lb-theme='marvel'] :is([role='dialog'], [role='alertdialog'], [role='menu'], [data-radix-popper-content-wrapper] .bg-popover),
+:root[data-lb-theme='marvel'] :is(.cm-lp-table-corner-menu, .lb-palette, .lb-im, .context-menu) {
+  border-color: var(--lb-border-strong);
+  border-radius: 4px;
+  box-shadow: var(--lb-shadow);
+}
+:root[data-lb-theme='marvel'] :is([role='dialog'], [role='alertdialog']).fixed {
+  background-color: var(--lb-chrome-bg);
+  color: var(--lb-fg);
+  border: 2px solid var(--lb-border-strong);
+  border-top-color: var(--lb-comic-red);
+}
+:root[data-lb-theme='marvel'] .fixed.inset-0.bg-black\/80 {
+  background-color: var(--lb-overlay);
+}
+:root[data-lb-theme='marvel'] .lb-palette-overlay {
+  background-color: var(--lb-overlay);
+}
+:root[data-lb-theme='marvel'] .lb-prefs {
+  border-left-color: var(--lb-border-strong);
+}
+:root[data-lb-theme='marvel'] [data-sonner-toast] {
+  background: var(--lb-popover-bg);
+  color: var(--lb-fg);
+  border: 1px solid var(--lb-border-strong);
+  box-shadow: var(--lb-shadow);
+}
+
+/* 按钮和开关 */
+:root[data-lb-theme='marvel'] button.bg-primary:hover:not(:disabled) {
+  background-color: var(--lb-comic-red-pressed);
+  color: #ffffff;
+}
+:root[data-lb-theme='marvel'] button[role='switch'],
+:root[data-lb-theme='marvel'] button[role='switch']:hover:not(:disabled) {
+  background-color: var(--lb-border-strong);
+}
+:root[data-lb-theme='marvel'] button[role='switch'][data-state='checked'],
+:root[data-lb-theme='marvel'] button[role='switch'][data-state='checked']:hover:not(:disabled) {
+  background-color: var(--lb-comic-red-strong);
+}
+:root[data-lb-theme='marvel'] button[role='switch'] > span {
+  background-color: var(--lb-fg-strong);
+}
+:root[data-lb-theme='marvel'] button.text-primary {
+  color: var(--lb-comic-red-text);
+}
+
+/* 选区浮动工具栏 */
+:root[data-lb-theme='marvel'] .lb-ft {
+  background: var(--lb-accent);
+  color: var(--lb-accent-fg);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--lb-comic-red), var(--lb-shadow);
+}
+:root[data-lb-theme='marvel'] .lb-ft .lb-ft-btn {
+  color: #ffffff;
+}
+:root[data-lb-theme='marvel'] .lb-ft .lb-ft-btn:hover,
+:root[data-lb-theme='marvel'] .lb-ft .lb-ft-btn.is-active {
+  background: var(--lb-comic-red-pressed);
+  color: #ffffff;
+}
+:root[data-lb-theme='marvel'] .lb-ft .lb-ft-btn.is-active {
+  box-shadow: inset 0 -2px 0 var(--lb-comic-gold);
+}
+
+/* 焦点与滚动条 */
+:root[data-lb-theme='marvel'] :is(.lb-app, .lb-welcome, [role='dialog'], [role='alertdialog'], [role='menu']) :focus-visible {
+  outline: 2px solid var(--lb-focus-ring);
+  outline-offset: 1px;
+}
+:root[data-lb-theme='marvel'] .lb-editor .cm-editor :is(:focus-visible, .cm-content:focus-visible) {
+  outline: none;
+}
+:root[data-lb-theme='marvel'] .lb-app ::-webkit-scrollbar-thumb {
+  background-color: #3b4b6d;
+}
+:root[data-lb-theme='marvel'] .lb-app ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--lb-comic-red);
+}

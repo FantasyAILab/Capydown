@@ -53,6 +53,18 @@ function diagramWidget(view: EditorView): WidgetType {
 }
 
 describe('Mermaid themes', () => {
+  it('isolates the Marvel dark palette from Night and light renders', async () => {
+    const code = 'graph LR; A-->B'
+    await renderMermaid(code, 'marvel')
+    expect(mermaid.initialize).toHaveBeenLastCalledWith({
+      startOnLoad: false,
+      theme: 'base',
+      themeVariables: expect.objectContaining({ darkMode: true, background: '#0e1424', lineColor: '#f5b82e' }),
+    })
+    await renderMermaid(code, 'dark')
+    expect(mermaid.initialize).toHaveBeenLastCalledWith({ startOnLoad: false, theme: 'dark' })
+  })
+
   it('refreshes the visible widget on a theme-only change and caches each theme separately', async () => {
     const code = 'graph TD; A-->B'
     const calls: [string, MermaidTheme][] = []

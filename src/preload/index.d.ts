@@ -77,7 +77,7 @@ interface CapydownAPI {
   setWindowTitle: (title: string) => Promise<void>
   updateMenuState: (state: Record<string, unknown>) => void
   showEditorContextMenu: (ctx: import('../shared/context-menu').EditorContext) => Promise<boolean>
-  setBootTheme?: (theme: 'light' | 'paper' | 'dark') => void
+  setBootTheme?: (theme: 'light' | 'paper' | 'dark' | 'marvel') => void
 
   // 用 Capydown 打开：取走启动前排队的文件；判断在哪个工作区打开
   takePendingOpenFiles: () => Promise<string[]>

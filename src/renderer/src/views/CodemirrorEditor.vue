@@ -112,7 +112,8 @@ function onDocumentLink(href: unknown) {
     void openEditorLink(href)
 }
 
-const mermaidTheme = computed<MermaidTheme>(() => wb.effectiveTheme === 'night' ? 'dark' : 'light')
+const mermaidTheme = computed<MermaidTheme>(() => wb.effectiveTheme === 'marvel'
+  ? 'marvel' : wb.effectiveTheme === 'night' ? 'dark' : 'light')
 watch(mermaidTheme, theme => editor?.setMermaidTheme(theme))
 
 // ------------------------------------------------------------------ 派生信息：预览、大纲、字数
@@ -398,7 +399,7 @@ async function exportDocument(format: 'pdf' | 'docx') {
     if (format === 'pdf') {
       const html = await buildPrintHtml({
         markdown,
-        // Night 是屏幕主题，打印一律用浅色
+        // Night 和 Marvel 是屏幕主题，打印一律用浅色
         theme: wb.effectiveTheme === 'newsprint' ? 'newsprint' : 'github',
         baseDir: docPath ? path.dirname(docPath) : fileTree.currentWorkspacePath,
         title,
@@ -508,6 +509,7 @@ function runCommand(id: string) {
     case 'theme.github': wb.setTheme('github'); break
     case 'theme.newsprint': wb.setTheme('newsprint'); break
     case 'theme.night': wb.setTheme('night'); break
+    case 'theme.marvel': wb.setTheme('marvel'); break
     case 'theme.followSystem': wb.followSystem = !wb.followSystem; break
     case 'theme.toggleDark': wb.toggleDark(); break
     case 'theme.articleStyle':

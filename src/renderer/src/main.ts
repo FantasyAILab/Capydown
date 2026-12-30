@@ -10,6 +10,7 @@ import 'codemirror/lib/codemirror.css'
 import '@renderer/assets/index.css'
 import '@renderer/assets/less/theme.less'
 import '@renderer/assets/workbench.css'
+import '@renderer/assets/marvel-theme.css'
 
 import 'codemirror/mode/css/css'
 import 'codemirror/mode/javascript/javascript'

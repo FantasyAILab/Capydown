@@ -114,7 +114,7 @@ const api = {
     }),
   clipboardWriteText: (text: string) => ipcRenderer.invoke('clipboard:write-text', text),
   /** 记录当前主题的窗口底色（下次启动的 BrowserWindow.backgroundColor） */
-  setBootTheme: (theme: 'light' | 'paper' | 'dark') =>
+  setBootTheme: (theme: 'light' | 'paper' | 'dark' | 'marvel') =>
     ipcRenderer.send('app:set-boot-theme', theme),
 
   // 用 Capydown 打开（系统「打开方式」/ 命令行参数）

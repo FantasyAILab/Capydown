@@ -29,7 +29,7 @@ Capydown 只解决一个问题：**让公众号作者安静地写，一键排好
 
 - [x] CodeMirror 6 实时预览编辑器，文件逐字节往返
 - [x] 源代码模式、文件 / 大纲侧边栏、专注与打字机模式、快速打开、命令面板
-- [x] GitHub / Newsprint / Night 编辑器主题，跟随系统深色模式
+- [x] GitHub / Newsprint / Night / Marvel 编辑器主题，跟随系统深色模式
 - [x] 粘贴 / 拖入图片保存到 `assets/`
 - [x] 公众号预览面板、复制到公众号（本地图片提醒）、导出 Markdown
 - [x] AI 发布前校对、标题 + 摘要；Claude 与 OpenAI 兼容接口

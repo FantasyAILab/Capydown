@@ -4,7 +4,7 @@ import CodemirrorEditor from '@renderer/views/CodemirrorEditor.vue'
 import Welcome from '@renderer/views/Welcome.vue'
 import emitter from './utils/event';
 import { useStore, useWorkspaceStore } from '@renderer/stores'
-import { useWorkbenchStore } from '@renderer/stores/workbench'
+import { isDarkEditorTheme, useWorkbenchStore } from '@renderer/stores/workbench'
 import { APP_DISPLAY_NAME } from '../../shared/brand'
 import { markAppReady } from './utils/boot'
 import { useDocument } from '@renderer/composables/useDocument'
@@ -18,15 +18,15 @@ const doc = useDocument()
 const stopCloseSave = window.$api.onCloseSave(doc.flushSave)
 onBeforeUnmount(stopCloseSave)
 
-// 编辑器主题（GitHub / Newsprint / Night，可跟随系统深色模式）作用于整个应用，欢迎页也一样
+// 编辑器主题（GitHub / Newsprint / Night / Marvel，可跟随系统深色模式）作用于整个应用，欢迎页也一样
 watch(() => wb.effectiveTheme, (theme) => {
   const root = document.documentElement
   root.dataset.lbTheme = theme
-  root.classList.remove('lb-boot-dark', 'lb-boot-paper') // index.html 启动期间的临时底色
+  root.classList.remove('lb-boot-dark', 'lb-boot-paper', 'lb-boot-marvel') // index.html 启动期间的临时底色
   // 下次启动时窗口底色与主题一致（主进程 BrowserWindow.backgroundColor），避免闪白
-  window.$api.setBootTheme?.(theme === 'night' ? 'dark' : theme === 'newsprint' ? 'paper' : 'light')
-  store.isDark = theme === 'night'
-}, { immediate: true })
+  window.$api.setBootTheme?.(theme === 'marvel' ? 'marvel' : theme === 'night' ? 'dark' : theme === 'newsprint' ? 'paper' : 'light')
+  store.isDark = isDarkEditorTheme(theme)
+}, { immediate: true, flush: 'sync' })
 
 const {
   exportEditorContent2HTML,
