@@ -27,7 +27,7 @@ import {
 import * as path from 'path'
 import * as fs from 'fs/promises'
 import { existsSync } from 'fs'
-import { ASSET_DIR, assetFileName, markdownImagePath, uniqueAssetName } from '../shared/image-asset'
+import { assetDirectory, assetFileName, markdownImagePath, uniqueAssetName } from '../shared/image-asset'
 
 export function listenForCloseSave(win: BrowserWindow, acknowledge: (id: number, result: CloseSaveResult) => void) {
   const onReply = (event: Electron.IpcMainEvent, id: number, result: CloseSaveResult) => {
@@ -164,8 +164,8 @@ export const initIpcMain = () => {
     }
   })
 
-  // 粘贴 / 拖入的图片保存到「文档所在目录/assets/」，返回写进 Markdown 的相对路径
-  ipcMain.handle('save-image-asset', async (_, { docPath, fileName, mime, base64 }) => {
+  // 粘贴 / 拖入的图片保存到文档下的指定目录，返回写进 Markdown 的相对路径
+  ipcMain.handle('save-image-asset', async (_, { docPath, fileName, mime, base64, rule }) => {
     if (typeof docPath !== 'string' || !path.isAbsolute(docPath))
       throw new Error('请先打开一篇文档再插入图片')
     if (typeof base64 !== 'string' || !base64)
@@ -173,11 +173,16 @@ export const initIpcMain = () => {
     const data = Buffer.from(base64.replace(/^data:[^;]+;base64,/, ''), 'base64')
     if (data.length > 50 * 1024 * 1024)
       throw new Error('图片超过 50 MB')
-    const dir = path.join(path.dirname(docPath), ASSET_DIR)
-    await fs.mkdir(dir, { recursive: true })
+    const relative = assetDirectory(docPath, rule)
+    let dir = path.dirname(docPath)
+    for (const segment of relative.split('/')) {
+      dir = path.join(dir, segment)
+      await fs.mkdir(dir, { recursive: true })
+      if ((await fs.lstat(dir)).isSymbolicLink()) throw new Error('图片目录不能是符号链接')
+    }
     const name = uniqueAssetName(assetFileName(String(fileName ?? ''), String(mime ?? '')), n => existsSync(path.join(dir, n)))
     await fs.writeFile(path.join(dir, name), data, { flag: 'wx' })
-    return markdownImagePath(ASSET_DIR, name)
+    return markdownImagePath(relative, name)
   })
 
   ipcMain.handle('read-pdf-as-base64', async (_, { filePath }) => {

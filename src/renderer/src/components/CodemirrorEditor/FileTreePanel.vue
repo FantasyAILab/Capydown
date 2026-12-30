@@ -173,7 +173,7 @@ const handleMoveNode = async (sourceNode: FileNode, targetNode: FileNode) => {
   if (!await doc.flushSave()) return
   const result = await fileTreeStore.moveNode(sourceNode, targetNode)
   if (result)
-    doc.pathChanged(sourceNode.path, result)
+    await doc.documentMoved(sourceNode.path, result)
 }
 
 // 复制节点

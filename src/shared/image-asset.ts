@@ -1,9 +1,15 @@
-/**
- * 粘贴 / 拖入图片保存到文档旁的 assets 文件夹（Typora「复制图片到 ./assets」的做法）。
- * 这里只放纯函数（文件名生成），读写磁盘在主进程 ipc.ts。
- */
+import { fileStem } from './file-types'
 
 export const ASSET_DIR = 'assets'
+
+export function assetDirectory(docPath: string, rule = './assets'): string {
+  const stem = fileStem(docPath).replace(/[^\p{L}\p{N}._ -]/gu, '-').replace(/^[. ]+|[. ]+$/g, '') || 'document'
+  const dir = (rule.trim() || ASSET_DIR).replace(/\\/g, '/').replace(/^\.\//, '')
+    .replaceAll('${filename}', stem)
+  if (dir.split('/').some(part => !part || /[. ]$|^ |[<>:"|?*%#\x00-\x1F]|\$\{/.test(part)))
+    throw new Error('请使用文档下的相对图片目录，不能包含 .. 或特殊字符')
+  return dir
+}
 
 const MIME_EXT: Record<string, string> = {
   'image/png': 'png',
@@ -57,7 +63,7 @@ export function uniqueAssetName(name: string, exists: (candidate: string) => boo
   return `${stem}-${Date.now()}${ext}`
 }
 
-/** 写进 Markdown 的相对路径（文件名已去掉空白和括号，无需再编码） */
+/** 写进 Markdown 的相对路径 */
 export function markdownImagePath(dir: string, name: string): string {
-  return `${dir}/${name}`
+  return (dir + '/' + name).replace(/[\s()[\]'&]/g, c => '%' + c.charCodeAt(0).toString(16))
 }

@@ -14,13 +14,11 @@ export function isLocalImageSrc(src: string): boolean {
 
 /** 把图片地址解析成磁盘上的绝对路径；baseDir 一般是当前文档所在目录 */
 export function resolveLocalImagePath(src: string, baseDir: string): string {
-  let p = src
+  let p = src.replace(/[?#].*$/, '')
   try {
-    p = decodeURI(src.replace(/^file:\/\//, ''))
+    p = decodeURIComponent(p.replace(/^file:\/\//, ''))
   }
   catch {}
-  // 去掉 Markdown 图片里可能带的 ?query / #hash
-  p = p.replace(/[?#].*$/, '')
   return path.isAbsolute(p) ? p : path.join(baseDir, p)
 }
 

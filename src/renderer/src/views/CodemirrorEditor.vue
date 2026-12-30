@@ -223,7 +223,7 @@ function uploaded(imageUrl: string) {
   toast.success(`图片上传成功`)
 }
 
-/** 默认图床 = 本地：像 Typora 一样把图片复制到「文档所在目录/assets/」，写入相对路径 */
+/** 默认图床 = 本地：像 Typora 一样把图片复制到文档下的指定目录，写入相对路径 */
 function isLocalImageHost() {
   const host = localStorage.getItem(`imgHost`) || `default`
   return host === `default`
@@ -233,7 +233,7 @@ async function saveImageLocally(file: File, base64: string): Promise<string> {
   const docPath = store.currentFilePath || wb.docPath
   if (!isWritableDocument(docPath))
     throw new Error(`请先打开一篇 Markdown 文档再插入图片`)
-  return window.$api.saveImageAsset(docPath, file.name, file.type, base64)
+  return window.$api.saveImageAsset(docPath, file.name, file.type, base64, wb.imageFolder)
 }
 
 async function uploadImage(file: File, insert = true): Promise<string | undefined> {

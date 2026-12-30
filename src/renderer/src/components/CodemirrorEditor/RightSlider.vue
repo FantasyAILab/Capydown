@@ -72,6 +72,16 @@ const formatOptions = ref<Format[]>([`rgb`, `hex`, `hsl`, `hsv`])
         </label>
       </section>
 
+      <section class="lb-prefs-section">
+        <h2>本地图片目录</h2>
+        <input v-model.trim="wb.imageFolder" class="w-full rounded border bg-transparent p-2" list="image-folders" placeholder="./assets" aria-label="本地图片目录">
+        <datalist id="image-folders">
+          <option value="./assets" />
+          <option value="./${filename}.assets" />
+        </datalist>
+        <p class="lb-prefs-note">相对于当前文档，可填写子目录。${filename} 代表不含扩展名的文档名。</p>
+      </section>
+
       <section id="lb-prefs-ai" class="lb-prefs-section">
         <AISettings />
       </section>

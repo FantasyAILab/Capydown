@@ -28,6 +28,7 @@ const emptyStats: TextStats = {
 
 export const useWorkbenchStore = defineStore('workbench', () => {
   // ------------------------------------------------------------- 布局与模式
+  const imageFolder = useStorage('lb-image-folder', './assets')
   const sidebarOpen = useStorage('lb-sidebar-open', true)
   const sidebarTab = useStorage<'files' | 'outline'>('lb-sidebar-tab', 'files')
   const sidebarWidth = useStorage('lb-sidebar-width', 260)
@@ -99,6 +100,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   }))
 
   return {
+    imageFolder,
     sidebarOpen,
     sidebarTab,
     sidebarWidth,

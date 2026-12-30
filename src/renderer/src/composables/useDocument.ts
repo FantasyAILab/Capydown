@@ -11,6 +11,7 @@ import { useStore, useWorkspaceStore } from '@renderer/stores'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { fileTypeOf, isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
+import { movedImageChanges } from '../editor/image-links'
 import emitter from '../utils/event'
 
 let navigation = 0
@@ -430,7 +431,38 @@ export function useDocument() {
     }
     wb.docPath = next
     store.currentFilePath = next
-    if (isWritableDocument(next)) remember(next)
+    if (isWritableDocument(next)) {
+      remember(next)
+      editor()?.refreshDocumentPath()
+    }
+  }
+
+  async function documentMoved(original: string, target: string) {
+    pathChanged(original, target)
+    if (!isWritableDocument(target)) return
+    try {
+      const snapshot = wb.docPath === target ? null : await fileTree.readFileContent(target)
+      const view = wb.docPath === target ? editor()?.view : undefined
+      const source = view?.state.doc.toString() ?? snapshot?.content
+      if (source == null) return
+      const changes = movedImageChanges(source, original, target)
+      if (!changes.length || !window.confirm('是否更新相对图片路径？图片将保留在原目录。')) return
+      if (view) {
+        view.dispatch({ changes })
+        await flushSave()
+      }
+      else if (snapshot) {
+        let content = source
+        for (const { from, to, insert } of changes.reverse())
+          content = content.slice(0, from) + insert + content.slice(to)
+        const saved = await fileTree.updateFileContent(target, content, snapshot.fingerprint)
+        if (!saved?.ok) throw new Error('文件已更改或无法保存')
+        editor()?.sessions.remove(target)
+      }
+    }
+    catch (error) {
+      toast.error('文档已移动，图片路径更新失败：' + error)
+    }
   }
 
   async function trashNode(node: FileNode) {
@@ -445,5 +477,5 @@ export function useDocument() {
     return true
   }
 
-  return { openFile, saveAs, fileNode, flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, trashNode, recentFiles }
+  return { openFile, saveAs, fileNode, flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, documentMoved, trashNode, recentFiles }
 }

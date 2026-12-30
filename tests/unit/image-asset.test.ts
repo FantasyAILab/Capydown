@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assetFileName, markdownImagePath, uniqueAssetName } from '../../src/shared/image-asset'
+import { assetDirectory, assetFileName, markdownImagePath, uniqueAssetName } from '../../src/shared/image-asset'
 
 const now = new Date(2026, 10, 1, 9, 5, 7)
 
@@ -27,5 +27,19 @@ describe('image assets (paste / drop → ./assets)', () => {
 
   it('builds the relative markdown path', () => {
     expect(markdownImagePath('assets', 'a.png')).toBe('assets/a.png')
+  })
+})
+
+describe('document-relative image folders', () => {
+  it('resolves presets and custom subfolders', () => {
+    expect(assetDirectory('/work/a.md')).toBe('assets')
+    expect(assetDirectory('/work/a.md', './assets')).toBe('assets')
+    expect(assetDirectory('C:\\work\\my.note.md', './${filename}.assets')).toBe('my.note.assets')
+    expect(assetDirectory('/work/a#.md', 'media/${filename}/photos')).toBe('media/a-/photos')
+    expect(markdownImagePath('my photos', 'x.png')).toBe('my%20photos/x.png')
+  })
+
+  it.each(['../escape', 'photos/../x', '..\\escape', '/outside', 'C:\\temp', '${unknown}'])('rejects %s', rule => {
+    expect(() => assetDirectory('/w/a.md', rule)).toThrow()
   })
 })
