@@ -12,3 +12,14 @@ export type SaveResult = SavedDocument | {
 }
 
 export type SaveConflictChoice = 'reload' | 'overwrite' | 'copy' | 'cancel'
+
+export interface RecoveryEntry {
+  id: string
+  createdAt: number
+  kind: 'draft' | 'saved'
+}
+
+export interface RecoveryDraft extends RecoveryEntry {
+  content: string
+  baseline: string
+}

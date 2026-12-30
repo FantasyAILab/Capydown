@@ -1,3 +1,4 @@
+import { atomicWrite } from './atomic-write'
 import { createHash } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
@@ -27,7 +28,7 @@ export async function saveDocument(file: string, content: string, expected: stri
   if (diskFingerprint !== expected)
     return { ok: false, conflict: true, diskContent: disk?.content ?? null, diskFingerprint }
 
-  await fs.writeFile(file, content, { flag: disk ? 'w' : 'wx' })
+  await atomicWrite(file, content, !disk)
   return { ok: true, path: file, fingerprint: fingerprint(content) }
 }
 
@@ -36,7 +37,7 @@ export async function saveConflictCopy(file: string, content: string): Promise<S
   for (let i = 1; ; i++) {
     const copy = path.join(dir, `${name} (冲突副本 ${i})${ext}`)
     try {
-      await fs.writeFile(copy, content, { flag: 'wx' })
+      await atomicWrite(copy, content, true)
       return { ok: true, path: copy, fingerprint: fingerprint(content) }
     }
     catch (error) {

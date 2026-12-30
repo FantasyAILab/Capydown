@@ -56,3 +56,26 @@ it('creates unique sibling copies preserving the extension and external version'
   expect(await readDocument(second.path)).toEqual({ content: 'two', fingerprint: second.fingerprint })
   expect(await fs.readFile(file, 'utf8')).toBe('original')
 })
+
+it('preserves permissions and replaces the original inode only after a complete write', async () => {
+  await fs.chmod(file, 0o640)
+  const original = await fs.open(file, 'r')
+  try {
+    await saveDocument(file, 'replacement', (await readDocument(file)).fingerprint)
+    expect(await original.readFile('utf8')).toBe('original')
+    expect(await fs.readFile(file, 'utf8')).toBe('replacement')
+    if (process.platform !== 'win32') expect((await fs.stat(file)).mode & 0o777).toBe(0o640)
+    expect(await fs.readdir(dir)).toHaveLength(1)
+  }
+  finally {
+    await original.close()
+  }
+})
+
+it('cleans up a failed publication without changing the destination', async () => {
+  const { atomicWrite } = await import('../../src/main/atomic-write')
+  await expect(atomicWrite(file, 'partial', true)).rejects.toMatchObject({ code: 'EEXIST' })
+  await expect(atomicWrite(dir + '/.', 'partial')).rejects.toThrow()
+  expect(await fs.readFile(file, 'utf8')).toBe('original')
+  expect(await fs.readdir(dir)).toHaveLength(1)
+})

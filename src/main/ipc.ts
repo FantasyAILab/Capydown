@@ -4,7 +4,8 @@ import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy } from '../shared/file-transfer'
 import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
 import type { MarkdownImportResult } from '../shared/markdown-import'
-import { ipcMain, dialog, BrowserWindow, shell } from 'electron'
+import { createRecoveryStore } from './recovery'
+import { app, ipcMain, dialog, BrowserWindow, shell } from 'electron'
 import { 
   writeContent2File, 
   updateContent2File, 
@@ -201,8 +202,34 @@ export const initIpcMain = () => {
     }
   })
 
+  const recovery = createRecoveryStore(path.join(app.getPath('userData'), 'recovery-drafts'))
+  ipcMain.handle('recovery:list', (_, file) => recovery.list(file))
+  ipcMain.handle('recovery:read', (_, file, id) => recovery.read(file, id))
+  ipcMain.handle('recovery:discard', (_, file, id) => recovery.discard(file, id))
+  ipcMain.handle('recovery:checkpoint', (_, file, content, baseline) =>
+    recovery.record(file, content, baseline, 'draft'))
+  ipcMain.handle('recovery:prompt', async (event, file) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return 'later'
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      message: `“${path.basename(file)}”有未保存的本地草稿，是否恢复？`,
+      detail: '恢复后可手动保存，磁盘上的内容不会立即改变。',
+      buttons: ['恢复草稿', '稍后', '丢弃草稿'],
+      cancelId: 1,
+    })
+    return ['restore', 'later', 'discard'][response]
+  })
+
   ipcMain.handle('update-file', async (_, { filePath, content, expected }) => {
-    return updateContent2File(path.dirname(filePath), path.basename(filePath), content, expected)
+    // Recovery storage failure must never block a real save.
+    const warn = (error: unknown) => console.warn('Recovery write failed', error)
+    if (expected)
+      await recovery.record(filePath, content, expected, 'draft').catch(warn)
+    const result = await updateContent2File(path.dirname(filePath), path.basename(filePath), content, expected)
+    if (typeof result !== 'string' && result.ok)
+      await recovery.record(filePath, content, result.fingerprint, 'saved').catch(warn)
+    return result
   })
 
   ipcMain.handle('save-conflict-copy', (_, { filePath, content }) => saveConflictCopy(filePath, content))

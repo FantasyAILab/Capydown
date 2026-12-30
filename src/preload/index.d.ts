@@ -1,4 +1,4 @@
-import type { DocumentSnapshot, SavedDocument, SaveConflictChoice, SaveResult } from '../shared/document-version'
+import type { RecoveryEntry, RecoveryDraft, DocumentSnapshot, SavedDocument, SaveConflictChoice, SaveResult } from '../shared/document-version'
 import type { ConflictStrategy, TransferResult } from '../shared/file-transfer'
 
 interface FileNodeData {
@@ -51,6 +51,11 @@ interface CapydownAPI {
   readPdfAsBase64: (filePath: string) => Promise<string>
   updateFile(filePath: string, content: string): Promise<string>
   updateFile(filePath: string, content: string, expected: string | null): Promise<SaveResult>
+  listRecovery: (file: string) => Promise<RecoveryEntry[]>
+  readRecovery: (file: string, id: string) => Promise<RecoveryDraft>
+  discardRecovery: (file: string, id: string) => Promise<void>
+  checkpointRecovery: (file: string, content: string, baseline: string) => Promise<void>
+  promptRecovery: (file: string) => Promise<'restore' | 'later' | 'discard'>
   resolveSaveConflict: (filePath: string, deleted: boolean) => Promise<SaveConflictChoice>
   saveConflictCopy: (filePath: string, content: string) => Promise<SavedDocument>
   moveFileOrFolder: (sourcePath: string, targetPath: string, strategy?: ConflictStrategy) => Promise<TransferResult>

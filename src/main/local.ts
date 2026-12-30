@@ -3,6 +3,7 @@
  */
 
 import type { ConflictStrategy } from '../shared/file-transfer'
+import { atomicWrite } from './atomic-write'
 import { saveDocument } from './document-version'
 import { transferNode } from './file-transfer'
 import * as fs from 'fs';
@@ -60,7 +61,7 @@ export const writeContent2File = async (dirname: string, filename: string, conte
     const filePath = path.join(dirname, filename);
     const ifFileExist = await checkIfFileExist(filePath);
     if (!ifFileExist) {
-      await promiseFs.writeFile(filePath, content, { encoding: 'utf-8' });
+      await atomicWrite(filePath, content, true)
       return filePath;
     }
     return '';
@@ -75,7 +76,7 @@ export const updateContent2File = async (dirname: string, filename: string, cont
   if (expected !== undefined) return saveDocument(filePath, content, expected)
   // Legacy post API returns a path or an empty string.
   try {
-    await promiseFs.writeFile(filePath, content, { encoding: 'utf-8' });
+    await atomicWrite(filePath, content)
     return filePath;
   } catch(e) {
     console.log('writeFile error', dirname, filename, e);

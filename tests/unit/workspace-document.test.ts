@@ -49,7 +49,10 @@ describe('workspace document navigation', () => {
     vi.stubGlobal('useStorage', (_key: string, value: string[]) => ref(value))
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => null), setItem: vi.fn() })
     vi.stubGlobal('toast', { error: vi.fn(), success: vi.fn() })
-    vi.stubGlobal('window', { $api: { resolveSaveConflict: vi.fn(), saveConflictCopy: vi.fn() } })
+    vi.stubGlobal('window', { $api: {
+      listRecovery: vi.fn().mockResolvedValue([]), readRecovery: vi.fn(), discardRecovery: vi.fn(),
+      promptRecovery: vi.fn(), checkpointRecovery: vi.fn().mockResolvedValue(undefined),
+      resolveSaveConflict: vi.fn(), saveConflictCopy: vi.fn() } })
     wb.docFingerprint = 'base'
     wb.autosavePaused = false
     tree.fileTree = []
@@ -66,6 +69,32 @@ describe('workspace document navigation', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it.each(['restore', 'discard', 'later'] as const)('handles recovery choice %s before loading', async (choice) => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const api = window.$api
+    const entry = { kind: 'draft' as const, id: 'id', createdAt: 42 }
+    vi.mocked(api.listRecovery).mockResolvedValue([entry])
+    vi.mocked(api.readRecovery).mockResolvedValue({ ...entry, baseline: 'old', content: 'unsaved' })
+    vi.mocked(api.promptRecovery).mockResolvedValue(choice)
+    tree.readFileContent.mockResolvedValue(snapshot('disk'))
+    await useDocument().openNode(file('/A/recover.md'))
+    expect(editor.value).toBe(choice === 'restore' ? 'unsaved' : 'disk')
+    expect(wb.docFingerprint).toBe(choice === 'restore' ? 'old' : 'version-disk')
+    expect(wb.dirty).toBe(choice === 'restore')
+    expect(api.discardRecovery).toHaveBeenCalledTimes(Number(choice === 'discard'))
+    expect(tree.updateFileContent).not.toHaveBeenCalled()
+  })
+
+  it('checkpoints edits while autosave is paused', async () => {
+    vi.useFakeTimers()
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    wb.autosavePaused = true
+    useDocument().markDirty()
+    await vi.advanceTimersByTimeAsync(2100)
+    expect(window.$api.checkpointRecovery).toHaveBeenCalledWith(wb.docPath, 'current', 'base')
+    expect(tree.updateFileContent).not.toHaveBeenCalled()
   })
 
   it.each(['md', 'MARKDOWN', 'mdown', 'mkd', 'MkDn'])('loads and saves .%s as Markdown', async (ext) => {

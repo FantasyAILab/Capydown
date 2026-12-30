@@ -16,6 +16,7 @@ let navigation = 0
 let pendingWorkspaceChange: number | undefined
 let saving: Promise<boolean> | undefined
 const SAVE_DELAY = 600
+let checkpointTimer: ReturnType<typeof setTimeout> | undefined
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 
 /** 每载入一次文件 +1，供界面刷新预览 / 大纲 / 字数 */
@@ -32,6 +33,26 @@ export function useDocument() {
   const workspace = useWorkspaceStore()
 
   const editor = () => store.editor as unknown as MarkdownEditor | null
+
+  async function discardCheckpoint(path: string) {
+    const [latest] = await window.$api.listRecovery(path)
+    if (latest?.kind === 'draft') await window.$api.discardRecovery(path, latest.id)
+  }
+
+  async function checkRecovery(path: string, diskContent: string) {
+    try {
+      const [latest] = await window.$api.listRecovery(path)
+      if (latest?.kind !== 'draft') return
+      const draft = await window.$api.readRecovery(path, latest.id)
+      const choice = draft.content === diskContent ? 'discard' : await window.$api.promptRecovery(path)
+      if (choice === 'restore') return draft
+      if (choice === 'discard') await window.$api.discardRecovery(path, latest.id)
+    }
+    catch (error) {
+      console.warn('Cannot check recovery draft', error)
+    }
+    return undefined
+  }
 
   async function writeDirtyDocument() {
     const ed = editor()
@@ -55,6 +76,7 @@ export function useDocument() {
           continue
         }
         if (choice === 'reload' && result.diskContent !== null && ed.getValue() === content) {
+          void discardCheckpoint(path).catch(console.warn)
           ed.loadDocument(result.diskContent)
           wb.docFingerprint = result.diskFingerprint
           wb.autosavePaused = false
@@ -69,6 +91,7 @@ export function useDocument() {
         }
         result = await window.$api.saveConflictCopy(path, content)
         if (!active()) return false
+        void discardCheckpoint(path).catch(console.warn)
         path = result.path
         wb.docPath = path
         store.currentFilePath = path
@@ -97,6 +120,8 @@ export function useDocument() {
 
   function flushSave(): Promise<boolean> {
     clearTimeout(saveTimer)
+    clearTimeout(checkpointTimer)
+    checkpointTimer = undefined
     if (saving)
       return saving
     if (!wb.dirty)
@@ -116,6 +141,15 @@ export function useDocument() {
     if (!wb.docPath || store.currentFileType !== 'markdown')
       return
     wb.dirty = true
+    // Throttle independently of debounced autosave, including during continuous typing.
+    if (!checkpointTimer) {
+      checkpointTimer = setTimeout(() => {
+        checkpointTimer = undefined
+        const ed = editor()
+        if (ed && wb.dirty && !wb.saving && wb.docFingerprint)
+          void window.$api.checkpointRecovery(wb.docPath, ed.getValue(), wb.docFingerprint).catch(console.warn)
+      }, 2000)
+    }
     clearTimeout(saveTimer)
     if (!wb.autosavePaused) saveTimer = setTimeout(flushSave, SAVE_DELAY)
   }
@@ -137,6 +171,8 @@ export function useDocument() {
       const snapshot = type === 'markdown' || type === 'other' ? await fileTree.readFileContent(node.path) : null
       if (request !== navigation || ed !== editor())
         return false
+      const draft = type === 'markdown' && snapshot ? await checkRecovery(node.path, snapshot.content) : undefined
+      if (request !== navigation || ed !== editor()) return false
       if (wb.dirty && !await flushSave()) {
         if (request === navigation)
           fileTree.selectNode(fileTree.findNodeByPath(fileTree.fileTree, wb.docPath))
@@ -147,10 +183,10 @@ export function useDocument() {
       store.currentFileType = type
       store.currentFilePath = node.path
       wb.docPath = node.path
-      wb.docFingerprint = snapshot?.fingerprint ?? null
-      wb.autosavePaused = false
-      ed.loadDocument(snapshot?.content ?? '', !isWritableDocument(node.path))
-      wb.dirty = false
+      wb.docFingerprint = draft?.baseline ?? snapshot?.fingerprint ?? null
+      wb.autosavePaused = !!draft
+      ed.loadDocument(draft?.content ?? snapshot?.content ?? '', !isWritableDocument(node.path))
+      wb.dirty = !!draft
       if (type === 'markdown')
         remember(node.path)
       loadedTick.value++
