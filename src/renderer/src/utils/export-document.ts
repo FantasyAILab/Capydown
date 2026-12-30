@@ -178,3 +178,37 @@ ${doc.body.innerHTML}
 </body>
 </html>`
 }
+
+/** Word accepts raster images. Keep the source as the key so a failed diagram
+ * cannot shift the remaining pictures onto the wrong fences. */
+export async function renderWordDiagrams(markdown: string): Promise<Record<string, string>> {
+  const diagrams: Record<string, string> = Object.create(null)
+  if (!/mermaid/i.test(markdown)) return diagrams
+  for (const code of new Set(parsePrintMarkdown(markdown).mermaidSources)) {
+    try {
+      const svg = await renderMermaid(code, 'neutral')
+      const root = new DOMParser().parseFromString(svg, 'text/html').querySelector('svg')
+      if (!root) continue
+      const { width, height } = root.viewBox.baseVal
+      if (!(width > 0 && height > 0)) continue
+      const scale = Math.min(2, 4096 / Math.max(width, height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(width * scale))
+      canvas.height = Math.max(1, Math.round(height * scale))
+      root.setAttribute('width', String(canvas.width))
+      root.setAttribute('height', String(canvas.height))
+      root.style.maxWidth = 'none'
+      const image = new Image()
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(root))}`
+      await image.decode()
+      const context = canvas.getContext('2d')
+      if (!context) continue
+      context.drawImage(image, 0, 0)
+      diagrams[code] = canvas.toDataURL('image/png')
+    }
+    catch {
+      // The Word builder retains the source and reports every missing diagram.
+    }
+  }
+  return diagrams
+}

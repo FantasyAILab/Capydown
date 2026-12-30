@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'url'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import { markdownToDocx, MAX_IMAGE_WIDTH_PX, resolveImagePath } from '../../src/main/export/docx'
@@ -145,5 +146,57 @@ describe.runIf(posixPaths)('markdown → docx', () => {
     const styles = await zip.file('word/styles.xml')!.async('string')
     expect(styles).toContain('w:eastAsia="宋体"')
     expect(styles).toContain('w:eastAsia="黑体"')
+  })
+})
+
+describe('Word export fidelity', () => {
+  const url = 'data:image/png;base64,' + PNG_1x1.toString('base64')
+
+  it('embeds pre-rendered Mermaid PNGs and reports failed diagrams without losing their source', async () => {
+    const warnings: string[] = []
+    const xml = await documentXml(await markdownToDocx('~~~mermaid\nbad\n~~~\n\n~~~Mermaid\ngraph TD; A-->B\n~~~', {
+      diagrams: { bad: 'data:image/png;base64,AAAA', 'graph TD; A-->B': url }, warnings,
+    }))
+    expect(xml.match(/<pic:pic /g)).toHaveLength(1)
+    expect(xml).toContain('bad')
+    expect(xml).not.toContain('graph TD')
+    expect(warnings).toEqual([expect.stringContaining('Mermaid')])
+  })
+
+  it('embeds HTML images in order with relative, file and data sources and respects widths', async () => {
+    const warnings: string[] = []
+    const read: string[] = []
+    const md = `before <img alt="A &amp; B" src="a.png" width="123"> after
+
+<div><img src='${pathToFileURL('/docs/b c.png').href}' style="width: 95px"><img src="${url}"></div>`
+    const xml = await documentXml(await markdownToDocx(md, {
+      warnings, baseDir: '/docs', readLocal: async path => { read.push(path); return fakePng(400, 200) },
+    }))
+    if (posixPaths) expect(read).toEqual(['/docs/a.png', '/docs/b c.png'])
+    expect(xml.match(/<pic:pic /g)).toHaveLength(3)
+    expect(xml).toMatch(/before[\s\S]*A &amp; B[\s\S]*after/)
+    for (const width of [123, 95]) expect(xml).toContain(`cx="${width * 9525}"`)
+    expect(warnings).toEqual([])
+  })
+
+  it('shares valid bookmark targets between direct links and TOC entries, including encoded fragments', async () => {
+    const markdown = '[TOC]\n\n[A](#some-heading) [B](#%E7%AB%A0)\n\n# Some heading\n\n# 章'
+    const xml = await documentXml(await markdownToDocx(markdown))
+    const ids = Array.from(xml.matchAll(/<w:bookmarkStart [^>]*w:name="([^"]+)"/g), m => m[1])
+    expect(new Set(ids).size).toBe(2)
+    for (const id of ids) {
+      expect(id).toMatch(/^[A-Za-z]\w{0,39}$/)
+      expect(xml.split(`w:anchor="${id}"`)).toHaveLength(3)
+    }
+  })
+
+  it('reports lost HTML structure, missing images and unknown anchors', async () => {
+    const warnings: string[] = []
+    const xml = await documentXml(await markdownToDocx('<table><tr><td>cell</td></tr></table>\n\n[link](#missing) ![alt](lost.png)', {
+      warnings, readLocal: async () => Buffer.alloc(0),
+    }))
+    expect(xml).toContain('cell')
+    expect(xml).toContain('[图片：alt]')
+    expect(warnings).toEqual([expect.stringContaining('HTML'), expect.stringContaining('#missing'), expect.stringContaining('alt')])
   })
 })

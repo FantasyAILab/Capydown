@@ -130,8 +130,8 @@ const api = {
     ipcRenderer.invoke('export:html', { html, docPath, title }),
   exportPdf: (html: string, docPath?: string, title?: string) =>
     ipcRenderer.invoke('export:pdf', { html, docPath, title }),
-  exportDocx: (markdown: string, docPath?: string, title?: string) =>
-    ipcRenderer.invoke('export:docx', { markdown, docPath, title }),
+  exportDocx: (markdown: string, docPath?: string, title?: string, diagrams?: Record<string, string>) =>
+    ipcRenderer.invoke('export:docx', { markdown, docPath, title, diagrams }),
   showExportedFile: (filePath: string) =>
     ipcRenderer.invoke('export:show-in-folder', { filePath }),
 

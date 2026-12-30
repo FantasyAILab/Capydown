@@ -60,7 +60,7 @@ function withTheme<T>(theme: MermaidTheme | 'neutral', render: () => Promise<T>)
   const result = pending.then(() => {
     mermaid.initialize(theme === 'marvel'
       ? { startOnLoad: false, ...marvelConfig }
-      : { startOnLoad: false, theme: theme === 'light' ? 'default' : theme })
+      : { startOnLoad: false, theme: theme === 'light' ? 'default' : theme, ...(theme === 'neutral' && { htmlLabels: false }) })
     return render()
   })
   pending = result.then(() => {}, () => {})

@@ -46,7 +46,7 @@ import { toBase64 } from '@renderer/utils'
 import emitter from '@renderer/utils/event'
 import fileApi, { imageError } from '@renderer/utils/file'
 import { loadLocalImage } from '@renderer/utils/local-image'
-import { buildPrintHtml, buildStandaloneHtml } from '@renderer/utils/export-document'
+import { buildPrintHtml, buildStandaloneHtml, renderWordDiagrams } from '@renderer/utils/export-document'
 import { type MermaidTheme, renderMermaid } from '@renderer/utils/mermaid'
 import * as path from 'path-browserify'
 import { APP_DISPLAY_NAME } from '../../../shared/brand'
@@ -423,7 +423,7 @@ async function exportDocument(format: 'html' | 'pdf' | 'docx') {
   const title = wb.docName || '未命名'
   const label = format === 'docx' ? 'Word' : format.toUpperCase()
   try {
-    let result: { canceled?: boolean, filePath?: string, error?: string }
+    let result: { canceled?: boolean, filePath?: string, error?: string, warnings?: string[] }
     if (format !== 'docx') {
       const buildHtml = format === 'html' ? buildStandaloneHtml : buildPrintHtml
       const html = await buildHtml({
@@ -438,7 +438,7 @@ async function exportDocument(format: 'html' | 'pdf' | 'docx') {
         : await window.$api.exportPdf(html, docPath, title)
     }
     else {
-      result = await window.$api.exportDocx(markdown, docPath, title)
+      result = await window.$api.exportDocx(markdown, docPath, title, await renderWordDiagrams(markdown))
     }
     if (result.canceled)
       return
@@ -447,6 +447,12 @@ async function exportDocument(format: 'html' | 'pdf' | 'docx') {
       return
     }
     const filePath = result.filePath
+    if (result.warnings?.length) {
+      toast.warning(`Word 导出有 ${result.warnings.length} 处内容已简化`, {
+        description: [...new Set(result.warnings)].slice(0, 4).join('；'),
+        duration: 10000,
+      })
+    }
     toast.success(`已导出 ${label}：${path.basename(filePath)}`, {
       duration: 6000,
       action: { label: isMac ? '在访达中显示' : '在文件夹中显示', onClick: () => window.$api.showExportedFile(filePath) },

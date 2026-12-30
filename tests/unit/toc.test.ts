@@ -54,7 +54,7 @@ describe('in-document contents', () => {
     const xml = await zip.file('word/document.xml')!.async('string')
     expect(xml).not.toContain('[ToC]')
     expect(xml).toContain('w:left="420"')
-    for (const id of ['start', 'next', 'start-1']) {
+    for (const id of ['start', 'next', 'Heading_3']) {
       expect(xml).toContain(`w:anchor="${id}"`)
       expect(xml).toContain(`w:name="${id}"`)
     }

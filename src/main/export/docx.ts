@@ -8,6 +8,8 @@
  */
 import { readFile } from 'fs/promises'
 import * as path from 'path'
+import { fileURLToPath } from 'url'
+import { htmlRuns } from './docx-html'
 import {
   AlignmentType,
   Bookmark,
@@ -65,6 +67,8 @@ export interface LoadedImage extends ImageInfo {
 export interface DocxExportOptions {
   /** 解析相对图片路径的目录（文档所在目录） */
   baseDir?: string
+  diagrams?: Record<string, string>
+  warnings?: string[]
   /** 下载网络图片；返回 null 表示失败（默认用全局 fetch，10 秒超时） */
   fetchRemote?: (url: string) => Promise<Buffer | null>
   /** 读取本地文件（测试可替换） */
@@ -90,7 +94,11 @@ async function defaultFetchRemote(url: string): Promise<Buffer | null> {
 export function resolveImagePath(src: string, baseDir: string): string | null {
   if (/^(?:https?:|data:|blob:)/i.test(src))
     return null
-  let p = src.replace(/^file:\/\//i, '')
+  if (/^file:/i.test(src)) {
+    try { return fileURLToPath(src) }
+    catch { return null }
+  }
+  let p = src
   try {
     p = decodeURI(p)
   }
@@ -139,6 +147,9 @@ export interface InlineStyle {
 
 interface Ctx {
   images: Map<string, LoadedImage | null>
+  bookmarks: Map<string, string>
+  diagrams: Map<string, LoadedImage | null>
+  warnings: string[]
   /** 有序列表实例计数：每个列表从 1 开始编号 */
   listInstance: number
 }
@@ -169,8 +180,8 @@ export function textRun(text: string, style: InlineStyle = {}): TextRun {
   })
 }
 
-function imageRun(img: LoadedImage, alt: string): ImageRun {
-  const size = fitImage(img.width, img.height, MAX_IMAGE_WIDTH_PX, MAX_IMAGE_HEIGHT_PX)
+function imageRun(img: LoadedImage, alt: string, pixels = MAX_IMAGE_WIDTH_PX): ImageRun {
+  const size = fitImage(img.width, img.height, Math.min(pixels || MAX_IMAGE_WIDTH_PX, MAX_IMAGE_WIDTH_PX), MAX_IMAGE_HEIGHT_PX)
   return new ImageRun({
     type: img.type,
     data: img.data,
@@ -218,26 +229,41 @@ export function inlineRuns(tokens: Token[] | undefined, style: InlineStyle, ctx:
         const children = inlineRuns(t.tokens, { ...style, link: true }, ctx)
         if (/^(?:https?:|mailto:)/i.test(t.href))
           out.push(new ExternalHyperlink({ link: t.href, children }))
-        else
+        else if (t.href.startsWith('#')) {
+          let id = t.href.slice(1)
+          try { id = decodeURIComponent(id) }
+          catch { /* malformed fragment */ }
+          const anchor = ctx.bookmarks.get(id)
+          if (anchor)
+            out.push(new InternalHyperlink({ anchor, children }))
+          else {
+            ctx.warnings.push(`未找到文内链接：${t.href}`)
+            out.push(...children)
+          }
+        }
+        else {
+          ctx.warnings.push(`链接已转为文字：${t.href}`)
           out.push(...children)
+        }
         break
       }
       case 'image': {
         const img = ctx.images.get(t.href)
         if (img)
-          out.push(imageRun(img, t.text))
-        else
-          out.push(textRun(`[图片：${t.text || t.href}]`, { ...style, italics: true, color: COLOR.muted }))
+          out.push(imageRun(img, t.text, 'pixels' in t ? t.pixels : undefined))
+        else {
+          const label = t.text || (t.href.startsWith('data:') ? '内嵌图片' : t.href)
+          ctx.warnings.push(`图片无法嵌入：${label}`)
+          out.push(textRun(`[图片：${label}]`, { ...style, italics: true, color: COLOR.muted }))
+        }
         break
       }
-      case 'html': {
-        // 行内 HTML：<br> 换行，其余标签去掉只留文字
-        if (/^<br\s*\/?>$/i.test(t.text.trim()))
-          out.push(new TextRun({ text: '', break: 1 }))
-        else if (t.text.replace(/<[^>]*>/g, ''))
-          out.push(textRun(decodeEntities(t.text.replace(/<[^>]*>/g, '')), style))
+      case 'wordHtml':
+        out.push(...inlineRuns(t.tokens, style, ctx))
         break
-      }
+      case 'wordText':
+        out.push(textRun(t.text, style))
+        break
       case 'text':
       case 'escape':
         if ('tokens' in t && t.tokens?.length)
@@ -391,7 +417,7 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
           out.push(new Paragraph({
             indent: { left: depth * INDENT_STEP },
             spacing: { after: 40 },
-            children: [new InternalHyperlink({ anchor: id, children: [textRun(text || id)] })],
+            children: [new InternalHyperlink({ anchor: ctx.bookmarks.get(id)!, children: [textRun(text || id)] })],
           }))
         }
         break
@@ -400,7 +426,7 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
         const runs = inlineRuns(t.tokens, {}, ctx)
         out.push(new Paragraph({
           heading: HEADINGS[Math.min(Math.max(t.depth, 1), 6) - 1],
-          children: id ? [new Bookmark({ id, children: runs })] : runs,
+          children: id ? [new Bookmark({ id: ctx.bookmarks.get(id)!, children: runs })] : runs,
           indent: o.indent ? { left: o.indent } : undefined,
         }))
         break
@@ -447,6 +473,14 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
         }))
         break
       case 'code':
+        if (/^mermaid(?:\s|$)/i.test(t.lang?.trim() ?? '')) {
+          const image = ctx.diagrams.get(t.text)
+          if (image) {
+            out.push(new Paragraph({ children: [imageRun(image, 'Mermaid')], alignment: AlignmentType.CENTER }))
+            break
+          }
+          ctx.warnings.push('Mermaid 图表无法渲染，已保留源码')
+        }
         out.push(codeBlock(t.text, o))
         break
       case 'table':
@@ -461,10 +495,10 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
           spacing: { before: 120, after: 240 },
         }))
         break
-      case 'html': {
-        const text = decodeEntities(t.text.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '')).trim()
-        if (text)
-          out.push(new Paragraph({ children: [textRun(text, paraStyle(o))], indent: o.indent ? { left: o.indent } : undefined }))
+      case 'wordHtml': {
+        const children = inlineRuns(t.tokens, paraStyle(o), ctx)
+        if (children.length)
+          out.push(new Paragraph({ children, indent: o.indent ? { left: o.indent } : undefined }))
         break
       }
       case 'space':
@@ -519,16 +553,29 @@ function headingStyle(sizeHalfPt: number, before: number, after: number): { run:
 
 const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc, markedMath, { extensions: [alertTokenizer] })
 
-function wordTokens(markdown: string) {
-  return indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(stripFrontMatter(markdown))))
+function wordTokens(markdown: string, warnings: string[] = []) {
+  const tokens = indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(stripFrontMatter(markdown))))
+  walk(tokens, (token) => {
+    if (token.type === 'html')
+      Object.assign(token, { type: 'wordHtml', tokens: htmlRuns(token.text, MAX_IMAGE_WIDTH_PX, warnings) })
+  })
+  return tokens
 }
 
 export function buildDocument(markdown: string, images: Map<string, LoadedImage | null>): Document {
   return documentFromTokens(wordTokens(markdown), images)
 }
 
-function documentFromTokens(tokens: Token[], images: Map<string, LoadedImage | null>): Document {
-  const ctx: Ctx = { images, listInstance: 0 }
+function documentFromTokens(tokens: Token[], images: Map<string, LoadedImage | null>, diagrams = new Map<string, LoadedImage | null>(), warnings: string[] = []): Document {
+  const bookmarks = new Map<string, string>()
+  for (const token of tokens) {
+    if (token.type !== 'heading') continue
+    const { id } = token as IndexedHeading
+    // Word names must start with a letter, contain no punctuation and fit 40 characters.
+    if (id)
+      bookmarks.set(id, /^[a-z][a-z0-9_]{0,39}$/.test(id) && !/^(?:fn(?:ref)?_|heading_)/.test(id) ? id : `Heading_${bookmarks.size + 1}`)
+  }
+  const ctx: Ctx = { images, diagrams, bookmarks, warnings, listInstance: 0 }
   const children = blocks(tokens, { indent: 0, quote: 0 }, ctx)
   const levels = Array.from({ length: 9 }, (_, level) => ({
     level,
@@ -568,9 +615,15 @@ function documentFromTokens(tokens: Token[], images: Map<string, LoadedImage | n
 
 /** Markdown → .docx 文件内容。图片加载失败时以「[图片：…]」占位，不会让整个导出失败 */
 export async function markdownToDocx(markdown: string, opts: DocxExportOptions = {}): Promise<Buffer> {
-  const tokens = wordTokens(markdown)
+  const warnings = opts.warnings ?? []
+  const tokens = wordTokens(markdown, warnings)
+  const diagrams = new Map<string, LoadedImage | null>()
+  for (const [source, url] of Object.entries(opts.diagrams ?? {})) {
+    if (typeof url === 'string' && url.startsWith('data:image/png;base64,'))
+      diagrams.set(source, await loadImage(url, opts))
+  }
   const sources = collectImageSources(tokens)
   const loaded = await Promise.all(sources.map(src => loadImage(src, opts)))
   const images = new Map(sources.map((src, i) => [src, loaded[i]]))
-  return Packer.toBuffer(documentFromTokens(tokens, images))
+  return Packer.toBuffer(documentFromTokens(tokens, images, diagrams, warnings))
 }

@@ -10,6 +10,7 @@ import { markdownToDocx } from './export/docx'
 
 export interface ExportResult {
   canceled?: boolean
+  warnings?: string[]
   filePath?: string
   error?: string
 }
@@ -85,11 +86,13 @@ export function initExportIPCHandlers(): void {
     return runExport(event.sender, 'pdf', { docPath, title }, () => renderHtmlToPdf(html))
   })
 
-  ipcMain.handle('export:docx', async (event, { markdown, docPath, title }: { markdown: string, docPath?: string, title?: string }) => {
+  ipcMain.handle('export:docx', async (event, { markdown, docPath, title, diagrams }: { markdown: string, diagrams?: Record<string, string>, docPath?: string, title?: string }) => {
     if (typeof markdown !== 'string')
       return { error: '没有可导出的内容' }
     const baseDir = docPath ? dirname(docPath) : app.getPath('documents')
-    return runExport(event.sender, 'docx', { docPath, title }, () => markdownToDocx(markdown, { baseDir }))
+    const warnings: string[] = []
+    const result = await runExport(event.sender, 'docx', { docPath, title }, () => markdownToDocx(markdown, { baseDir, diagrams, warnings }))
+    return { ...result, warnings }
   })
 
   ipcMain.handle('export:show-in-folder', (_, { filePath }: { filePath: string }) => {
