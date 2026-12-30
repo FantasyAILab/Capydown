@@ -350,6 +350,14 @@ describe('format commands', () => {
     expect(state.update(setHeading(state, 0)).state.sliceDoc()).toBe('one\ntwo')
   })
 
+  it.each([
+    ['- [x] done\n* new\n- [ ] open\nplain', '- [x] done\n- [ ] new\n- [ ] open\n- [ ] plain'],
+    ['1. first\n  + [X] done\n\n2) last', '- [ ] first\n  + [X] done\n\n- [ ] last'],
+    ['1. [x] done\n  - [ ] next\n\n* [X] last', 'done\n  next\n\nlast'],
+  ])('preserves existing task prefixes in mixed lists and removes them in all-task lists (%s)', (doc, expected) => {
+    expect(apply(doc, 0, doc.length, s => toggleList(s, 'task'))).toBe(expected)
+  })
+
   it('lists and quotes', () => {
     expect(apply('a\nb', 0, 3, s => toggleList(s, 'ol'))).toBe('1. a\n2. b')
     expect(apply('- a\n- b', 0, 7, s => toggleList(s, 'ul'))).toBe('a\nb')

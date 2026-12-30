@@ -267,8 +267,9 @@ export function toggleList(state: EditorState, kind: ListKind): TransactionSpec 
   const selected = selectedLines(state)
   const lines = selected.filter(l => l.text.trim() !== '' || selected.length === 1)
   const allSame = lines.length > 0 && lines.every(l => listKind(l.text) === kind)
+  const targets = kind === 'task' && !allSame ? lines.filter(line => listKind(line.text) !== 'task') : lines
   let n = 0
-  const changes = lines.map((line) => {
+  const changes = targets.map((line) => {
     const m = LIST_RE.exec(line.text)
     const indent = m ? m[1].length : (/^\s*/.exec(line.text)?.[0].length ?? 0)
     const end = m ? m[0].length : indent
