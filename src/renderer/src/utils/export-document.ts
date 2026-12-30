@@ -9,6 +9,7 @@ import { Marked } from 'marked'
 import mermaid from 'mermaid'
 import { type IndexedHeading, markedToc } from '../../../shared/marked-toc'
 import { markedFootnotes } from '../../../shared/marked-footnotes'
+import markedAlert from './MDAlert'
 import { loadLocalImage } from './local-image'
 
 export type PrintTheme = 'github' | 'newsprint'
@@ -99,7 +100,7 @@ const exportMarked = new Marked({
       return `<pre><code class="hljs${valid ? ` language-${valid}` : ''}">${body}</code></pre>\n`
     },
   },
-}, markedFootnotes, markedToc)
+}, markedFootnotes, markedToc, markedAlert())
 
 let mermaidSeq = 0
 async function renderMermaidSvg(code: string): Promise<string> {

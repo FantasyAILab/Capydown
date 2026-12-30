@@ -29,6 +29,7 @@ import {
   WidthType,
 } from 'docx'
 import { Marked, type Token, type Tokens } from 'marked'
+import { alertTokenizer, type AlertVariant } from '../../shared/alerts'
 import { type FootnoteEntry, indexFootnoteTokens, markedFootnotes } from '../../shared/marked-footnotes'
 import { type IndexedHeading, indexHeadings, markedToc, type TocEntry } from '../../shared/marked-toc'
 import { fitImage, type ImageInfo, readImageInfo } from './image-size'
@@ -255,12 +256,13 @@ interface BlockOpts {
   indent: number
   /** 引用层级 */
   quote: number
+  accent?: string
 }
 
 const HEADINGS = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3, HeadingLevel.HEADING_4, HeadingLevel.HEADING_5, HeadingLevel.HEADING_6]
 
 function quoteBorder(o: BlockOpts): { left: { style: typeof BorderStyle.SINGLE, size: number, color: string, space: number } } | undefined {
-  return o.quote > 0 ? { left: { style: BorderStyle.SINGLE, size: 18, color: COLOR.border, space: 10 } } : undefined
+  return o.quote > 0 ? { left: { style: BorderStyle.SINGLE, size: 18, color: o.accent ?? COLOR.border, space: 10 } } : undefined
 }
 
 function paraStyle(o: BlockOpts): InlineStyle {
@@ -411,6 +413,18 @@ export function blocks(tokens: Token[], o: BlockOpts, ctx: Ctx): Block[] {
       case 'text':
         out.push(new Paragraph({ children: inlineRuns(t.tokens ?? [t], paraStyle(o), ctx), indent: o.indent ? { left: o.indent } : undefined, border: quoteBorder(o) }))
         break
+      case 'alert': {
+        const { icon, title, color } = t.variant as AlertVariant
+        const quote = { indent: o.indent + 240, quote: o.quote + 1, accent: color.slice(1) }
+        out.push(new Paragraph({
+          children: [textRun(`${icon} ${title}`, { bold: true, color: quote.accent })],
+          border: quoteBorder(quote),
+          indent: { left: quote.indent },
+          keepNext: true,
+        }))
+        out.push(...blocks(t.tokens ?? [], quote, ctx))
+        break
+      }
       case 'blockquote':
         out.push(...blocks(t.tokens ?? [], { indent: o.indent + 240, quote: o.quote + 1 }, ctx))
         break
@@ -490,7 +504,7 @@ function headingStyle(sizeHalfPt: number, before: number, after: number): { run:
   }
 }
 
-const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc)
+const wordMarkdown = new Marked({ gfm: true }, markedFootnotes, markedToc, { extensions: [alertTokenizer] })
 
 function wordTokens(markdown: string) {
   return indexHeadings(indexFootnoteTokens(wordMarkdown.lexer(markdown.replace(FRONT_MATTER, ''))))

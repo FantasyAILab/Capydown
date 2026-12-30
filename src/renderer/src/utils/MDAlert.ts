@@ -1,5 +1,6 @@
 import type { AlertOptions, AlertVariantItem } from '@renderer/types'
-import type { MarkedExtension, Tokens } from 'marked'
+import type { MarkedExtension } from 'marked'
+import { alertTokenizer, type AlertVariant } from '../../../shared/alerts'
 import { getStyleString } from '.'
 
 /**
@@ -12,90 +13,23 @@ export default function markedAlert(options: AlertOptions = {}): MarkedExtension
   const resolvedVariants = resolveVariants(variants)
 
   return {
-    walkTokens(token) {
-      if (token.type !== `blockquote`)
-        return
-
-      const matchedVariant = resolvedVariants.find(({ type }) =>
-        new RegExp(createSyntaxPattern(type), `i`).test(token.text),
-      )
-
-      if (matchedVariant) {
-        const {
-          type: variantType,
-          icon,
-          title = ucfirst(variantType),
-          titleClassName = `${className}-title`,
-        } = matchedVariant
-        const typeRegexp = new RegExp(createSyntaxPattern(variantType), `i`)
-
+    extensions: [{
+      ...alertTokenizer,
+      renderer(token) {
+        const { type, title, color } = token.variant as AlertVariant
+        const variant = resolvedVariants.find(v => v.type === type)!
         const { styles } = options
-
-        Object.assign(token, {
-          type: `alert`,
-          meta: {
-            className,
-            variant: variantType,
-            icon,
-            title,
-            titleClassName,
-            wrapperStyle: {
-              ...styles?.blockquote,
-              ...styles?.[`blockquote_${variantType}` as keyof typeof styles],
-            },
-            titleStyle: {
-              ...styles?.blockquote_title,
-              ...styles?.[`blockquote_title_${variantType}` as keyof typeof styles],
-            },
-            contentStyle: {
-              ...styles?.blockquote_p,
-              ...styles?.[`blockquote_p_${variantType}` as keyof typeof styles],
-            },
-          },
-        })
-
-        const firstLine = token.tokens?.[0] as Tokens.Paragraph
-        const firstLineText = firstLine.raw?.replace(typeRegexp, ``).trim()
-
-        if (firstLineText) {
-          const patternToken = firstLine.tokens[0] as Tokens.Text
-
-          Object.assign(patternToken, {
-            raw: patternToken.raw.replace(typeRegexp, ``),
-            text: patternToken.text.replace(typeRegexp, ``),
-          })
-
-          if (firstLine.tokens[1]?.type === `br`) {
-            firstLine.tokens.splice(1, 1)
-          }
-        }
-        else {
-          token.tokens?.shift()
-        }
-      }
-    },
-    extensions: [
-      {
-        name: `alert`,
-        level: `block`,
-        renderer({ meta, tokens = [] }) {
-          let text = this.parser.parse(tokens)
-          text = text.replace(/<p .*?>/g, `<p style="${getStyleString(meta.contentStyle)}">`)
-          let tmpl = `<blockquote class="${meta.className} ${meta.className}-${meta.variant}" style="${getStyleString(meta.wrapperStyle)}">\n`
-          tmpl += `<p class="${meta.titleClassName}" style="${getStyleString(meta.titleStyle)}">`
-          tmpl += meta.icon.replace(
-            `<svg`,
-            `<svg style="fill: ${meta.titleStyle?.color ?? `inherit`}"`,
-          )
-          tmpl += meta.title
-          tmpl += `</p>\n`
-          tmpl += text
-          tmpl += `</blockquote>\n`
-
-          return tmpl
-        },
+        const wrapper = getStyleString({ ...styles?.blockquote, ...styles?.[`blockquote_${type}`] })
+        const heading = getStyleString({ ...styles?.blockquote_title, ...styles?.[`blockquote_title_${type}`] })
+        const content = getStyleString({ ...styles?.blockquote_p, ...styles?.[`blockquote_p_${type}`] })
+        const body = this.parser.parse(token.tokens ?? []).replace(/<p style="[^"]*">/g, `<p style="${content}">`)
+        const titleClass = variant.titleClassName ?? `${className}-title`
+        const icon = variant.icon.replace('<svg', '<svg fill="currentColor"')
+        return `<blockquote class="${className} ${className}-${type}" style="${wrapper};border-left:4px solid ${color};font-style:normal">
+<p class="${titleClass}" style="color:${color};font-weight:600;${heading}">${icon}${variant.title ?? title}</p>
+${body}</blockquote>\n`
       },
-    ],
+    }],
   }
 }
 
@@ -142,18 +76,4 @@ export function resolveVariants(variants: AlertVariantItem[]) {
       {} as { [key: string]: AlertVariantItem },
     ),
   )
-}
-
-/**
- * Returns regex pattern to match alert syntax.
- */
-export function createSyntaxPattern(type: string) {
-  return `^(?:\\[!${type}])\\s*?\n*`
-}
-
-/**
- * Capitalizes the first letter of a string.
- */
-export function ucfirst(str: string) {
-  return str.slice(0, 1).toUpperCase() + str.slice(1).toLowerCase()
 }

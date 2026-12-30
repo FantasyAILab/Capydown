@@ -13,6 +13,7 @@ import { footnoteAt } from './footnotes'
 import { deleteInlineBoundary } from './format'
 import { blockHtmlWidget, editableHtmlBlock, editableHtmlFallback, htmlContainers, type HtmlPreviewOptions, inlineHtmlRanges, insideHtmlSource, renderedEntity } from './html-preview'
 import { deleteHtmlBoundary, htmlEditing, htmlTag } from './html-editing'
+import { alertMarker, type AlertVariant } from '../../../shared/alerts'
 import { tocHierarchy, tocLine } from '../../../shared/headings'
 import { extractOutline, frontMatterLength, type OutlineItem } from './markdown-utils'
 import { tableEditing } from './table-editing'
@@ -118,6 +119,22 @@ class BulletWidget extends WidgetType {
     el.className = 'cm-lp-bullet'
     el.textContent = BULLETS[this.depth % BULLETS.length]
     return el
+  }
+}
+
+class AlertWidget extends WidgetType {
+  constructor(readonly variant: AlertVariant) {
+    super()
+  }
+
+  eq(other: AlertWidget) { return other.variant === this.variant }
+
+  toDOM(view: EditorView) {
+    const title = document.createElement('span')
+    title.className = 'cm-lp-alert-title'
+    title.textContent = `${this.variant.icon} ${this.variant.title}`
+    title.addEventListener('click', () => placeCursor(view, title, 2))
+    return title
   }
 }
 
@@ -361,6 +378,7 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
   const sel = state.selection.ranges
   const decos: Range<Decoration>[] = []
   let toc: TocWidget | undefined
+  const alertLines = new Set<number>()
 
   const selectionInside = (from: number, to: number) => sel.some(r => r.from >= from && r.to <= to)
   // The text-facing edge belongs to the visible content. A caret at the end of
@@ -406,6 +424,8 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
       if (fm > 0 && from < fm && name !== 'Document')
         return false
       const node = ref.node
+      if ((name === 'QuoteMark' || name === 'Link') && alertLines.has(doc.lineAt(from).from))
+        return false
 
       switch (name) {
         case 'ATXHeading1':
@@ -534,7 +554,22 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           return false
         }
         case 'Blockquote': {
-          lineClass(from, to, 'cm-lp-quote')
+          const first = doc.lineAt(from)
+          const marker = alertMarker(first.text)
+          if (!marker) {
+            lineClass(from, to, 'cm-lp-quote')
+            return
+          }
+          alertLines.add(first.from)
+          if (!selectionInsideLine(from))
+            add(Decoration.replace({ widget: new AlertWidget(marker.variant) }), from, first.to)
+          const deco = Decoration.line({
+            class: 'cm-lp-quote cm-lp-alert',
+            attributes: { style: `--alert-color:${marker.variant.color}` },
+          })
+          const last = doc.lineAt(to).number
+          for (let i = first.number; i <= last; i++)
+            add(deco, doc.line(i).from)
           return
         }
         case 'QuoteMark': {

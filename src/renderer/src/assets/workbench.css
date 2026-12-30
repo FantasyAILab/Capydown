@@ -382,6 +382,18 @@
   color: var(--lb-quote-fg);
 }
 
+.lb-editor .cm-live-preview .cm-line.cm-lp-alert {
+  border-left-color: var(--alert-color);
+  background: color-mix(in srgb, var(--alert-color) 6%, transparent);
+  color: inherit;
+}
+
+.lb-editor .cm-lp-alert-title {
+  color: var(--alert-color);
+  font-weight: 600;
+  cursor: text;
+}
+
 /* 列表 */
 .lb-editor .cm-lp-bullet {
   display: inline-block;
