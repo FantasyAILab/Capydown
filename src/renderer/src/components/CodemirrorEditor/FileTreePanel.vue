@@ -150,14 +150,16 @@ const handleDelete = (node: FileNode) => {
   deleteDialog.value = true
 }
 
+const trashName = /Mac/i.test(navigator.userAgent) ? '废纸篓' : '回收站'
+const deleting = ref(false)
 const confirmDelete = async () => {
-  if (currentNode.value) {
-    const path = currentNode.value.path
-    const result = await fileTreeStore.deleteNode(currentNode.value)
-    if (result) {
-      deleteDialog.value = false
-      doc.closeIfDeleted(path)
-    }
+  if (!currentNode.value || deleting.value) return
+  deleting.value = true
+  try {
+    if (await doc.trashNode(currentNode.value)) deleteDialog.value = false
+  }
+  finally {
+    deleting.value = false
   }
 }
 
@@ -343,15 +345,15 @@ const getDefaultAppDir = () => {
     <AlertDialog v-model:open="deleteDialog">
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>确认删除</AlertDialogTitle>
+          <AlertDialogTitle>移至{{ trashName }}</AlertDialogTitle>
           <AlertDialogDescription>
-            确定要删除 "{{ currentNode?.name }}" 吗？此操作不可撤销。
+            确定要将“{{ currentNode?.name }}”移至系统{{ trashName }}吗？
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="confirmDelete">
-            确认删除
+          <AlertDialogCancel :disabled="deleting">取消</AlertDialogCancel>
+          <AlertDialogAction :disabled="deleting" @click.prevent="confirmDelete">
+            移至{{ trashName }}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

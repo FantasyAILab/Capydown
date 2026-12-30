@@ -1,4 +1,4 @@
-import { isMarkdownFile, stripMarkdownExtension } from '../../../shared/file-types'
+import { isSameOrDescendant, isMarkdownFile, stripMarkdownExtension } from '../../../shared/file-types'
 import type { FileNode } from '@renderer/types'
 import { defineStore } from 'pinia'
 import { useWorkspaceStore } from './workspace'
@@ -272,19 +272,19 @@ export const useFileTreeStore = defineStore('fileTree', () => {
       
       if (result) {
         // 如果删除的是当前选中的节点，清空选中状态
-        if (selectedNode.value?.id === node.id) {
+        if (selectedNode.value && isSameOrDescendant(selectedNode.value.path, node.path)) {
           selectedNode.value = null
         }
         await loadFileTree()
-        toast.success(`${node.type === 'file' ? '文件' : '文件夹'}删除成功`)
+        toast.success('已移至系统回收站')
         return result
       } else {
-        toast.error('删除失败')
+        toast.error('无法移至系统回收站')
         return ''
       }
     } catch (e) {
       console.error('deleteNode error', e)
-      toast.error('删除失败')
+      toast.error('无法移至系统回收站')
       return ''
     }
   }

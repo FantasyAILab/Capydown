@@ -8,7 +8,7 @@ import { saveDocument } from './document-version'
 import { transferNode } from './file-transfer'
 import * as fs from 'fs';
 import * as path from 'path';
-import { app } from 'electron';
+import { app, shell } from 'electron';
 import { getStore, setStore } from './store';
 import { pickDefaultAppDir } from './user-data-migration';
 import DEFAULT_DOCUMENT_PATH from '../../resources/markdown.md?asset';
@@ -87,16 +87,18 @@ export const updateContent2File = async (dirname: string, filename: string, cont
 export const renameFile = (dirname: string, originFilename: string, newFileName: string) =>
   renameNode(path.join(dirname, originFilename), path.join(dirname, newFileName))
 
-export const removeFile = async (dirname: string, filename: string) => {
+async function trashItem(target: string) {
   try {
-    const filePath = path.join(dirname, filename);
-    await promiseFs.unlink(filePath)
-    return filePath
-  } catch(e) {
-    console.log('writeFile error', dirname, filename, e);
-    return '';
+    await shell.trashItem(target)
+    return target
+  }
+  catch (error) {
+    console.error('Cannot move item to Trash', target, error)
+    return ''
   }
 }
+
+export const removeFile = (dirname: string, filename: string) => trashItem(path.join(dirname, filename))
 
 export const getFileContent = async (dirname: string, filename: string) => {
   try {
@@ -142,15 +144,7 @@ const renameNode = async (oldPath: string, newPath: string) => {
 
 export const renameFolder = renameNode
 
-export const removeFolder = async (folderPath: string) => {
-  try {
-    await promiseFs.rm(folderPath, { recursive: true, force: true });
-    return folderPath;
-  } catch(e) {
-    console.log('removeFolder error', folderPath, e);
-    return '';
-  }
-}
+export const removeFolder = trashItem
 
 export const moveFileOrFolder = (source: string, target: string, strategy?: ConflictStrategy) =>
   transferNode('move', source, target, strategy)

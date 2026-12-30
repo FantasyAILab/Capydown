@@ -25,3 +25,7 @@ export function fileTypeOf(path: string): OpenFileType {
   if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'ico'].includes(ext)) return 'image'
   return ext === 'pdf' ? 'pdf' : 'other'
 }
+
+export function isSameOrDescendant(path: string, root: string): boolean {
+  return path === root || path.startsWith(`${root}/`) || path.startsWith(`${root}\\`)
+}

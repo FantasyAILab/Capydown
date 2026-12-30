@@ -9,7 +9,7 @@ import type { FileNode } from '@renderer/types'
 import { useStore, useWorkspaceStore } from '@renderer/stores'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
-import { fileTypeOf, isWritableDocument } from '../../../shared/file-types'
+import { fileTypeOf, isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
 import emitter from '../utils/event'
 
 let navigation = 0
@@ -328,12 +328,16 @@ export function useDocument() {
     recentFiles.value = recentFiles.value.map(p => p === oldPath ? newPath : p)
   }
 
-  /** 当前文件被删除 */
-  function closeIfDeleted(path: string) {
-    if (wb.docPath === path || wb.docPath.startsWith(`${path}/`)) {
-      resetDocument()
-    }
+  async function trashNode(node: FileNode) {
+    const affected = (path: string) => isSameOrDescendant(path, node.path)
+    if (affected(wb.docPath) && !await flushSave()) return false
+    if (!await fileTree.deleteNode(node)) return false
+    recentFiles.value = recentFiles.value.filter(path => !affected(path))
+    const key = `lb-last-file:${fileTree.currentWorkspacePath}`
+    if (affected(localStorage.getItem(key) ?? '')) localStorage.removeItem(key)
+    if (affected(wb.docPath)) resetDocument()
+    return true
   }
 
-  return { flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, closeIfDeleted, recentFiles }
+  return { flushSave, markDirty, openNode, openPath, openInitial, changeWorkspace, resetDocument, pathChanged, trashNode, recentFiles }
 }

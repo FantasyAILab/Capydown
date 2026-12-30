@@ -20,7 +20,7 @@ const { tree, wb, workspace, editor, store } = vi.hoisted(() => {
     wb: { docFingerprint: 'base', autosavePaused: false, docPath: '', dirty: false, saving: false },
     workspace: { currentWorkspaceId: 'A', setCurrentWorkspace: vi.fn(() => true), closeCurrentWorkspace: vi.fn() },
     tree: {
-      fileTree: [] as FileNode[], loadFileTree: vi.fn(), currentWorkspacePath: '/A', selectNode: vi.fn(),
+      deleteNode: vi.fn(), fileTree: [] as FileNode[], loadFileTree: vi.fn(), currentWorkspacePath: '/A', selectNode: vi.fn(),
       readFileContent: vi.fn(), updateFileContent: vi.fn(), findNodeByPath: vi.fn(),
       findPath: vi.fn(), loadChildren: vi.fn(),
     },
@@ -69,6 +69,41 @@ describe('workspace document navigation', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it.each(['/A/current.md', '/A', 'C:\\A'])('saves before moving the active file or parent %s to Trash', async (path) => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    if (path.startsWith('C:')) wb.docPath = path + '\\current.md'
+    const node = file(path)
+    if (!path.endsWith('.md')) node.type = 'folder'
+    wb.dirty = true
+    const save = deferred<ReturnType<typeof saved>>()
+    tree.updateFileContent.mockReturnValue(save.promise)
+    tree.deleteNode.mockResolvedValue(path)
+    const pending = doc.trashNode(node)
+    expect(tree.deleteNode).not.toHaveBeenCalled()
+    save.resolve(saved('new'))
+    expect(await pending).toBe(true)
+    expect(tree.deleteNode).toHaveBeenCalledWith(node)
+    expect(wb).toMatchObject({ dirty: false, docPath: '', docFingerprint: null })
+    expect(store.currentFilePath).toBe('')
+    expect(editor.value).toBe('')
+    expect(editor.readOnly).toBe(true)
+  })
+
+  it('keeps the document on save or Trash failure and ignores similar path prefixes', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    wb.dirty = true
+    tree.updateFileContent.mockResolvedValueOnce(null).mockResolvedValueOnce(saved('new'))
+    expect(await doc.trashNode(file(wb.docPath))).toBe(false)
+    expect(tree.deleteNode).not.toHaveBeenCalled()
+    tree.deleteNode.mockResolvedValueOnce('').mockResolvedValueOnce('/A/cur')
+    expect(await doc.trashNode(file(wb.docPath))).toBe(false)
+    expect(await doc.trashNode(file('/A/cur'))).toBe(true)
+    expect(wb.docPath).toBe('/A/current.md')
+    expect(editor.value).toBe('current')
   })
 
   it.each(['restore', 'discard', 'later'] as const)('handles recovery choice %s before loading', async (choice) => {
