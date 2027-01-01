@@ -3,8 +3,8 @@
  */
 
 import { ipcMain, dialog, BrowserWindow } from 'electron';
-import { initImageServices, getImageService, getImageOptimizationService } from './image/generation';
-import { getAIConfig } from './config/ai';
+import { initImageServices, getImageOptimizationService } from './image/generation';
+import { readFile } from 'node:fs/promises';
 
 // 图片生成的 API Key 配置键
 const IMAGE_API_KEY = 'image_api_key';
@@ -132,8 +132,7 @@ export function initImageIPCHandlers(): void {
       return { canceled: true };
     }
 
-    const { readFileAsBase64 } = await import('./ipc');
-    const base64 = await readFileAsBase64({ filePath: result.filePaths[0] });
+    const base64 = await readFile(result.filePaths[0], 'base64');
 
     return {
       canceled: false,
@@ -147,5 +146,6 @@ export function initImageIPCHandlers(): void {
 
 async function getApiKey(): Promise<string | null> {
   const { getStore } = await import('./store');
-  return getStore(IMAGE_API_KEY) || null;
+  const key = getStore(IMAGE_API_KEY);
+  return typeof key === 'string' && key ? key : null;
 }

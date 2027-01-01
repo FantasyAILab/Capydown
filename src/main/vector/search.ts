@@ -10,7 +10,6 @@ import {
   SearchResult,
   SemanticSearchOptions,
   DocumentChunk,
-  SearchFilter,
 } from './types';
 
 /**
@@ -72,7 +71,6 @@ export class SemanticSearchService {
     const semanticResults = await this.search(query, options);
 
     // 然后进行关键词匹配作为补充
-    const vectorStore = getVectorStore();
     const allChunks = await this.getAllChunks();
 
     const keywordResults = allChunks
@@ -155,15 +153,8 @@ export class SemanticSearchService {
       };
     }
 
-    // 使用 AI 生成答案
-    const context = results
-      .map(r => r.chunk.content)
-      .join('\n\n---\n\n')
-      .substring(0, 4000); // 限制上下文长度
-
-    // 这里应该调用 AI 服务生成答案
     // 暂时返回简单的格式化结果
-    const answer = this.formatAnswer(question, results);
+    const answer = this.formatAnswer(results);
 
     // 计算置信度
     const confidence = this.calculateConfidence(results);
@@ -329,7 +320,7 @@ export class SemanticSearchService {
   /**
    * 格式化答案
    */
-  private formatAnswer(question: string, results: SearchResult[]): string {
+  private formatAnswer(results: SearchResult[]): string {
     if (results.length === 0) {
       return '没有找到相关信息。';
     }

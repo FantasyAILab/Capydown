@@ -42,6 +42,7 @@ export interface EmbeddingProvider {
 }
 
 export interface VectorStore {
+  getDocumentIds(): string[];
   addChunk(chunk: DocumentChunk): Promise<void>;
   addChunks(chunks: DocumentChunk[]): Promise<void>;
   removeDocument(documentId: string): Promise<void>;

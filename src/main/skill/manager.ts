@@ -11,7 +11,6 @@ import {
   SkillManager,
   SkillContext,
   SkillResult,
-  SkillDefinition,
   PromptSkill,
   WorkflowSkill,
   ToolSkill,
@@ -277,7 +276,7 @@ class SkillManagerImpl implements SkillManager {
    * 执行提示词技能
    */
   private async executePromptSkill(
-    skill: Skill,
+    _skill: Skill,
     definition: PromptSkill,
     context: SkillContext
   ): Promise<string> {
@@ -291,7 +290,7 @@ class SkillManagerImpl implements SkillManager {
     }
 
     // 执行 AI 调用
-    const response = await aiService.streamText(prompt, {
+    const response = await aiService.generateText(prompt, {
       systemPrompt: definition.systemPrompt,
       ...definition.model,
     });
@@ -303,14 +302,11 @@ class SkillManagerImpl implements SkillManager {
    * 执行工作流技能
    */
   private async executeWorkflowSkill(
-    skill: Skill,
+    _skill: Skill,
     definition: WorkflowSkill,
     context: SkillContext
   ): Promise<any> {
     const results: Map<string, any> = new Map();
-
-    // 构建步骤执行图
-    const stepGraph = this.buildStepGraph(definition.steps);
 
     // 按顺序执行步骤
     for (const step of definition.steps) {
@@ -344,7 +340,7 @@ class SkillManagerImpl implements SkillManager {
    * 执行工具技能
    */
   private async executeToolSkill(
-    skill: Skill,
+    _skill: Skill,
     definition: ToolSkill,
     context: SkillContext
   ): Promise<any> {
@@ -385,7 +381,7 @@ class SkillManagerImpl implements SkillManager {
    * 执行混合技能
    */
   private async executeHybridSkill(
-    skill: Skill,
+    _skill: Skill,
     definition: HybridSkill,
     context: SkillContext
   ): Promise<any> {
@@ -482,7 +478,7 @@ class SkillManagerImpl implements SkillManager {
     }
 
     // 执行 AI 调用
-    return await aiService.streamText(prompt, config.model || {});
+    return await aiService.generateText(prompt, config.model || {});
   }
 
   /**
@@ -568,19 +564,6 @@ class SkillManagerImpl implements SkillManager {
       return value;
     }
     return value;
-  }
-
-  /**
-   * 构建步骤图
-   */
-  private buildStepGraph(steps: WorkflowStep[]): Map<string, string[]> {
-    const graph = new Map<string, string[]>();
-
-    for (const step of steps) {
-      graph.set(step.id, step.dependsOn || []);
-    }
-
-    return graph;
   }
 
   /**

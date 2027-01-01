@@ -4,10 +4,8 @@
  */
 
 import { getVectorStore } from './store';
-import { getEmbeddingService } from './embedding';
 import { getSemanticSearchService } from './search';
 import { KnowledgeGraph, DocumentRelation, DocumentChunk } from './types';
-import { getAIService } from '../ai';
 
 /**
  * 知识图谱服务
@@ -285,7 +283,6 @@ export class KnowledgeGraphService {
   private async analyzeTopicRelations(documentId: string): Promise<DocumentRelation[]> {
     const relations: DocumentRelation[] = [];
     const vectorStore = getVectorStore();
-    const embeddingService = getEmbeddingService();
 
     const currentChunks = await vectorStore.getChunksByDocument(documentId);
     if (currentChunks.length === 0) return relations;

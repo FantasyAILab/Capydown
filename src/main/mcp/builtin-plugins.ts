@@ -32,7 +32,7 @@ export const filesystemPlugin: MCPPlugin = {
         },
         required: ['path'],
       },
-      handler: async ({ path }, context) => {
+      handler: async ({ path }) => {
         try {
           const content = await readFile(resolve(path), 'utf-8');
           return { content };
@@ -59,7 +59,7 @@ export const filesystemPlugin: MCPPlugin = {
         },
         required: ['path', 'content'],
       },
-      handler: async ({ path, content }, context) => {
+      handler: async ({ path, content }) => {
         try {
           const { writeFile } = require('fs/promises');
           await writeFile(resolve(path), content, 'utf-8');
@@ -78,13 +78,13 @@ export const filesystemPlugin: MCPPlugin = {
       name: 'Local File',
       description: 'Access to local files',
       mimeType: 'text/plain',
-      handler: async (uri, context) => {
+      handler: async (uri) => {
         const path = uri.replace('file:///', '');
         const content = await readFile(resolve(path), 'utf-8');
         return content;
       },
       writable: true,
-      writeHandler: async (uri, content, context) => {
+      writeHandler: async (uri, content) => {
         const path = uri.replace('file:///', '');
         const { writeFile } = require('fs/promises');
         await writeFile(resolve(path), content, 'utf-8');
@@ -122,7 +122,7 @@ export const searchPlugin: MCPPlugin = {
         },
         required: ['query'],
       },
-      handler: async ({ query, path = '.' }, context) => {
+      handler: async ({ query, path = '.' }) => {
         try {
           const { readdir } = require('fs/promises');
           const { resolve } = require('path');
@@ -164,9 +164,9 @@ export const searchPlugin: MCPPlugin = {
         },
         required: ['query'],
       },
-      handler: async ({ query, path = '.', filePattern }, context) => {
+      handler: async ({ query, path = '.', filePattern }) => {
         try {
-          const { readdir, readFile } = require('fs/promises');
+          const { readFile } = require('fs/promises');
           const { resolve, join } = require('path');
           const { glob } = require('glob');
 
@@ -224,7 +224,7 @@ export const gitPlugin: MCPPlugin = {
         },
         required: ['path'],
       },
-      handler: async ({ path }, context) => {
+      handler: async ({ path }) => {
         try {
           const { execSync } = require('child_process');
           const status = execSync('git status --porcelain', {
@@ -255,7 +255,7 @@ export const gitPlugin: MCPPlugin = {
         },
         required: ['path'],
       },
-      handler: async ({ path, file }, context) => {
+      handler: async ({ path, file }) => {
         try {
           const { execSync } = require('child_process');
           const args = file ? `-- ${file}` : '';
@@ -292,7 +292,7 @@ export const systemPlugin: MCPPlugin = {
         type: 'object',
         properties: {},
       },
-      handler: async (_params, context) => {
+      handler: async (_params) => {
         const os = require('os');
         return {
           platform: os.platform(),
@@ -320,7 +320,7 @@ export const systemPlugin: MCPPlugin = {
         },
         required: ['command'],
       },
-      handler: async ({ command }, context) => {
+      handler: async ({ command }) => {
         try {
           const { execSync } = require('child_process');
           const output = execSync(command, { encoding: 'utf-8', maxBuffer: 1024 * 1024 });
@@ -339,7 +339,7 @@ export const systemPlugin: MCPPlugin = {
       name: 'System Information',
       description: 'Current system information',
       mimeType: 'application/json',
-      handler: async (_uri, context) => {
+      handler: async (_uri) => {
         const os = require('os');
         return JSON.stringify({
           platform: os.platform(),

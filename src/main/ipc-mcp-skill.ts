@@ -208,7 +208,7 @@ export function initMCPSkillIPCHandlers(): void {
     try {
       const manager = getSkillManager();
       const result = await manager.execute(skillId, context);
-      return { success: true, ...result };
+      return result;
     } catch (error) {
       console.error('[SKILL] execute error:', error);
       return {

@@ -64,6 +64,7 @@ export const builtInTemplates: TemplateStyle[] = [
       padding: '20px',
       backgroundColor: '#ffffff',
     },
+    inline: {},
     block: {
       h1: {
         fontSize: '2.2em',
@@ -133,6 +134,7 @@ export const builtInTemplates: TemplateStyle[] = [
       color: '#24292e',
       padding: '24px',
     },
+    inline: {},
     block: {
       h1: {
         fontSize: '2em',
@@ -186,6 +188,7 @@ export const builtInTemplates: TemplateStyle[] = [
       color: '#000000',
       padding: '1in 2in',
     },
+    inline: {},
     block: {
       h1: {
         fontSize: '24pt',
@@ -240,6 +243,7 @@ export const builtInTemplates: TemplateStyle[] = [
       color: '#121212',
       padding: '20px',
     },
+    inline: {},
     block: {
       h1: {
         fontSize: '2.2em',
@@ -284,6 +288,7 @@ export const builtInTemplates: TemplateStyle[] = [
       padding: '30px',
       backgroundColor: '#fafafa',
     },
+    inline: {},
     block: {
       h1: {
         fontSize: '3em',

@@ -3,7 +3,7 @@
  * 管理插件的注册、启用、禁用和执行
  */
 
-import { ipcMain, app } from 'electron';
+import { app } from 'electron';
 import { join } from 'path';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import {
@@ -13,7 +13,6 @@ import {
   MCPResource,
   MCPPrompt,
   MCPContext,
-  MCPPluginManifest,
 } from './types';
 
 /**

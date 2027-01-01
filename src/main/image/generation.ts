@@ -46,12 +46,9 @@ class ImageGenerationService {
   async generateImage(prompt: string, options: ImageGenerationOptions = {}): Promise<GeneratedImage> {
     const {
       size = '1024x1024',
-      style = 'natural',
-      quality = 'standard',
       steps = 30,
       cfg_scale = 7,
       seed,
-      negative_prompt,
     } = options;
 
     const [width, height] = size.split('x').map(Number);
@@ -155,7 +152,7 @@ class ImageOptimizationService {
    */
   async transformStyle(
     imageData: string,
-    style: 'cartoon' | 'sketch' | 'oil' | 'watercolor'
+    _style: 'cartoon' | 'sketch' | 'oil' | 'watercolor'
   ): Promise<string> {
     // 风格转换实现
     return imageData;
@@ -164,7 +161,7 @@ class ImageOptimizationService {
   /**
    * 图片扩展/补全
    */
-  async extendImage(imageData: string, direction: 'left' | 'right' | 'up' | 'down'): Promise<string> {
+  async extendImage(imageData: string, _direction: 'left' | 'right' | 'up' | 'down'): Promise<string> {
     // 图片扩展实现
     return imageData;
   }
@@ -172,7 +169,7 @@ class ImageOptimizationService {
   /**
    * 图片超分辨率
    */
-  async upscale(imageData: string, scale: 2 | 4): Promise<string> {
+  async upscale(imageData: string, _scale: 2 | 4): Promise<string> {
     // 超分辨率实现
     return imageData;
   }
