@@ -311,8 +311,11 @@ export const useStore = defineStore(`store`, () => {
         autofocus: false,
         extraKeys: {
           [`${shiftKey}-${altKey}-F`]: function autoFormat(editor: CodeMirror.Editor) {
-            formatDoc(editor.getValue(), `css`).then((doc) => {
-              getCurrentTab().content = doc
+            const tab = getCurrentTab()
+            const source = editor.getValue()
+            formatDoc(source, `css`).then((doc) => {
+              if (getCurrentTab() !== tab || editor.getValue() !== source) return
+              tab.content = doc
               editor.setValue(doc)
             })
           },

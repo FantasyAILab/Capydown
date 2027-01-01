@@ -1,8 +1,6 @@
 /*
- * Capydown marketing tokens — strict monochrome.
- * The only colour allowed on a marketing image is whatever appears inside a real
- * screenshot (公众号 article themes). Typography does the work: a Chinese serif for
- * headlines, PingFang / system sans for everything else.
+ * Capydown marketing materials use neutral backgrounds and type,
+ * with colour in the Tangerine Onsen logo and product screenshots.
  *
  * Render: node tools/render.mjs <page>.html <out>.png <w> <h> 2 false
  */
@@ -28,7 +26,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Serif headline — the brand voice. */
+@font-face { font-family: Nunito; src: url('./fonts/Nunito.ttf'); font-weight: 200 1000; }
+.slogan { font-family: Nunito, var(--font-sans); font-weight: 700; letter-spacing: -.04em; }
 .serif { font-family: var(--font-serif); font-weight: 700; letter-spacing: .01em; }
 .muted { color: var(--muted); }
 

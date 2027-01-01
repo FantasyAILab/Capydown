@@ -39,6 +39,8 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       # 说明：`pnpm lint` 和 `pnpm typecheck` 目前在历史代码（主要是默认关闭的实验模块）上仍有存量问题，
       # 清理完成后再加入 CI。

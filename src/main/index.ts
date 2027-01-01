@@ -19,7 +19,7 @@ import { initVectorIPCHandlers } from './ipc-vector'
 import { initMCPSkillIPCHandlers } from './ipc-mcp-skill'
 import { isExperimentalEnabled, setExperimentalEnabled } from './config/experimental'
 import { isSafeExternalUrl } from './security'
-import { APP_DISPLAY_NAME, APP_SLOGAN_ZH } from '../shared/brand'
+import { APP_DISPLAY_NAME, APP_SLOGAN } from '../shared/brand'
 import { getStore, setStore } from './store'
 
 /**
@@ -57,7 +57,7 @@ function createWindow(): void {
     titleBarStyle: 'hiddenInset',
     // 与渲染进程的主题底色一致，避免启动时闪白（show: false + ready-to-show 保证首帧画好后才显示）
     backgroundColor: bootBackground(),
-    ...(process.platform === 'linux' ? { icon } : {}),
+    ...(process.platform !== 'darwin' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.cjs'),
       // 预加载脚本只依赖 contextBridge / ipcRenderer，可以在沙箱中运行
@@ -138,11 +138,16 @@ app.whenReady().then(() => {
   // Windows 任务栏分组 id：沿用改名前的值，已固定到任务栏的图标不受影响
   electronApp.setAppUserModelId('com.lazybox')
 
+  // 开发和本地预览使用带系统留白的图标。安装版由 macOS 从应用包加载 ICNS。
+  if (is.dev && process.platform === 'darwin')
+    app.dock.setIcon(join(__dirname, '../../docs/assets/brand/app-icon-1024.png'))
+
   // 「关于」面板显示「Capydown」（安装包 / 菜单栏应用名是 productName Capydown）
   app.setAboutPanelOptions({
     applicationName: APP_DISPLAY_NAME,
     applicationVersion: app.getVersion(),
-    credits: APP_SLOGAN_ZH,
+    iconPath: icon,
+    credits: APP_SLOGAN,
     copyright: '基于 doocs/md · MIT License',
   })
 

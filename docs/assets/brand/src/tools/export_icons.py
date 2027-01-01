@@ -1,5 +1,5 @@
-# 把 letter_capy.py 生成的「盘成大写 C 的卡皮巴拉」图标导出为全部应用图标，以及品牌 PNG：
-#   build/icon.icns                    macOS（iconutil）：16 / 16@2x / 32 用小图标（只留头），32@2x(64) 及以上用完整图标
+# 把「橘子温泉」的完整和小尺寸 SVG 导出为全部应用图标和品牌 PNG：
+#   build/icon.icns                    macOS（iconutil）：16 / 16@2x / 32 用小图标（加粗水纹），32@2x(64) 及以上用完整图标
 #   build/icon.ico                     Windows：16 24 32 48 用小图标，64 128 256 用完整图标
 #   build/icons/NxN.png                Linux 图标组（electron-builder linux.icon）：≤48 用小图标，其余用完整图标
 #   build/icon.png, resources/icon.png 完整图标（1024，窗口图标 / 兜底）
@@ -25,8 +25,8 @@ SRC = os.path.join(BRAND, 'src')
 RENDER = os.environ.get('LB_RENDER', os.path.join(SRC, 'tools/render-batch.mjs'))
 TMP = tempfile.mkdtemp(prefix='capy-icons-')
 
-LARGE = os.path.join(SRC, 'app-icon.svg')  # 完整图标：盘成大写 C 的卡皮巴拉，上端的收笔上趴着一只小卡皮巴拉
-SMALL = os.path.join(SRC, 'app-icon-small.svg')  # 去掉小卡皮巴拉和绒毛碎线，五官放大（16–48px）
+LARGE = os.path.join(SRC, 'app-icon.svg')  # 完整图标
+SMALL = os.path.join(SRC, 'app-icon-small.svg')  # 加粗水纹、放大眼睛（16–48px）
 SMALL_MAX = 48  # Windows / Linux 不大于这个像素的图标用小图标（macOS iconset 里最大的小图标是 32px：64px 起完整图标已经读得清）
 
 
@@ -54,7 +54,7 @@ def job(src, out, w, h=None):
 # 品牌 PNG：标志 512；字标 / 组合标志按 viewBox 的 2 倍
 for name in ('logo-mark', 'logo-mark-dark'):
     job(f'{BRAND}/{name}.svg', f'{BRAND}/{name}.png', 512)
-for name in ('logo-wordmark-light', 'logo-wordmark-dark', 'logo-lockup-light', 'logo-lockup-dark'):
+for name in ('logo-wordmark-light', 'logo-wordmark-dark', 'logo-lockup-light', 'logo-lockup-dark', 'logo-lockup-icon-light', 'logo-lockup-icon-dark'):
     if os.path.exists(f'{BRAND}/{name}.svg'):
         w, h = viewbox(f'{BRAND}/{name}.svg')
         job(f'{BRAND}/{name}.svg', f'{BRAND}/{name}.png', w * 2, h * 2)
@@ -77,6 +77,9 @@ LINUX_SIZES = (16, 24, 32, 48, 64, 128, 256, 512, 1024)
 for s in sorted(set(ICO_SIZES + LINUX_SIZES)):
     job(SMALL_FLAT if s <= SMALL_MAX else LARGE_FLAT, f'{TMP}/flat-{s}.png', s)
 job(SMALL_FLAT, f'{TMP}/favicon.png', 100)
+# 旧版公开资源的文件名也会进入安装包，统一使用新版标志。
+PUBLIC = os.path.join(ROOT, 'src/renderer/public')
+job(f'{BRAND}/logo-lockup-light.svg', f'{PUBLIC}/assets/images/logo-2.png', 512, 134)
 # 官网：favicon（小图标，无留白）、apple-touch-icon / icon-512（完整图标，无留白）
 WEB = os.path.join(ROOT, 'website/assets')
 job(SMALL_FLAT, f'{WEB}/favicon-32.png', 32)
@@ -91,18 +94,21 @@ subprocess.run(['iconutil', '-c', 'icns', iconset, '-o', os.path.join(ROOT, 'bui
 imgs = [Image.open(f'{TMP}/flat-{s}.png').convert('RGBA') for s in ICO_SIZES]
 imgs[-1].save(os.path.join(ROOT, 'build/icon.ico'), format='ICO', sizes=[(s, s) for s in ICO_SIZES], append_images=imgs[:-1])
 linux_dir = os.path.join(ROOT, 'build/icons')
-shutil.rmtree(linux_dir, ignore_errors=True)
-os.makedirs(linux_dir)
+os.makedirs(linux_dir, exist_ok=True)
 for s in LINUX_SIZES:
     shutil.copy(f'{TMP}/flat-{s}.png', os.path.join(linux_dir, f'{s}x{s}.png'))
 shutil.copy(f'{TMP}/flat-1024.png', os.path.join(ROOT, 'build/icon.png'))
 shutil.copy(f'{TMP}/flat-1024.png', os.path.join(ROOT, 'resources/icon.png'))
 shutil.copy(f'{TMP}/favicon.png', os.path.join(ROOT, 'src/renderer/src/assets/images/favicon.png'))
+shutil.copy(f'{BRAND}/logo-mark.png', f'{PUBLIC}/assets/images/logo.png')
+shutil.copy(f'{BRAND}/logo-mark.svg', f'{PUBLIC}/mpmd/logo.svg')
+shutil.copy(f'{TMP}/flat-256.png', f'{PUBLIC}/mpmd/icon-256.png')
 if os.environ.get('CAPY_KEEP_ICONSET'):  # 留一份 iconset 供检查
     shutil.rmtree(os.environ['CAPY_KEEP_ICONSET'], ignore_errors=True)
     shutil.copytree(iconset, os.environ['CAPY_KEEP_ICONSET'])
 fav = open(SMALL_FLAT, encoding='utf-8').read().replace('<!--', '<!-- 官网 favicon：裁到圆角方形主体，无投影。', 1)
 open(f'{WEB}/favicon.svg', 'w', encoding='utf-8').write(fav)
 shutil.copy(f'{BRAND}/capybara-art.svg', f'{WEB}/capybara.svg')  # 官网首屏 / 结尾处的吉祥物
+shutil.copy(f'{BRAND}/logo-wordmark-light.svg', f'{WEB}/wordmark.svg')
 shutil.rmtree(TMP)
 print('icons: build/icon.icns build/icon.ico build/icons/ build/icon.png resources/icon.png favicon.png')

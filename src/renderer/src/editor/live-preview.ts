@@ -4,6 +4,7 @@
  * Decoration 改变显示 —— 隐藏语法标记、把图片 / 表格 / 分割线 / 任务框画成部件。
  * 正文可原位编辑，光标进入语法标记时再显示相应源码。
  */
+import { proseEdit } from './prose-edit'
 import type { Extension, Range, SelectionRange } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, Facet, Prec, StateEffect, StateField } from '@codemirror/state'
@@ -769,6 +770,16 @@ const livePreviewField = StateField.define<DecorationSet>({
     if (frozen && !tr.docChanged && !tr.reconfigured)
       return deco
     const previous = tr.startState.field(pointerSelecting, false) ?? tr.startState
+    const paragraph = !frozen && previous === tr.startState && proseEdit(tr)
+    if (paragraph) {
+      return deco.map(tr.changes).update({
+        filterFrom: paragraph.from,
+        filterTo: paragraph.to,
+        filter: from => from < paragraph.from || from > paragraph.to,
+        add: previewRanges(tr.state, paragraph),
+        sort: true,
+      })
+    }
     if (tr.docChanged || tr.reconfigured || tr.state.doc !== previous.doc || syntaxTree(tr.state) !== syntaxTree(previous))
       return buildLivePreviewDecorations(tr.state)
     if (!tr.state.selection.eq(previous.selection)) {

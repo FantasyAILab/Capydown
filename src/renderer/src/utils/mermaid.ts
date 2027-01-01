@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify'
-import mermaid from 'mermaid'
+import type Mermaid from 'mermaid'
 
 export type MermaidTheme = 'light' | 'dark' | 'marvel'
 
@@ -56,19 +56,20 @@ let pending = Promise.resolve()
 
 // initialize() changes global settings. Queue it together with the complete
 // render so another editor theme or a print/WeChat job can't change it mid-flight.
-function withTheme<T>(theme: MermaidTheme | 'neutral', render: () => Promise<T>): Promise<T> {
-  const result = pending.then(() => {
+function withTheme<T>(theme: MermaidTheme | 'neutral', render: (mermaid: typeof Mermaid) => Promise<T>): Promise<T> {
+  const result = pending.then(async () => {
+    const { default: mermaid } = await import('mermaid')
     mermaid.initialize(theme === 'marvel'
       ? { startOnLoad: false, ...marvelConfig }
       : { startOnLoad: false, theme: theme === 'light' ? 'default' : theme, ...(theme === 'neutral' && { htmlLabels: false }) })
-    return render()
+    return render(mermaid)
   })
   pending = result.then(() => {}, () => {})
   return result
 }
 
 export function renderMermaid(code: string, theme: MermaidTheme | 'neutral') {
-  return withTheme(theme, async () => {
+  return withTheme(theme, async (mermaid) => {
     // Pass the source through unchanged so explicit diagram directives still apply.
     await mermaid.parse(code)
     const { svg } = await mermaid.render(`lb-mmd-${++sequence}`, code)
@@ -77,5 +78,5 @@ export function renderMermaid(code: string, theme: MermaidTheme | 'neutral') {
 }
 
 export function renderWeChatDiagrams(nodes: NodeListOf<HTMLElement>) {
-  return withTheme('light', () => mermaid.run({ nodes, suppressErrors: true }))
+  return withTheme('light', mermaid => mermaid.run({ nodes, suppressErrors: true }))
 }

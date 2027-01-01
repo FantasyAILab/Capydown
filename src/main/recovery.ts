@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import { join } from 'node:path'
-import type { RecoveryDraft, RecoveryEntry } from '../shared/document-version'
+import type { DocumentSnapshot, RecoveryDraft, RecoveryEntry } from '../shared/document-version'
 import { atomicWrite } from './atomic-write'
 
 const key = (file: string) => createHash('sha256').update(file).digest('hex')
@@ -61,8 +61,21 @@ export function createRecoveryStore(dir: string, perFile = 10, total = 100, maxB
     })
   }
 
+  // The first edit of an existing file must also leave its pre-edit version recoverable.
+  async function rememberPrevious(file: string, disk: DocumentSnapshot) {
+    const known = await enqueue(async () => {
+      const hash = key(file)
+      const latest = (await entries()).find(entry => entry.kind === 'saved' && entry.id.startsWith(hash))
+      if (!latest) return false
+      const saved = JSON.parse(await fs.readFile(location(file, latest.id), 'utf8'))
+      return saved.baseline === disk.fingerprint
+    })
+    if (!known) await record(file, disk.content, disk.fingerprint, 'saved')
+  }
+
   return {
     record,
+    rememberPrevious,
     list: (file: string) => enqueue(async () => (await entries()).filter(e => e.id.startsWith(key(file)))),
     read: (file: string, id: string): Promise<RecoveryDraft> => enqueue(async () =>
       JSON.parse(await fs.readFile(location(file, id), 'utf8'))),

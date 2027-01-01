@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Capydown · Posters</title>
+<link rel="stylesheet" href="../_base.css">
+<link rel="stylesheet" href="./poster.css">
+<body>
+<main id="river">
+  <canvas aria-hidden="true"></canvas>
+  <img class="signature" src="../../logo-lockup-light.svg" alt="Capydown">
+  <p lang="en">Just write.</p>
+  <div class="win desk"><img src="../../../screenshots/01-writing.png" alt="GitHub light"></div>
+  <div class="byline">macOS　 /　 Windows　 /　 Linux</div>
+</main>
+<main id="paper">
+  <header><img src="../../logo-lockup-light.svg" alt="Capydown"><span>LOCAL FIRST &nbsp; / &nbsp; OPEN SOURCE</span></header>
+  <div class="stack">
+    <div class="sheet back"></div><div class="sheet middle"></div>
+    <div class="sheet front">
+      <div class="file">walk.md <span>01</span></div>
+      <div class="win"><img src="../../../screenshots/01-writing.png" alt="Markdown"></div>
+      <img class="stamp" src="../../logo-mark.svg" alt="">
+    </div>
+  </div>
+  <div class="copy">
+    <h1 class="zh">一篇文章，<br>一个文件。</h1>
+    <h1 class="en">One draft.<br>One file.</h1>
+    <p class="zh">在文件夹里打开，在原处保存。<br>下次写作，从上次停下的地方继续。</p>
+    <p class="en">Open a folder. Edit a Markdown file.<br>Come back right where you left off.</p>
+  </div>
+  <footer><span class="extension">.md</span> <span>MARKDOWN</span></footer>
+</main>
+<main id="press">
+  <header><img src="../../logo-lockup-dark.svg" alt="Capydown"></header>
+  <div class="copy">
+    <h1 class="zh">左边写作，<br>右边排版。</h1>
+    <h1 class="en">Write here.<br>Preview there.</h1>
+    <p class="zh">看一眼手机上的样子，<br>把排好版的文章复制到公众号。</p>
+    <p class="en">Check the mobile layout, then copy<br>the formatted article into WeChat.</p>
+  </div>
+  <div class="windows">
+    <div class="win article"><img src="../../../screenshots/06-wechat.png" alt="Editor"></div>
+    <div class="win preview"><img src="../../../screenshots/06-wechat.png" alt="WeChat"></div>
+  </div>
+  <footer><span>MARKDOWN</span><svg viewBox="0 0 80 16" width="80"><path d="M0 8H78L70 1M78 8L70 15" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>WECHAT</span></footer>
+</main>
+<script src="river.js"></script>
+<script>
+const args = new URLSearchParams(location.search)
+const art = document.getElementById(args.get('design') || 'river')
+if (args.get('lang') === 'en') document.documentElement.lang = 'en'
+art.classList.add('active')
+if (art.id === 'river') drawRiver(art.querySelector('canvas'))
+</script>
+</body>
+</html>

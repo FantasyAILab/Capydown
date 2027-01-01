@@ -14,17 +14,17 @@
 :root,
 :root[data-lb-theme='github'] {
   --lb-bg: #ffffff;
-  --lb-fg: #333333;
-  --lb-fg-strong: #111111;
-  --lb-muted: #777777;
-  --lb-faint: #aaaaaa;
-  --lb-border: #eeeeee;
-  --lb-border-strong: #dddddd;
+  --lb-fg: #303235;
+  --lb-fg-strong: #191a1c;
+  --lb-muted: #65686d;
+  --lb-faint: #80848a;
+  --lb-border: #eceef0;
+  --lb-border-strong: #d9dcdf;
   --lb-chrome-bg: #ffffff;
-  --lb-sidebar-bg: #fafafa;
-  --lb-sidebar-fg: #555555;
-  --lb-hover: rgba(0, 0, 0, 0.04);
-  --lb-active: rgba(0, 0, 0, 0.075);
+  --lb-sidebar-bg: #f8f9fa;
+  --lb-sidebar-fg: #484c51;
+  --lb-hover: rgba(24, 31, 42, 0.045);
+  --lb-active: rgba(24, 31, 42, 0.085);
   --lb-accent: #111111;
   --lb-accent-fg: #ffffff;
   --lb-accent-soft: rgba(0, 0, 0, 0.06);
@@ -34,11 +34,11 @@
   --lb-code-bg: #f8f8f8;
   --lb-code-border: #eeeeee;
   --lb-inline-code-bg: #f3f3f3;
-  --lb-quote-border: #dddddd;
-  --lb-quote-fg: #777777;
+  --lb-quote-border: #d9dcdf;
+  --lb-quote-fg: #65686d;
   --lb-hr: #e7e7e7;
   --lb-stripe: #f8f8f8;
-  --lb-selection: #e2e2e2;
+  --lb-selection: #dbe3ed;
   --lb-search-match: rgba(0, 0, 0, 0.1);
   --lb-search-current: rgba(0, 0, 0, 0.22);
   --lb-popover-bg: #ffffff;
@@ -49,13 +49,13 @@
   --lb-heading-font: var(--lb-font);
   --lb-mono: 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   --lb-size: 16px;
-  --lb-line-height: 1.7;
-  --lb-width: 860px;
+  --lb-line-height: 1.8;
+  --lb-width: 824px;
 
   /* 代码高亮也是灰阶：靠字重、斜体和深浅区分 */
   --tok-keyword: #111111;
   --tok-string: #6b6b6b;
-  --tok-comment: #a8a8a8;
+  --tok-comment: #686c71;
   --tok-number: #444444;
   --tok-function: #222222;
   --tok-type: #333333;
@@ -70,7 +70,7 @@
   --lb-fg: #222222;
   --lb-fg-strong: #111111;
   --lb-muted: #6f6f6c;
-  --lb-faint: #a5a5a1;
+  --lb-faint: #84847c;
   --lb-border: #e2e2de;
   --lb-border-strong: #d2d2cd;
   --lb-chrome-bg: #f6f6f3;
@@ -101,8 +101,8 @@
   --lb-bg: #1e1e1e;
   --lb-fg: #c9c9c9;
   --lb-fg-strong: #ededed;
-  --lb-muted: #8c8c8c;
-  --lb-faint: #616161;
+  --lb-muted: #a0a0a0;
+  --lb-faint: #868686;
   --lb-border: #2c2c2c;
   --lb-border-strong: #3a3a3a;
   --lb-chrome-bg: #1e1e1e;
@@ -132,7 +132,7 @@
 
   --tok-keyword: #f0f0f0;
   --tok-string: #a3a3a3;
-  --tok-comment: #6a6a6a;
+  --tok-comment: #939393;
   --tok-number: #d0d0d0;
   --tok-function: #e4e4e4;
   --tok-type: #d6d6d6;
@@ -172,8 +172,13 @@
 
 /* ------------------------------------------------------------------ 编辑器 */
 
+.lb-app {
+  --lb-status-height: 40px;
+}
+
 .lb-editor {
-  height: 100%;
+  /* 全宽正文、查找面板与最后一行不应落到状态按钮下方。 */
+  height: calc(100% - var(--lb-status-height));
   background: var(--lb-bg);
 }
 
@@ -197,7 +202,8 @@
 .lb-editor .cm-editor .cm-content {
   max-width: var(--lb-editor-width, var(--lb-width));
   margin: 0 auto;
-  padding: 72px 40px 40vh;
+  /* 左侧至少留出空行插入按钮的位置。 */
+  padding: clamp(24px, 6vh, 60px) 40px 40vh;
   caret-color: var(--lb-fg-strong);
   -webkit-font-smoothing: antialiased;
 }
@@ -300,13 +306,19 @@
   line-height: 1.4;
 }
 
-/* 标题字号与分隔线参照 Typora GitHub 主题 */
+/* 标题随正文字号缩放，浅色和夜间排版用字号与留白区分章节。 */
 .lb-editor .cm-live-preview .cm-lp-h1 { font-size: 2.25em; line-height: 1.25; padding-top: 0.45em; padding-bottom: 0.3em; border-bottom: 1px solid var(--lb-border); }
 .lb-editor .cm-live-preview .cm-lp-h2 { font-size: 1.75em; line-height: 1.3; padding-top: 0.75em; padding-bottom: 0.25em; border-bottom: 1px solid var(--lb-border); }
 .lb-editor .cm-live-preview .cm-lp-h3 { font-size: 1.5em; padding-top: 0.7em; padding-bottom: 0.1em; }
 .lb-editor .cm-live-preview .cm-lp-h4 { font-size: 1.25em; padding-top: 0.6em; }
 .lb-editor .cm-live-preview .cm-lp-h5 { font-size: 1em; padding-top: 0.6em; }
 .lb-editor .cm-live-preview .cm-lp-h6 { font-size: 1em; padding-top: 0.6em; color: var(--lb-muted); }
+
+:root:is([data-lb-theme='github'], [data-lb-theme='night']) .lb-editor .cm-live-preview .cm-lp-h1 { font-size: 2em; padding-block: 0.3em 0.15em; border-bottom: none; }
+:root:is([data-lb-theme='github'], [data-lb-theme='night']) .lb-editor .cm-live-preview .cm-lp-h2 { font-size: 1.5em; padding-block: 0.5em 0.1em; border-bottom: none; }
+:root:is([data-lb-theme='github'], [data-lb-theme='night']) .lb-editor .cm-live-preview .cm-lp-h3 { font-size: 1.25em; padding-top: 0.45em; }
+:root:is([data-lb-theme='github'], [data-lb-theme='night']) .lb-editor .cm-live-preview .cm-lp-h4 { font-size: 1.125em; }
+:root:is([data-lb-theme='github'], [data-lb-theme='night']) .lb-editor .cm-live-preview .tok-heading { font-weight: 600; }
 
 /* Newsprint：标题不加粗线，H1 下用细实线，H2 以下只靠字号 */
 :root[data-lb-theme='newsprint'] .lb-editor .tok-heading { font-weight: 700; }
@@ -1076,7 +1088,7 @@
   opacity: 1;
 }
 
-.lb-editor .cm-typewriter .cm-content {
+.lb-editor .cm-editor.cm-typewriter .cm-content {
   padding-top: 40vh;
   padding-bottom: 50vh;
 }
@@ -1192,11 +1204,11 @@
 /* 全局键盘焦点环：灰色，不用浏览器默认的蓝色 */
 .lb-app :focus-visible,
 .lb-welcome :focus-visible {
-  outline: 2px solid var(--lb-focus-ring);
+  outline: 2px solid var(--lb-muted);
   outline-offset: 1px;
 }
 
-.lb-editor .cm-editor :focus-visible {
+.lb-editor .cm-editor .cm-content:focus-visible {
   outline: none;
 }
 
@@ -1225,4 +1237,12 @@
 
 .lb-app :hover::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--lb-fg) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.lb-app, .lb-welcome) :is(button, input, .file-tree-node, .lb-sidebar, .lb-wechat, .lb-sb-detail),
+  .lb-app button::after,
+  .lb-editor .cm-focus-mode .cm-content > * {
+    transition-duration: 0s !important;
+  }
 }

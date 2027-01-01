@@ -9,7 +9,7 @@ website/
 ├── en/index.html     Redirects to ../ so old /en/ links keep working
 ├── style.css         Shared by both languages
 ├── main.js           Nav hairline on scroll
-└── assets/           Screenshots, Marvel comic app icon, favicons
+└── assets/           Screenshots, Tangerine Onsen capybara icon, favicons
 ```
 
 ## Local preview

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Capydown — A local-first Markdown editor with Typora-class live preview</title>
-  <meta name="description" content="Capydown v0.8.0 is a free, open-source desktop Markdown editor for macOS, Windows and Linux: Typora-class live preview, rock-solid file safety, the new Marvel comic theme, WeChat Official Account publishing, and HTML, PDF, Word and PNG exports.">
-  <meta name="theme-color" content="#0b1122">
+  <title>Capydown · A local-first Markdown editor</title>
+  <meta name="description" content="Write in your own folders with live Markdown preview and local autosave. Copy to WeChat or export HTML, PDF, Word and PNG. Free and open source.">
+  <meta name="theme-color" content="#ffffff">
   <link rel="alternate" hreflang="en" href="https://fantasyailab.github.io/Capydown/">
   <link rel="alternate" hreflang="zh-CN" href="https://fantasyailab.github.io/Capydown/zh/">
   <link rel="alternate" hreflang="x-default" href="https://fantasyailab.github.io/Capydown/">
@@ -14,20 +14,21 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fantasyailab.github.io/Capydown/">
   <meta property="og:site_name" content="Capydown">
-  <meta property="og:title" content="Capydown — A local-first Markdown editor with Typora-class live preview">
-  <meta property="og:description" content="Typora-class live preview, rock-solid file safety, the new Marvel comic theme, and publishing-ready exports. Free and open source.">
-  <meta property="og:image" content="https://fantasyailab.github.io/Capydown/assets/marvel-theme-v08.png">
-  <meta property="og:image:width" content="2880">
-  <meta property="og:image:height" content="1800">
+  <meta property="og:title" content="Capydown · A local-first Markdown editor">
+  <meta property="og:description" content="Write in your own folders with live Markdown preview and local autosave. Copy to WeChat or export HTML, PDF, Word and PNG. Free and open source.">
+  <meta property="og:image" content="https://fantasyailab.github.io/Capydown/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Capydown — A local-first Markdown editor with Typora-class live preview">
-  <meta name="twitter:description" content="Typora-class live preview, rock-solid file safety, the new Marvel comic theme, and publishing-ready exports. Free and open source.">
-  <meta name="twitter:image" content="https://fantasyailab.github.io/Capydown/assets/marvel-theme-v08.png">
+  <meta name="twitter:title" content="Capydown · A local-first Markdown editor">
+  <meta name="twitter:description" content="Write in your own folders with live Markdown preview and local autosave. Copy to WeChat or export HTML, PDF, Word and PNG. Free and open source.">
+  <meta name="twitter:image" content="https://fantasyailab.github.io/Capydown/assets/social-preview.png">
 
-  <link rel="icon" href="assets/icon-512.png" type="image/png">
-  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="icon" href="assets/favicon-32.png" type="image/png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -35,8 +36,8 @@
 <header class="nav">
   <div class="wrap">
     <a class="brand" href="./" aria-label="Capydown home">
-      <img src="assets/icon-512.png" alt="" width="34" height="34">
-      <span>Capydown</span>
+      <img src="assets/favicon.svg" alt="" width="34" height="34">
+      <img class="wordmark" src="assets/wordmark.svg" width="452" height="108" alt="Capydown">
     </a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#features">Features</a>
@@ -55,14 +56,14 @@
     <div class="wrap hero-grid">
       <div>
         <div class="hero-id">
-          <img src="assets/icon-512.png" alt="Capydown Marvel comic app icon" width="92" height="92">
+          <img src="assets/icon-512.png" alt="A capybara soaking in water with a tangerine on its head" width="92" height="92">
           <div>
-            <div class="name">Capydown</div>
-            <span class="ver">v0.8.0 · New Marvel theme</span>
+            <img class="wordmark" src="assets/wordmark.svg" width="452" height="108" alt="Capydown">
+            <span class="ver">Open-source Markdown editor</span>
           </div>
         </div>
-        <h1>Write boldly.<br><em>Keep every draft safe.</em></h1>
-        <p class="hero-sub">A free, open-source, local-first Markdown editor with Typora-class live preview, dependable file safety, and publishing-ready exports for macOS, Windows and Linux.</p>
+        <h1 lang="en">Just write.</h1>
+        <p class="hero-sub">Open a folder and start writing. See formatting as you type, then copy to WeChat or export a PDF, Word document or image.</p>
         <div class="hero-cta">
           <a class="btn btn-solid" href="https://github.com/FantasyAILab/Capydown/releases/latest">Download free</a>
           <a class="btn btn-ghost" href="https://github.com/FantasyAILab/Capydown">View on GitHub</a>
@@ -75,9 +76,9 @@
       </div>
       <figure style="margin:0">
         <div class="shot">
-          <img src="assets/marvel-theme-v08.png" alt="Capydown v0.8.0 showing the Marvel comic theme with headings, a note callout, a code block, math and a table" width="2880" height="1800" fetchpriority="high">
+          <img src="assets/01-writing.webp" srcset="assets/01-writing-1000.webp 1000w, assets/01-writing.webp 2000w" sizes="(max-width: 960px) 100vw, 640px" alt="Capydown with a local folder and live Markdown preview" width="2000" height="1250" fetchpriority="high">
         </div>
-        <figcaption class="shot-cap">Capydown v0.8.0 in the new Marvel comic theme</figcaption>
+        <figcaption class="shot-cap">GitHub light theme · Live preview</figcaption>
       </figure>
     </div>
   </section>
@@ -85,14 +86,14 @@
   <section class="section features" id="features">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">What's new in v0.8.0</span>
-        <h2>40 improvements, measured against Typora.</h2>
-        <p>Sharper live preview, safer files, richer media and exports that hold up when the article leaves your desk.</p>
+        <span class="eyebrow">Writing</span>
+        <h2>From first line to final draft</h2>
+        <p>Edit formatted text in place and switch to Markdown source at any time.</p>
       </div>
       <div class="cards">
         <article class="card">
-          <div class="ico" aria-hidden="true">✍️</div>
-          <h3>Typora-class live preview</h3>
+          <div class="ico" aria-hidden="true">01</div>
+          <h3>Live Markdown preview</h3>
           <p>Edit formatted Markdown in place on CodeMirror 6.</p>
           <ul>
             <li>Setext and ATX headings, reference links</li>
@@ -101,9 +102,9 @@
           </ul>
         </article>
         <article class="card">
-          <div class="ico" aria-hidden="true">🛡️</div>
+          <div class="ico" aria-hidden="true">02</div>
           <h3>Bulletproof file safety</h3>
-          <p>Your drafts survive crashes, conflicts and mistakes.</p>
+          <p>Recover local drafts and review external changes before overwriting.</p>
           <ul>
             <li>Atomic saves and local recovery drafts</li>
             <li>External-change conflict resolution</li>
@@ -111,7 +112,7 @@
           </ul>
         </article>
         <article class="card">
-          <div class="ico" aria-hidden="true">🖼️</div>
+          <div class="ico" aria-hidden="true">03</div>
           <h3>Rich writing and media</h3>
           <p>Paste, drop and arrange content without fighting the source.</p>
           <ul>
@@ -121,9 +122,9 @@
           </ul>
         </article>
         <article class="card">
-          <div class="ico" aria-hidden="true">🎨</div>
+          <div class="ico" aria-hidden="true">04</div>
           <h3>Themes and workspace</h3>
-          <p>Four themes, including the new Marvel comic dark theme.</p>
+          <p>Choose your typeface, line spacing and theme.</p>
           <ul>
             <li>Workspace full-text search with <kbd>⇧⌘F</kbd></li>
             <li>Collapsible outline synced to your cursor</li>
@@ -131,7 +132,7 @@
           </ul>
         </article>
         <article class="card">
-          <div class="ico" aria-hidden="true">🚀</div>
+          <div class="ico" aria-hidden="true">05</div>
           <h3>Publishing and Pro exports</h3>
           <p>From a WeChat Official Account post to a print-ready PDF.</p>
           <ul>
@@ -149,15 +150,9 @@
       <div class="section-head">
         <span class="eyebrow">Themes</span>
         <h2>Four ways to look at your words.</h2>
-        <p>GitHub, Newsprint, Night, and the new Marvel comic theme — deep navy, crimson headings and gold highlights.</p>
+        <p>Choose white or warm paper, or follow your system into dark mode.</p>
       </div>
       <div class="theme-grid">
-        <div class="theme-card marvel">
-          <figure>
-            <div class="frame"><img src="assets/marvel-theme-v08.png" alt="Marvel theme" width="2880" height="1800" loading="lazy"></div>
-            <figcaption><b>Marvel</b> <span class="tag-new">New</span> <span>Comic-book dark theme</span></figcaption>
-          </figure>
-        </div>
         <div class="theme-card">
           <figure>
             <div class="frame"><img src="assets/01-writing.webp" alt="GitHub theme" width="2000" height="1250" loading="lazy"></div>
@@ -174,6 +169,12 @@
           <figure>
             <div class="frame"><img src="assets/04-night.webp" alt="Night theme" width="2000" height="1250" loading="lazy"></div>
             <figcaption><b>Night</b> <span>Quiet dark mode, can follow the system</span></figcaption>
+          </figure>
+        </div>
+        <div class="theme-card marvel">
+          <figure>
+            <div class="frame"><img src="assets/marvel-theme-v08.png" alt="Marvel theme" width="2880" height="1800" loading="lazy"></div>
+            <figcaption><b>Marvel</b> <span>Comic-book dark theme</span></figcaption>
           </figure>
         </div>
       </div>
@@ -205,7 +206,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Download</span>
-        <h2>Get Capydown v0.8.0</h2>
+        <h2>Get Capydown v0.9.0</h2>
         <p>Free and open source. Your articles stay in your own folders.</p>
       </div>
       <div class="dl-grid">
@@ -232,7 +233,7 @@
 
 <footer class="footer">
   <div class="wrap">
-    <a class="brand" href="./"><img src="assets/icon-512.png" alt="" width="28" height="28"><span>Capydown</span></a>
+    <a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="28" height="28"><img class="wordmark" src="assets/wordmark.svg" width="452" height="108" alt="Capydown"></a>
     <nav aria-label="Footer">
       <a href="https://github.com/FantasyAILab/Capydown">GitHub</a>
       <a href="https://github.com/FantasyAILab/Capydown/releases/latest">Releases</a>

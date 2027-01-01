@@ -44,3 +44,15 @@ it('caps aggregate bytes and refuses an oversized entry without losing earlier d
   expect(await store.list('a')).toEqual([])
   expect(await store.list('b')).toHaveLength(1)
 })
+
+it('retains the pre-edit original once, and captures external changes before overwrite', async () => {
+  const store = createRecoveryStore(dir)
+  const first = { content: '最初', fingerprint: 'first' }
+  await store.rememberPrevious('a', first)
+  await store.rememberPrevious('a', first)
+  await store.record('a', '修改', 'second', 'saved')
+  await store.rememberPrevious('a', { content: '外部修改', fingerprint: 'third' })
+  const saved = await store.list('a')
+  const versions = await Promise.all(saved.map(entry => store.read('a', entry.id)))
+  expect(versions.map(version => version.content)).toEqual(['外部修改', '修改', '最初'])
+})

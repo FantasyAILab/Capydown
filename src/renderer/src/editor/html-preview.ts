@@ -1,3 +1,4 @@
+import { proseEdit } from './prose-edit'
 import type { Range, SelectionRange } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, StateField } from '@codemirror/state'
@@ -836,7 +837,10 @@ function collectContainers(state: EditorState) {
 
 export const htmlContainers = StateField.define({
   create: collectContainers,
-  update: (value, tr) => tr.docChanged || syntaxTree(tr.state) !== syntaxTree(tr.startState) ? collectContainers(tr.state) : value,
+  update(value, tr) {
+    if (proseEdit(tr)) return value
+    return tr.docChanged || syntaxTree(tr.state) !== syntaxTree(tr.startState) ? collectContainers(tr.state) : value
+  },
   provide: field => [
     EditorView.blockWrappers.from(field, value => value.wrappers),
     EditorView.decorations.from(field, value => value.lineBreaks),

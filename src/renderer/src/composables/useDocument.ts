@@ -8,6 +8,7 @@ import type { DocumentSnapshot } from '../../../shared/document-version'
 import type { MarkdownEditor } from '@renderer/editor'
 import type { FileNode } from '@renderer/types'
 import { useStore, useWorkspaceStore } from '@renderer/stores'
+import { useTabs } from '@renderer/stores/tabs'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { fileTypeOf, isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
@@ -33,6 +34,7 @@ const recentFiles = useStorage<string[]>('lb-recent-files', [])
 export function useDocument() {
   const store = useStore()
   const fileTree = useFileTreeStore()
+  const tabs = useTabs()
   const wb = useWorkbenchStore()
   const workspace = useWorkspaceStore()
 
@@ -135,14 +137,16 @@ export function useDocument() {
     }
   }
 
-  function flushSave(): Promise<boolean> {
+  function flushSave(explicit = false): Promise<boolean> {
     clearTimeout(saveTimer)
-    clearTimeout(checkpointTimer)
-    checkpointTimer = undefined
     if (saving)
       return saving
     if (!wb.dirty)
       return Promise.resolve(true)
+    if (wb.autosavePaused && !explicit && !window.confirm('自动保存已暂停。要将编辑器中的内容保存到文件后继续吗？取消将留在当前文档。'))
+      return Promise.resolve(false)
+    clearTimeout(checkpointTimer)
+    checkpointTimer = undefined
     wb.saving = true
     saving = writeDirtyDocument().catch((error) => {
       toast.error(`保存文件失败：${error}`)
@@ -172,6 +176,7 @@ export function useDocument() {
   }
 
   function remember(path: string) {
+    tabs.opened(path)
     recentFiles.value = [path, ...recentFiles.value.filter(p => p !== path)].slice(0, 30)
     const ws = fileTree.currentWorkspacePath
     if (inWorkspace(path))
@@ -443,6 +448,7 @@ export function useDocument() {
   /** 文件被重命名 / 移动后，更新当前文档路径 */
   function pathChanged(oldPath: string, newPath: string) {
     editor()?.sessions.move(oldPath, newPath)
+    tabs.move(oldPath, newPath)
     const migrate = (path: string) => isSameOrDescendant(path, oldPath)
       ? newPath + path.slice(oldPath.length) : path
     recentFiles.value = [...new Set(recentFiles.value.map(migrate))]
@@ -494,6 +500,7 @@ export function useDocument() {
     if (affected(wb.docPath) && !await flushSave()) return false
     if (!await fileTree.deleteNode(node)) return false
     editor()?.sessions.remove(node.path)
+    tabs.move(node.path)
     recentFiles.value = recentFiles.value.filter(path => !affected(path))
     const key = `lb-last-file:${fileTree.currentWorkspacePath}`
     if (affected(localStorage.getItem(key) ?? '')) localStorage.removeItem(key)

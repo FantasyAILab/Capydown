@@ -66,10 +66,9 @@ const isDark = computed(() => isDarkEditorTheme(wb.effectiveTheme))
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 40px;
+  gap: 4px;
+  height: var(--lb-status-height);
   padding: 0 10px;
-  border-top: 1px solid var(--lb-border);
 }
 
 .lb-sa-btn {
@@ -83,7 +82,7 @@ const isDark = computed(() => isDarkEditorTheme(wb.effectiveTheme))
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--lb-faint);
+  color: var(--lb-muted);
   cursor: pointer;
   transition: color 0.12s, background-color 0.12s;
 }
@@ -96,11 +95,6 @@ const isDark = computed(() => isDarkEditorTheme(wb.effectiveTheme))
 .lb-sa-btn.is-on {
   color: var(--lb-fg-strong);
   background: var(--lb-active);
-}
-
-.lb-sa-btn:focus-visible {
-  outline: 1.5px solid var(--lb-focus-ring);
-  outline-offset: 0;
 }
 
 .lb-sa-btn::after {
@@ -129,5 +123,9 @@ const isDark = computed(() => isDarkEditorTheme(wb.effectiveTheme))
   opacity: 1;
   transform: translateY(0);
   transition-delay: 0.35s;
+}
+
+.lb-sa-btn:last-child::after {
+  left: -48px;
 }
 </style>

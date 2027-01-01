@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 公众号预览面板：沿用原来的渲染结果（#output）与复制流水线，只是换了位置。
- * 面板关闭时整块移到屏幕外继续渲染，菜单 / 快捷键「复制到公众号」照样可用。
+ * 关闭时保留离屏容器，按需渲染供复制和导出使用。
  */
 import { isCopying, useWeChatCopy } from '@renderer/composables/useWeChatCopy'
 import { useDisplayStore, useStore } from '@renderer/stores'
@@ -10,14 +10,19 @@ import { resolvePreviewImages } from '@renderer/utils/local-image'
 import * as path from 'path-browserify'
 import { ChevronDown, Code2, Palette, Send, X } from 'lucide-vue-next'
 
-const emit = defineEmits<{ publish: [] }>()
+const emit = defineEmits<{ publish: [], scrollPreview: [], resizePreview: [] }>()
 
 const store = useStore()
 const display = useDisplayStore()
 const wb = useWorkbenchStore()
 const { output } = storeToRefs(store)
-const { copy, copyMode, backLight } = useWeChatCopy()
+const { copy, copyMode } = useWeChatCopy()
 const isMac = /Mac/i.test(navigator.userAgent)
+
+const widths = [320, 375, 414]
+const width = useStorage('lb-preview-width', 375)
+const previewWidth = computed(() => (widths.includes(width.value) ? width.value : 375) + 'px')
+watch(previewWidth, () => emit('resizePreview'), { flush: 'post' })
 
 const scroller = ref<HTMLElement>()
 defineExpose({ scroller })
@@ -49,9 +54,13 @@ function openCss() {
 </script>
 
 <template>
-  <aside class="lb-wechat" :class="{ 'is-open': wb.wechatOpen }" :aria-hidden="!wb.wechatOpen">
+  <aside class="lb-wechat" :class="{ 'is-open': wb.wechatOpen }" :aria-hidden="!wb.wechatOpen" :inert="!wb.wechatOpen">
     <header class="lb-wechat-head">
-      <span class="lb-wechat-title">公众号预览</span>
+      <label class="lb-wechat-title">公众号预览
+        <select v-model.number="width" aria-label="预览宽度">
+          <option v-for="size in widths" :key="size" :value="size">{{ size }} px</option>
+        </select>
+      </label>
       <div class="flex items-center gap-0.5">
         <button class="lb-icon-btn" title="排版样式：主题、字体、主题色…" @click="openStyle">
           <Palette class="size-4" />
@@ -65,8 +74,9 @@ function openCss() {
       </div>
     </header>
 
-    <div id="preview" ref="scroller" class="lb-wechat-scroll">
-      <div id="output-wrapper" :class="{ output_night: !backLight }">
+    <div id="preview" ref="scroller" class="lb-wechat-scroll" tabindex="0" aria-label="公众号正文"
+      @scroll.passive="emit('scrollPreview')">
+      <div id="output-wrapper">
         <div class="preview">
           <section id="output" ref="outputEl" v-html="output" />
           <div v-if="isCopying" class="loading-mask">
@@ -81,7 +91,7 @@ function openCss() {
 
     <footer class="lb-wechat-foot">
       <div class="lb-split">
-        <button class="lb-primary" :title="`复制到公众号（${isMac ? '⇧⌘C' : 'Ctrl+Shift+C'}）`" @click="copy">
+        <button class="lb-primary" :title="`复制到公众号（${isMac ? '⇧⌘C' : 'Ctrl+Shift+C'}）`" :disabled="isCopying" @click="copy()">
           复制到公众号
         </button>
         <DropdownMenu>
@@ -159,6 +169,14 @@ function openCss() {
   color: var(--lb-muted);
 }
 
+.lb-wechat-title select {
+  margin-left: 5px;
+  background: transparent;
+  color: var(--lb-fg);
+  font: 12px var(--lb-ui-font);
+  cursor: pointer;
+}
+
 .lb-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -193,7 +211,7 @@ function openCss() {
 
 .preview {
   margin: 0;
-  width: 375px;
+  width: v-bind(previewWidth);
   min-height: 100%;
   /* 夜间主题下 theme.less 会把预览背景设为透明，这里强制保持公众号的白底 */
   background: #ffffff !important;
@@ -224,7 +242,6 @@ function openCss() {
       background: url('../../assets/images/logo-mark.svg') no-repeat center;
       margin: 1em auto;
       background-size: contain;
-      opacity: 0.18;
     }
   }
 }

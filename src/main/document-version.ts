@@ -15,7 +15,7 @@ export async function readDocument(file: string): Promise<DocumentSnapshot> {
 
 // null means the user confirmed re-creating a deleted document. Never truncate
 // a file that has reappeared in the meantime.
-export async function saveDocument(file: string, content: string, expected: string | null): Promise<SaveResult> {
+export async function saveDocument(file: string, content: string, expected: string | null, replaced?: (disk: DocumentSnapshot) => void): Promise<SaveResult> {
   let disk: DocumentSnapshot | null
   try {
     disk = await readDocument(file)
@@ -29,6 +29,7 @@ export async function saveDocument(file: string, content: string, expected: stri
     return { ok: false, conflict: true, diskContent: disk?.content ?? null, diskFingerprint }
 
   await atomicWrite(file, content, !disk)
+  if (disk && disk.content !== content) replaced?.(disk)
   return { ok: true, path: file, fingerprint: fingerprint(content) }
 }
 

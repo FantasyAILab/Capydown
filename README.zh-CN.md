@@ -1,147 +1,94 @@
 <div align="center">
 
-<img src="docs/assets/brand/app-icon-1024.png" alt="Capydown 漫威漫画风应用图标" width="148" height="148">
+**[下载](https://github.com/FantasyAILab/Capydown/releases/latest)** · [官网](https://fantasyailab.github.io/Capydown/zh/) · [使用指南](./docs/usage.md) · [English](./README.md)
 
-# Capydown
+<a href="./docs/assets/screenshots/01-writing.png">
+  <picture>
+    <source media="(max-width: 480px)" srcset="./docs/assets/brand/posters/river-portrait.png">
+    <img src="./docs/assets/brand/posters/river-zh.png" alt="Capydown · Just write. 点击查看浅色写作界面原图。" width="100%">
+  </picture>
+</a>
 
-**本地优先的 Markdown 编辑器：Typora 级实时预览、稳妥的文件安全，以及可直接发布的导出。**
-
-<p>在 macOS、Windows 和 Linux 上，把文章留在自己的文件夹里。边写边预览，草稿始终安全；定稿后可以复制到公众号，也可以导出 HTML、PDF、Word 或 PNG 长图。</p>
+**Capydown 是一款开源 Markdown 桌面编辑器。**<br>
+在本地写作，边写边看排版。定稿后，复制到公众号，或导出 PDF、Word 和长图。
 
 [![CI](https://img.shields.io/github/actions/workflow/status/FantasyAILab/Capydown/ci.yml?style=flat-square&label=CI&color=111111)](https://github.com/FantasyAILab/Capydown/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/FantasyAILab/Capydown?style=flat-square&color=e23636)](https://github.com/FantasyAILab/Capydown/releases)
+[![Release](https://img.shields.io/github/v/release/FantasyAILab/Capydown?style=flat-square&color=242424)](https://github.com/FantasyAILab/Capydown/releases)
 [![License](https://img.shields.io/github/license/FantasyAILab/Capydown?style=flat-square&color=111111)](./LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-111111?style=flat-square)](#下载)
-
-[English](./README.md) · **简体中文** · [官网](https://fantasyailab.github.io/Capydown/zh/) · [下载](https://github.com/FantasyAILab/Capydown/releases/latest) · [使用指南](./docs/usage.md) · [更新日志](./CHANGELOG.md) · [路线图](./docs/ROADMAP.md)
-
-<img src="docs/assets/screenshots/marvel-theme-v08.png" alt="Capydown v0.8.0 的全新漫威漫画风主题" width="100%">
-
-<sub>Capydown v0.8.0 · 全新 Marvel（漫威）漫画风主题</sub>
 
 </div>
 
-> [!NOTE]
-> **原名 LazyBox / Slothdown**，从 v0.4.0 起改名为 Capydown。老用户直接安装新版即可：第一次启动时，上一个版本的偏好设置、AI 配置和工作区列表会自动带过来，文章本来就在你自己的文件夹里。
-
-## v0.8.0 新变化
-
-v0.8.0 是一次对标 Typora 的打磨版本：**40 项编辑、安全与导出改进**，全新的**漫威漫画风应用图标**，以及全新的 **Marvel（漫威）**深色主题。
-
-- **实时预览**：Setext 标题、引用式链接、标准脚注、`[TOC]`、GitHub 提示块和 YAML Front Matter 的处理保持一致，并记住每篇文档的光标、滚动位置和撤销历史。
-- **文件安全**：原子保存、本地恢复草稿、外部修改冲突处理、删除移入废纸篓、关闭前等待保存完成。
-- **写作与媒体**：网页富文本粘贴转 Markdown、可配置图片目录、异步插图排队原位替换、图片可视化调整尺寸、表格对齐与拖拽重排、CSV/HTML 表格粘贴、更完整的代码块、离线 KaTeX 公式、随主题刷新的 Mermaid。
-- **工作区**：全文搜索（`⇧⌘F`）、可折叠并同步的大纲、可选拼写检查、独立的编辑区排版设置。
-- **导出**：独立的响应式 HTML、嵌入 Mermaid 图表和图片的 Word、可配置的 PDF 与原生打印、整篇文章 PNG 长图。
-
 ## 下载
 
-到 **[GitHub Releases](https://github.com/FantasyAILab/Capydown/releases/latest)** 下载最新版本。
+在[最新版本](https://github.com/FantasyAILab/Capydown/releases/latest)的 **Assets** 里选择安装包。
 
-| 系统 | 安装包 | 说明 |
-| --- | --- | --- |
-| macOS（Apple 芯片 / Intel） | `Capydown-<版本>-mac-arm64.dmg` / `-mac-x64.dmg` | 主要开发与测试平台 |
-| Windows 10 / 11 | `Capydown-<版本>-win-x64-setup.exe` | 随版本自动构建，实机测试较少 |
-| Linux | `Capydown-<版本>-linux-<架构>.AppImage` / `.deb` | 随版本自动构建，实机测试较少 |
+| 系统 | 选择哪个文件 |
+| --- | --- |
+| macOS | Apple 芯片用 `arm64.dmg`<br>Intel 用 `x64.dmg` |
+| Windows | `win-x64-setup.exe` |
+| Linux | 选对应架构的 `.AppImage` 或 `.deb` |
 
-> [!IMPORTANT]
-> macOS 安装包**没有签名和公证**。首次打开如果提示「已损坏」或「无法验证开发者」，把应用拖进「应用程序」后在终端执行：
->
-> ```bash
-> xattr -cr /Applications/Capydown.app
-> ```
+macOS 版目前未签名、未公证。Windows 和 Linux 版的实机测试较少。[安装说明](./docs/usage.md#安装) · [反馈问题](https://github.com/FantasyAILab/Capydown/issues)
 
-## 亮点
+## 从第一篇文章开始
 
-### Typora 级实时预览
+打开一个已有的文件夹，选一篇 `.md` 文章，或者按 `⌘N`（Windows / Linux 用 `Ctrl+N`）新建一篇。无需注册，也不用导入笔记库。
 
-- **实时预览**基于 CodeMirror 6：在粗体、链接和行内代码中直接编辑，也可以切到源代码模式（`⌘/`）查看完整的 Markdown。
-- **标题**：ATX 与 Setext（`===` / `---`）标题都能干净地切换级别，不会残留底线。
-- **标准 Markdown**：脚注（`[^1]`）支持悬停预览和双向跳转；支持引用式链接（`[text][id]`）、正文 `[TOC]` 目录、GitHub 提示块，以及以 `---` 或 `...` 结束的 YAML Front Matter。
-- **尊重结构的格式操作**：嵌套的行内格式可以只取消选中部分；混合列表转为任务列表时保留已勾选状态。
-- **按文档保存现场**：切换文件后，每篇文档的光标、滚动位置和撤销历史都会保留。
-- **文件原样保存**：打开、不改、关闭，换行符、缩进和表格对齐都保持原样。
+**直接在正文里改。** 选中文字就能加粗、插入链接。光标移进格式标记时可以编辑源码，移开后看到排版效果。写长文时，点左侧大纲跳到某一节，按 <kbd>F8</kbd> 聚焦当前段落。
 
-<img src="docs/assets/screenshots/02-outline.png" alt="Capydown 大纲侧边栏与实时预览" width="100%">
+**写到一半，随时回来。** 切换文件后，光标、滚动位置和撤销记录按文档保留。修改自动保存到原文件。若其他应用也改了这篇文章，Capydown 会在覆盖前询问，你也可以另存副本。
 
-### 稳妥的文件安全
+**把文章和素材一起带走。** 图片可以放在文章旁的文件夹里，用相对路径引用。把整个文件夹交给同事，或换一个 Markdown 编辑器，文章和配图仍能一起打开。
 
-- **原子保存**：先写入临时文件再替换原文件，并保留本地恢复草稿。
-- **外部修改检测**：自动保存前检查磁盘版本，可选择重新载入、保留当前内容或另存副本。
-- **关闭前保存**：窗口会等待最后一次保存完成；保存失败时保持打开。
-- **删除进废纸篓**：删除文件或文件夹时移入系统废纸篓，而不是永久删除。
-- **安全的文件操作**：移动或复制遇到同名文件时先询问；重命名保留原扩展名；取消导入不会清空当前文章。
-- **打开与另存为**：`⌘O` 和 `⇧⌘S` 调用原生对话框。
+<details>
+<summary><strong>看看大纲、编辑工具和四套主题</strong></summary>
 
-### 丰富的写作与媒体
+[大纲导航](./docs/assets/screenshots/02-outline.png) · [选区工具栏](./docs/assets/screenshots/15-floating-toolbar.png) · [空行插入菜单](./docs/assets/screenshots/16-insert-menu.png) · [专注模式](./docs/assets/screenshots/03-focus.png)
 
-- **从网页粘贴**：富文本 HTML 会转换成干净的 Markdown，也保留纯文本粘贴。
-- **图片**：可配置本地图片目录；移动文档时可迁移引用；异步上传排队并在原位置替换；批量传图作为一次可撤销的修改；支持可视化调整尺寸和查看大图。拖入 Markdown 文件或附件时会安全地打开或插入链接。
-- **表格**：列左 / 中 / 右对齐、上下文快捷键、拖拽重排行列，以及粘贴 HTML 表格或带引号的 CSV/TSV。
-- **代码块**：语言选择、一键复制、行号和独立的折行开关。
-- **公式与图表**：编辑区和 HTML、PDF、Word 导出都支持离线 KaTeX 公式；切换主题时 Mermaid 图表会重新渲染。
+| GitHub · 清爽白底 | Newsprint · 暖色纸张 |
+| :---: | :---: |
+| ![GitHub](./docs/assets/screenshots/01-writing.png) | ![Newsprint](./docs/assets/screenshots/05-newsprint.png) |
+| **Night · 低对比深色** | **Marvel · 深蓝与绯红** |
+| ![Night](./docs/assets/screenshots/04-night.png) | ![Marvel](./docs/assets/screenshots/marvel-theme-v08.png) |
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/15-floating-toolbar.png" alt="选区浮动格式条"><p align="center"><sub>选中文字，浮动格式条出现</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/16-insert-menu.png" alt="空行插入菜单"><p align="center"><sub>空行左侧的「+」插入菜单</sub></p></td>
-  </tr>
-</table>
+编辑区的字体、字号、行距和行宽都可以单独设置。写技术文章时，可以粘贴表格、拖动行列、插入代码块，用 KaTeX 显示公式、用 Mermaid 绘制图表。
 
-### 主题与工作区
+</details>
 
-- **四套内置主题**：GitHub、Newsprint、Night，以及全新的 **Marvel（漫威）**漫画风深色主题，可跟随系统深色模式。
-- **独立的编辑区排版**：写作画布的字体、字号、行高和版心宽度可单独设置，与公众号排版互不影响。
-- **工作区全文搜索**（`⇧⌘F`）：显示命中上下文并跳转到匹配处；**快速打开**（`⇧⌘O`）只列出匹配的文件。
-- **可折叠大纲**：随滚动和光标同步当前标题。
-- **可选的系统拼写检查**：自动跳过代码、链接和公式。
-- **专注模式**（`F8`）、**打字机模式**（`F9`）和**命令面板**（`⇧⌘P`）。
+## 发到公众号，或导出文件
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/05-newsprint.png" alt="Newsprint 主题"><p align="center"><sub>Newsprint</sub></p></td>
-    <td width="50%"><img src="docs/assets/screenshots/04-night.png" alt="Night 主题"><p align="center"><sub>Night</sub></p></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/01-writing.png" alt="GitHub 主题"><p align="center"><sub>GitHub</sub></p></td>
-    <td><img src="docs/assets/screenshots/marvel-theme-v08.png" alt="Marvel 漫威主题"><p align="center"><sub>Marvel（漫威）· v0.8.0 新增</sub></p></td>
-  </tr>
-</table>
+写作时喜欢白底黑字，发布时想用蓝色小标题？在右侧预览里换一套文章主题，左侧编辑区保持原样。
 
-### 公众号发布与专业导出
+[![同一篇河岸随笔，左侧是 Markdown 原稿，右侧是公众号排版预览](./docs/assets/screenshots/06-wechat.png)](./docs/assets/screenshots/06-wechat.png)
 
-<img src="docs/assets/screenshots/06-wechat.png" alt="公众号预览面板" width="100%">
+1. 点右上角的 **公众号**，选择主题、字号和主题色。
+2. 点 **复制到公众号**，把带样式的正文粘贴到[公众号后台](https://mp.weixin.qq.com/)。
+3. 补上标题、摘要和封面，检查图片后再发布。公众号无法读取本地文件，图片可在后台补传，或使用已配置的图床。
 
-- **公众号预览**（`⌥⌘P`）按公众号的实际效果渲染文章，提供三套文章主题、可调排版和自定义 CSS。**复制到公众号**（`⇧⌘C`）把内联样式的 HTML 写入剪贴板。
-- **独立 HTML 导出**：响应式排版，保留可点击的外链和标题锚点。
-- **Word（.docx）**：标题样式、列表、表格、嵌入图片，Mermaid 图表转为图片，并汇总需要降级处理的内容。
-- **PDF 与打印**：原生打印（`⌘P`）；PDF 导出可设置纸张、方向、页边距、页眉页脚和页码，并记住上次选择。
-- **PNG 长图**：把整篇文章导出为一张图片，可选倍率，超长文章可分段切图。
+要交给同事修改，可导出 [Word](./docs/assets/screenshots/14-export-docx.png)。要保留版式，可导出 [PDF](./docs/assets/screenshots/13-export-pdf.png) 或 PNG 长图。还可以生成独立 HTML 页面，或导出带文章信息的 Markdown。
 
-<table>
-  <tr>
-    <td width="58%"><img src="docs/assets/screenshots/13-export-pdf.png" alt="导出的 PDF"></td>
-    <td width="42%"><img src="docs/assets/screenshots/14-export-docx.png" alt="导出的 Word 文档"></td>
-  </tr>
-</table>
+<details>
+<summary><strong>v0.9.0 新增 · 标签栏、版本历史、手机预览宽度</strong></summary>
 
-## 两个可选的 AI 帮手
+- 打开第二篇文章后出现标签栏。可固定、排序标签，或在右边打开一份只读快照作对照。
+- 在「文件 → 版本历史」查看差异。恢复后可以撤销，确认保存后才写入文件。
+- 公众号预览支持 320、375、414 像素三档宽度和双向滚动。标题与摘要按文章记忆。配置图床后，可在复制时确认上传相对路径图片，只替换副本中的链接。
 
-AI 默认关闭，需要你自己的 API Key（BYOK），并且只在你主动使用时运行。
+</details>
 
-- **发布前校对**：检查错别字、语病、标点和重复用词。逐条接受或忽略，一次 `⌘Z` 即可全部还原。代码、链接和 Front Matter 不会被改动。
-- **标题 + 摘要**：在发布对话框里拟 3～5 个标题和一段简短摘要。
+## 常见问题
 
-> **隐私**：只有在你主动校对或拟标题时，文章内容才会从你的电脑直接发给你选择的服务商。Capydown 没有自己的服务器。
+**需要联网或配置 AI 吗？**<br>
+本地写作和文件导出无需账号或 AI。可选的[发布前校对](./docs/assets/screenshots/08-proofread.png)和[标题摘要建议](./docs/assets/screenshots/09-publish-titles.png)默认关闭。主动调用时，文章内容会发送给你用自己的 API Key 配置的服务商。
 
-## 本地优先
+**文章会同步到哪里？**<br>
+Capydown 没有内置云同步，也没有统计追踪。文章就在你选的目录里。保存时先写临时文件再替换原文，保留本地恢复草稿，删除时移入系统废纸篓。
 
-- 文章就是硬盘上的 `.md` 文件，任意文件夹都可以作为工作区；没有账号，没有云同步。
-- 图片保存在文档旁边的文件夹里，整个文件夹可以放进 Git、网盘，或用其他 Markdown 编辑器打开。
-- 安装后，Capydown 会登记为 Markdown 文件的「打开方式」，但不会抢占默认应用。
-- 没有统计和追踪。
+**会自动发文吗？**<br>
+Capydown 负责排版和复制。你在公众号后台确认最终效果、保存草稿或发布。
 
-## 快捷键
+<details>
+<summary><strong>常用快捷键</strong></summary>
 
 macOS 下的 `⌘` 在 Windows / Linux 上是 `Ctrl`，`⌥` 是 `Alt`。
 
@@ -155,49 +102,36 @@ macOS 下的 `⌘` 在 Windows / Linux 上是 `Ctrl`，`⌥` 是 `Alt`。
 | 专注模式 | `F8` | 打字机模式 | `F9` |
 | 加粗 / 斜体 | `⌘B` / `⌘I` | 偏好设置 | `⌘,` |
 
-## 常见问题
+[完整快捷键表](./docs/usage.md#快捷键)
 
-**我用的是 Slothdown / LazyBox，要做什么？** 什么都不用做。第一次启动时，新版会把最近一个旧版本的偏好设置、AI 配置和工作区列表复制到新的配置目录，旧目录保留。文章不受影响。
+</details>
 
-**复制到公众号后图片不见了？** 公众号后台读不到你电脑上的本地图片。到后台重新上传，或者先配置图床，之后粘贴的图片会直接上传。
+## 参与项目
 
-**不配置 AI 能用吗？** 可以。写作、排版、复制到公众号和所有导出都不需要 AI。
+[提交问题](https://github.com/FantasyAILab/Capydown/issues) · [更新日志](./CHANGELOG.md) · [路线图](./docs/ROADMAP.md) · [开发文档](./docs/dev/) · [品牌素材与海报](./docs/assets/brand/posters/)
 
-**和 doocs/md 有什么区别？** 公众号排版能力来自 [doocs/md](https://github.com/doocs/md)。Capydown 在此之上提供本地优先的桌面编辑器：实时预览、工作区、文件安全、发布前校对和多种导出。
+<details>
+<summary><strong>从源码运行</strong></summary>
 
-## 开发
-
-需要 Node.js 20+ 与 pnpm。
+需要 Node.js 20+ 和 pnpm。提交 Pull Request 前，请运行测试和构建。
 
 ```bash
 pnpm install
-pnpm dev          # 开发模式（热更新）
-pnpm build        # 构建
-pnpm test         # 单元测试（Vitest）
-pnpm build:mac    # 打安装包；另有 build:win / build:linux
+pnpm dev
+pnpm test
+pnpm build
 ```
 
-技术栈：Electron · Vue 3 · electron-vite · TypeScript · CodeMirror 6 · Pinia · Tailwind / UnoCSS。项目结构见 [CLAUDE.md](./CLAUDE.md)，设计记录见 [docs/dev/](./docs/dev/)。
+打包命令为 `pnpm build:mac`、`pnpm build:win` 和 `pnpm build:linux`。[项目结构](./CLAUDE.md) · [官网源码](./website/)
 
-官网：**<https://fantasyailab.github.io/Capydown/zh/>**（源码在 [`website/`](./website/)，推送到 main 后由 GitHub Pages 自动发布）。
+</details>
 
-## 参与贡献
+Capydown 基于 [doocs/md](https://github.com/doocs/md) 开发，沿用其 Markdown 渲染与公众号排版能力。感谢 [electron-vite](https://github.com/alex8088/electron-vite)、[CodeMirror](https://codemirror.net/)、[KaTeX](https://katex.org/) 和 [Unsplash](https://unsplash.com/) 的摄影作者。
 
-欢迎 Issue 和 Pull Request。提交前请运行 `pnpm test` 与 `pnpm build`。
+[MIT 许可证](./LICENSE) · 保留原项目版权声明 · 由 [Melon](https://github.com/melonlee) 和 [FantasyAI Lab](https://fantasyailab.com/) 制作
 
-## 致谢
-
-- [doocs/md](https://github.com/doocs/md)：Markdown 渲染与公众号排版能力，Capydown 由它 fork 而来
-- [electron-vite](https://github.com/alex8088/electron-vite)
-- [CodeMirror](https://codemirror.net/)
-- [KaTeX](https://katex.org/)
-- 截图中的配图来自 [Unsplash](https://unsplash.com/)
-
-## 许可证
-
-[MIT](./LICENSE)，保留原项目的版权声明。
-
-## Star History
+<details>
+<summary><strong>Star History</strong></summary>
 
 <a href="https://www.star-history.com/#FantasyAILab/Capydown&Date">
  <picture>
@@ -207,12 +141,4 @@ pnpm build:mac    # 打安装包；另有 build:win / build:linux
  </picture>
 </a>
 
-<br><br>
-
-<div align="center">
-  <img src="docs/assets/brand/app-icon-1024.png" width="40" alt="">
-  <br>
-  <sub>图标是一只盘成大写 C 的卡皮巴拉——Capydown 的 C——以漫威漫画风格绘制</sub>
-  <br>
-  <sub>Capydown · Made by <a href="https://github.com/melonlee">Melon</a> · <a href="https://fantasyailab.com/">FantasyAI Lab</a></sub>
-</div>
+</details>

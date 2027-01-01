@@ -1,3 +1,4 @@
+import { proseEdit } from './prose-edit'
 import type { Range, RangeSet, TransactionSpec } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, Prec, StateField, Text } from '@codemirror/state'
@@ -514,6 +515,7 @@ function tableDecorations(state: EditorState): {
 const tables = StateField.define({
   create: tableDecorations,
   update(value, tr) {
+    if (proseEdit(tr)) return value
     return tr.docChanged || syntaxTree(tr.state) !== syntaxTree(tr.startState) ? tableDecorations(tr.state) : value
   },
   provide: field => [

@@ -1,8 +1,8 @@
 import type { WorkspaceQuery, WorkspaceResults } from '../shared/workspace-search'
 import startSearch from './workspace-search-worker?nodeWorker'
 import { openFileDialog, saveAsDialog } from './file-dialogs'
-import type { SaveAsRequest, SaveConflictChoice } from '../shared/document-version'
-import { readDocument, saveConflictCopy } from './document-version'
+import type { DocumentSnapshot, SaveAsRequest, SaveConflictChoice } from '../shared/document-version'
+import { readDocument, saveConflictCopy, saveDocument } from './document-version'
 import type { CloseSaveResult } from '../shared/close-save'
 import type { ConflictStrategy } from '../shared/file-transfer'
 import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
@@ -280,9 +280,14 @@ export const initIpcMain = () => {
     const warn = (error: unknown) => console.warn('Recovery write failed', error)
     if (expected)
       await recovery.record(filePath, content, expected, 'draft').catch(warn)
-    const result = await updateContent2File(path.dirname(filePath), path.basename(filePath), content, expected)
-    if (typeof result !== 'string' && result.ok)
+    if (expected === undefined)
+      return updateContent2File(path.dirname(filePath), path.basename(filePath), content)
+    let previous: DocumentSnapshot | undefined
+    const result = await saveDocument(filePath, content, expected, disk => { previous = disk })
+    if (result.ok) {
+      if (previous) await recovery.rememberPrevious(filePath, previous).catch(warn)
       await recovery.record(filePath, content, result.fingerprint, 'saved').catch(warn)
+    }
     return result
   })
 

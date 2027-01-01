@@ -81,7 +81,8 @@ const handleDrop = (event: DragEvent) => {
   }
 }
 
-const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
+// 窄侧栏里的深层目录仍需给文件名留出空间。
+const paddingLeft = computed(() => `min(${props.level * 14 + 4}px, 45%)`)
 </script>
 
 <template>
@@ -105,6 +106,8 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
         <button
           v-if="isFolder"
           class="toggle-btn"
+          :aria-expanded="isExpanded"
+          :aria-label="(isExpanded ? '折叠' : '展开') + node.name"
           @click.stop="handleToggle"
         >
           <ChevronRight v-if="!isExpanded" class="size-4" />
@@ -112,7 +115,7 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
         </button>
         <div v-else class="toggle-placeholder" />
 
-        <div class="node-icon">
+        <div class="node-icon" aria-hidden="true">
           <FolderOpen v-if="isFolder && isExpanded" class="size-[15px] node-glyph" />
           <Folder v-else-if="isFolder" class="size-[15px] node-glyph" />
           <Image v-else-if="isImageFile" class="size-[15px] node-glyph" />
@@ -121,7 +124,11 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
           <File v-else class="size-[15px] node-glyph" />
         </div>
 
-        <span class="node-name line-clamp-1" :title="node.name">{{ isMarkdownFile ? stripMarkdownExtension(node.name) : node.name }}</span>
+        <button
+          class="node-name" :title="node.name"
+          :aria-current="isSelected ? 'true' : undefined"
+          :aria-expanded="isFolder ? isExpanded : undefined"
+        >{{ isMarkdownFile ? stripMarkdownExtension(node.name) : node.name }}</button>
 
         <span v-if="isFolder && childrenCount > 0" class="node-count">
           {{ childrenCount }}
@@ -159,7 +166,7 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
   user-select: none;
   transition: background-color 0.15s ease;
   border-radius: 6px;
-  margin: 0 6px;
+  margin: 1px 8px;
   color: var(--lb-sidebar-fg);
 }
 
@@ -170,6 +177,7 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
 .file-tree-node.is-selected {
   background-color: var(--lb-active);
   color: var(--lb-fg-strong);
+  font-weight: 500;
 }
 
 .file-tree-node.is-dragging {
@@ -180,13 +188,15 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
+  height: 30px;
   padding-right: 8px;
   font-size: 13px;
 }
 
 .toggle-btn {
   display: flex;
+  flex-shrink: 0;
+  height: 24px;
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -194,7 +204,7 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
   border: none;
   cursor: pointer;
   color: currentColor;
-  opacity: 0.7;
+  opacity: 0.85;
   transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
@@ -209,8 +219,10 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
 
 .node-glyph {
   color: var(--lb-faint);
+  stroke-width: 1.65;
 }
 
+.is-folder .node-glyph,
 .is-selected .node-glyph {
   color: var(--lb-muted);
 }
@@ -219,10 +231,15 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  margin-right: 2px;
 }
 
 .node-name {
   flex: 1;
+  min-width: 0;
+  text-align: left;
+  height: 24px;
+  border-radius: 3px;
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -232,10 +249,9 @@ const paddingLeft = computed(() => `${props.level * 12 + 8}px`)
 
 .node-count {
   font-size: 11px;
-  color: var(--lb-faint);
-  background-color: var(--lb-hover);
-  padding: 0 6px;
-  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-muted);
+  padding: 0 3px;
   line-height: 18px;
 }
 </style>

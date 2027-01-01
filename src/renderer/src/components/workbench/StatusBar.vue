@@ -7,7 +7,8 @@ import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { useStore } from '@renderer/stores'
 import { Code2, PanelLeft, Settings } from 'lucide-vue-next'
 
-const emit = defineEmits<{ toggleSidebar: [], toggleSource: [], openSettings: [] }>()
+defineProps<{ sidebarVisible: boolean }>()
+const emit = defineEmits<{ save: [], toggleSidebar: [], toggleSource: [], openSettings: [] }>()
 const store = useStore()
 const wb = useWorkbenchStore()
 const isMac = /Mac/i.test(navigator.userAgent)
@@ -39,7 +40,7 @@ const rows = computed(() => {
   <div class="lb-statusbar">
     <!-- 侧边栏收起时，设置入口挪到这里，保持一键可达 -->
     <button
-      v-if="!wb.sidebarOpen"
+      v-if="!sidebarVisible"
       class="lb-sb-btn"
       :class="{ 'is-on': store.isOpenRightSlider }"
       aria-label="设置"
@@ -51,16 +52,17 @@ const rows = computed(() => {
     </button>
     <button
       class="lb-sb-btn"
-      :class="{ 'is-on': wb.sidebarOpen }"
+      :class="{ 'is-on': sidebarVisible }"
       aria-label="侧边栏"
+      :aria-expanded="sidebarVisible"
       :title="`侧边栏（${isMac ? '⇧⌘L' : 'Ctrl+Shift+L'}）`"
       @click="emit('toggleSidebar')"
     >
       <PanelLeft class="size-3.5" />
     </button>
+    <button v-if="wb.autosavePaused && wb.dirty" class="lb-sb-btn" title="自动保存已暂停" @click="$emit('save')">手动保存 {{ isMac ? '⌘S' : 'Ctrl+S' }}</button>
     <span v-if="wb.docPath && !isWritableDocument(wb.docPath)" class="lb-sb-sub">只读</span>
-    <div class="flex-1" />
-    <div v-if="wb.statusBarVisible" ref="root" class="lb-sb-right">
+    <div v-if="wb.statusBarVisible" ref="root" class="lb-sb-right" @keydown.esc="showDetail = false">
       <transition name="lb-pop">
         <div v-if="showDetail" class="lb-sb-detail">
           <div class="lb-sb-detail-title">
@@ -71,12 +73,14 @@ const rows = computed(() => {
           </div>
         </div>
       </transition>
-      <button class="lb-sb-btn lb-sb-words" title="点击查看字数统计" @click="showDetail = !showDetail">
+      <button class="lb-sb-btn lb-sb-words" :aria-expanded="showDetail" title="点击查看字数统计" @click="showDetail = !showDetail">
         {{ label }}<span v-if="!wb.selectionStats && wb.stats.readingMinutes" class="lb-sb-sub"> · {{ wb.stats.readingMinutes }} 分钟</span>
       </button>
       <button
         class="lb-sb-btn"
         :class="{ 'is-on': wb.sourceMode }"
+        aria-label="源代码模式"
+        :aria-pressed="wb.sourceMode"
         :title="`源代码模式（${isMac ? '⌘/' : 'Ctrl+/'}）`"
         @click="emit('toggleSource')"
       >
@@ -92,11 +96,13 @@ const rows = computed(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 30px;
+  height: var(--lb-status-height);
   padding: 0 10px;
   display: flex;
   align-items: center;
   pointer-events: none;
+  color: var(--lb-muted);
+  font-size: 12px;
   z-index: 5;
 }
 
@@ -106,6 +112,7 @@ const rows = computed(() => {
 
 .lb-sb-right {
   position: relative;
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -114,29 +121,32 @@ const rows = computed(() => {
 .lb-sb-btn {
   display: inline-flex;
   align-items: center;
-  height: 22px;
+  height: 26px;
   padding: 0 7px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--lb-faint);
-  background: color-mix(in srgb, var(--lb-bg) 85%, transparent);
+  color: var(--lb-muted);
+  background: var(--lb-bg);
   border: none;
   border-radius: 5px;
   cursor: pointer;
   transition: color 0.15s, background-color 0.15s;
 }
 
+.lb-sb-btn svg {
+  stroke-width: 1.75;
+}
+
 .lb-sb-btn:hover {
-  color: var(--lb-fg);
-  background: var(--lb-hover);
+  color: var(--lb-fg-strong);
+  background: var(--lb-sidebar-bg);
 }
 
 .lb-sb-btn.is-on {
-  color: var(--lb-muted);
+  color: var(--lb-fg-strong);
 }
 
 .lb-sb-sub {
-  opacity: 0.8;
   white-space: pre;
 }
 

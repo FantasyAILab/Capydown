@@ -1,4 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Capydown 字母动物 C：盘成大写 C 的卡皮巴拉，小尺寸版：没有小卡皮巴拉和绒毛碎线（16–48px）。由 docs/assets/brand/src/tools/letter_capy.py 生成 -->
-<g transform="translate(-133 -198.1) scale(1.2772)"><path d="M642 860 H710 V900 A24 24 0 0 1 686 924 H666 A24 24 0 0 1 642 900 V860 Z" fill="#6E4630" /><path d="M724 860 H792 V900 A24 24 0 0 1 768 924 H748 A24 24 0 0 1 724 900 V860 Z" fill="#6E4630" /><circle cx="590" cy="658" r="38" fill="#9B6236" /><circle cx="593" cy="660" r="19" fill="#6F4329" /><mask id="c2s" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1624" height="1624"><g fill="#fff" stroke="#fff"><path d="M690 300 L520 300 A240 240 0 0 0 520 780 L560 780" fill="none" stroke="#fff" stroke-width="224" stroke-linecap="round" stroke-linejoin="round" /><path d="M520 668.0 C590 668.0 610 648 680 648 L748 648 C806 648 840 682 840 740 L840 802 C840 866 796 906 732 906 L690 906 C620 906 600 892.0 520 892.0 Z" fill="#fff" /></g></mask><g mask="url(#c2s)"><path d="M690 300 L520 300 A240 240 0 0 0 520 780 L560 780" fill="none" stroke="#A9713F" stroke-width="224" stroke-linecap="round" stroke-linejoin="round" /><path d="M520 668.0 C590 668.0 610 648 680 648 L748 648 C806 648 840 682 840 740 L840 802 C840 866 796 906 732 906 L690 906 C620 906 600 892.0 520 892.0 Z" fill="#A9713F" /><g transform="translate(-18 -14)"><path d="M690 300 L520 300 A240 240 0 0 0 520 780 L560 780" fill="none" stroke="#C98B55" stroke-width="224" stroke-linecap="round" stroke-linejoin="round" /><path d="M520 668.0 C590 668.0 610 648 680 648 L748 648 C806 648 840 682 840 740 L840 802 C840 866 796 906 732 906 L690 906 C620 906 600 892.0 520 892.0 Z" fill="#C98B55" /></g></g><mask id="c2sh" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1624" height="1624"><g fill="#fff" stroke="#fff"><path d="M520 668.0 C590 668.0 610 648 680 648 L748 648 C806 648 840 682 840 740 L840 802 C840 866 796 906 732 906 L690 906 C620 906 600 892.0 520 892.0 Z" fill="#fff" /></g></mask><g mask="url(#c2sh)"><ellipse cx="900" cy="774" rx="150" ry="190" fill="#9A6236" opacity='.45'/></g><circle cx="680" cy="746" r="26" fill="#3B2A22" /><circle cx="687.8" cy="738.2" r="7.8" fill="#fff" /><ellipse cx="800" cy="728" rx="17" ry="11" fill="#3B2A22" transform="rotate(-10 800 728)" /><ellipse cx="708" cy="820" rx="30" ry="17" fill="#F29A8E" opacity=".85"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <g transform="scale(3.125)">
+    <defs>
+      <path id="head" d="M3 25Q3.3 18.5 7.7 14.1C2.9 10.8 8 5.4 10.6 11Q13 9.8 17 10L25 8.5Q29.1 7.7 29.7 13L30 17C30 21 26.5 21.7 21.5 22.5L22.7 27 3 27Z"/>
+      <clipPath id="profile"><use href="#head"/></clipPath>
+    </defs>
+    <g stroke="#100d14" stroke-width="1.65" stroke-linejoin="round">
+      <path fill="#100d14" stroke="none" d="M10.7 3.7C11 .9 13.2.1 16.1.6 15.7 3 14.2 4.1 10.7 3.7Z"/>
+      <circle cx="10.5" cy="7.35" r="4.1" fill="#ff5b00"/>
+      <use href="#head" fill="#ffb344" stroke="none"/>
+      <path clip-path="url(#profile)" stroke="none" fill="#a75830" d="M26 8C17.9 9 18.8 21 23 23H31V8Z"/>
+      <use href="#head" fill="none"/>
+      <path fill="#100d14" stroke="none" d="M11.5 13.8C13.4 15.4 15.6 14.9 16.7 13.2 17.4 12.2 18.1 12.8 17.8 14 16.9 18.1 11.8 18.3 10.6 15.3 10.1 14 10.7 13.2 11.5 13.8Z"/>
+      <path fill="none" stroke-width="2.3" stroke-linecap="round" d="M25.1 12.6 26.3 12.3"/>
+      <path fill="none" stroke-width="1.65" stroke-linecap="round" d="M23 17Q24.7 19.4 27 17.5"/>
+      <path fill="#095bff" d="M2 24Q5 22.4 8.5 24.2C12 26.2 14.4 20.6 20.7 24.1 24.6 26.4 26 21.8 29.6 24C32.2 25.4 31.1 28.6 28 28.1C25 27.8 24.2 31.6 18.2 28.8 14.2 26.9 12.5 32.1 6.7 28.8Q5.4 27.9 3 28.3C.8 28.8.2 25.4 2 24Z"/>
+    </g>
+  </g>
 </svg>

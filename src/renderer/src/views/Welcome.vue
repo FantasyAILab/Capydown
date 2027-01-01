@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useWorkspaceStore } from '@renderer/stores'
 import lockupSvg from '@renderer/assets/images/logo-lockup.svg?raw'
-import { Edit2, ExternalLink, FolderOpen, FolderPlus, MoreHorizontal, Trash2 } from 'lucide-vue-next'
+import { ChevronRight, Edit2, ExternalLink, FolderOpen, FolderPlus, MoreHorizontal, Trash2 } from 'lucide-vue-next'
 import type { Workspace } from '@renderer/types'
-import { APP_NAME, APP_SLOGAN_ZH } from '../../../shared/brand'
+import { APP_NAME, APP_SLOGAN } from '../../../shared/brand'
 import { markAppReady } from '@renderer/utils/boot'
 
 const workspaceStore = useWorkspaceStore()
@@ -122,25 +122,26 @@ const openInFinder = async (workspace: Workspace) => {
 
     <main class="lb-welcome-main">
       <header class="lb-welcome-brand">
-        <!-- 组合标志：字母动物 C + apydown（和启动画面同一个组合，淡出后无缝衔接） -->
         <h1 class="lb-welcome-lockup" :aria-label="APP_NAME" v-html="lockupSvg" />
-        <p>{{ APP_SLOGAN_ZH }}</p>
+        <p lang="en">{{ APP_SLOGAN }}</p>
       </header>
 
       <section class="lb-welcome-actions">
         <button class="lb-welcome-action" @click="handleOpenExisting">
           <FolderOpen class="size-[18px]" />
           <span class="lb-welcome-action-text">
-            <strong>打开文件夹…</strong>
-            <small>选择一个装着 Markdown 文章的文件夹</small>
+            <strong>打开文件夹</strong>
+            <small>继续写本地的 Markdown 文章</small>
           </span>
+          <ChevronRight class="lb-welcome-next size-4" />
         </button>
         <button class="lb-welcome-action" @click="showCreateDialog = true">
           <FolderPlus class="size-[18px]" />
           <span class="lb-welcome-action-text">
-            <strong>新建工作空间…</strong>
-            <small>起个名字，再选一个空文件夹存放文章和素材</small>
+            <strong>新建工作空间</strong>
+            <small>为文章和素材选择一个文件夹</small>
           </span>
+          <ChevronRight class="lb-welcome-next size-4" />
         </button>
       </section>
 
@@ -151,13 +152,14 @@ const openInFinder = async (workspace: Workspace) => {
             v-for="workspace in workspaceStore.recentWorkspaces"
             :key="workspace.id"
             class="lb-welcome-recent-item"
-            @click="openWorkspace(workspace.id)"
           >
-            <span class="lb-welcome-recent-name">{{ workspace.name }}</span>
-            <span class="lb-welcome-recent-path" :title="workspace.path">{{ shortPath(workspace.path) }}</span>
+            <button class="lb-welcome-open" :title="workspace.path" @click="openWorkspace(workspace.id)">
+              <span class="lb-welcome-recent-name">{{ workspace.name }}</span>
+              <span class="lb-welcome-recent-path">{{ shortPath(workspace.path) }}</span>
+            </button>
             <DropdownMenu>
               <!-- 不用 as-child：v-for 里 as-child 会丢掉子元素的 class -->
-              <DropdownMenuTrigger class="lb-welcome-more" title="更多" @click.stop>
+              <DropdownMenuTrigger class="lb-welcome-more" title="更多" :aria-label="workspace.name + ' 的更多操作'">
                 <MoreHorizontal class="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -186,7 +188,7 @@ const openInFinder = async (workspace: Workspace) => {
     </main>
 
     <footer class="lb-welcome-foot">
-      文章就是你硬盘里的 .md 文件 · 打开不会改动文件，编辑后自动保存
+      编辑后自动保存到本地文件夹
     </footer>
 
     <!-- 创建工作空间对话框 -->
@@ -206,7 +208,7 @@ const openInFinder = async (workspace: Workspace) => {
               id="workspace-name"
               v-model="newWorkspaceName"
               placeholder="例如：我的公众号"
-              @keyup.enter="handleCreateWorkspace"
+              @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && handleCreateWorkspace()"
             />
           </div>
         </div>
@@ -235,7 +237,7 @@ const openInFinder = async (workspace: Workspace) => {
             <Input
               id="rename-workspace"
               v-model="renameWorkspaceName"
-              @keyup.enter="confirmRename"
+              @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && confirmRename()"
             />
           </div>
         </div>
@@ -254,7 +256,7 @@ const openInFinder = async (workspace: Workspace) => {
 </template>
 
 <style scoped>
-/* 与工作台同一套主题变量（workbench.css），跟随 GitHub / Newsprint / Night 主题 */
+/* 欢迎页与工作台共享主题变量。 */
 .lb-welcome {
   position: relative;
   width: 100vw;
@@ -278,17 +280,17 @@ const openInFinder = async (workspace: Workspace) => {
 
 .lb-welcome-main {
   width: 100%;
-  max-width: 460px;
+  max-width: 436px;
   margin: auto 0;
-  padding: 64px 24px 24px;
+  padding: clamp(64px, 12vh, 104px) 24px 24px;
 }
 
 .lb-welcome-brand {
   text-align: center;
-  margin-bottom: 36px;
+  margin-bottom: 32px;
 }
 
-/* 组合标志是一整张转曲的 SVG（Nunito Black），只用 currentColor：夜间主题自动反白 */
+/* 字标和外轮廓跟随主题，水豚保留品牌色。 */
 .lb-welcome-lockup {
   display: inline-flex;
   line-height: 0;
@@ -303,8 +305,9 @@ const openInFinder = async (workspace: Workspace) => {
 }
 
 .lb-welcome-brand p {
-  margin: 14px 0 0;
-  font-size: 14px;
+  margin: 16px 0 0;
+  font-size: 15px;
+  letter-spacing: 0.02em;
   color: var(--lb-muted);
 }
 
@@ -317,28 +320,32 @@ const openInFinder = async (workspace: Workspace) => {
 .lb-welcome-action {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  padding: 13px 16px;
+  padding: 14px 16px;
   text-align: left;
   color: var(--lb-fg-strong);
-  background: var(--lb-bg);
-  border: 1px solid var(--lb-border-strong);
+  background: var(--lb-sidebar-bg);
+  border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
 
-.lb-welcome-action:hover {
+.lb-welcome-action:hover,
+.lb-welcome-action:focus-visible {
   background: var(--lb-hover);
-}
-
-.lb-welcome-action:first-child svg {
-  color: var(--lb-fg-strong);
+  border-color: var(--lb-border);
 }
 
 .lb-welcome-action svg {
   flex-shrink: 0;
+  stroke-width: 1.7;
+  color: var(--lb-fg);
+}
+
+.lb-welcome-action .lb-welcome-next {
+  margin-left: auto;
   color: var(--lb-muted);
 }
 
@@ -351,7 +358,7 @@ const openInFinder = async (workspace: Workspace) => {
 
 .lb-welcome-action strong {
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 600;
 }
 
 .lb-welcome-action small {
@@ -368,7 +375,7 @@ const openInFinder = async (workspace: Workspace) => {
   padding: 0 10px;
   font-size: 12px;
   font-weight: 500;
-  color: var(--lb-faint);
+  color: var(--lb-muted);
 }
 
 .lb-welcome-recent ul {
@@ -379,16 +386,26 @@ const openInFinder = async (workspace: Workspace) => {
 
 .lb-welcome-recent-item {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  height: 34px;
-  padding: 0 4px 0 10px;
+  align-items: center;
+  padding-right: 4px;
   border-radius: 7px;
-  cursor: pointer;
-  line-height: 34px;
 }
 
-.lb-welcome-recent-item:hover {
+.lb-welcome-open {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  line-height: 36px;
+  text-align: left;
+}
+
+.lb-welcome-recent-item:hover,
+.lb-welcome-recent-item:focus-within {
   background: var(--lb-hover);
 }
 
@@ -409,7 +426,7 @@ const openInFinder = async (workspace: Workspace) => {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: var(--lb-faint);
+  color: var(--lb-muted);
 }
 
 .lb-welcome-more {
@@ -428,6 +445,7 @@ const openInFinder = async (workspace: Workspace) => {
 }
 
 .lb-welcome-recent-item:hover .lb-welcome-more,
+.lb-welcome-recent-item:focus-within .lb-welcome-more,
 .lb-welcome-more[data-state='open'] {
   opacity: 1;
 }
@@ -439,7 +457,7 @@ const openInFinder = async (workspace: Workspace) => {
 .lb-welcome-foot {
   padding: 16px 24px 22px;
   font-size: 12px;
-  color: var(--lb-faint);
+  color: var(--lb-muted);
   text-align: center;
 }
 

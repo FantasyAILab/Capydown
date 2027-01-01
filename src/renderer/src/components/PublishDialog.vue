@@ -17,12 +17,14 @@ import {
   DialogTitle,
 } from '@renderer/components/ui/dialog'
 import { toast } from 'vue-sonner'
-import emitter from '@renderer/utils/event'
+import { useWeChatCopy } from '@renderer/composables/useWeChatCopy'
+import { publishFields, rememberFields } from '@renderer/editor/publish-fields'
 import { cleanAIError, openAISettings } from '@renderer/composables/useProofread'
 import { type TitleSummaryResult, WECHAT_SUMMARY_MAX, WECHAT_TITLE_MAX, wechatLength } from '../../../shared/ai/publish-meta'
 
 const props = defineProps<{
   modelValue: boolean
+  path: string
   content: string
 }>()
 
@@ -51,10 +53,14 @@ interface PublishResult {
 const platforms = ref<PlatformInfo[]>([])
 const unsupported = computed(() => platforms.value.filter(p => !p.supported))
 
-const title = ref('')
-const author = ref('')
-const tags = ref('')
-const summary = ref('')
+const { copy } = useWeChatCopy()
+const { defaults, values } = publishFields(props.content, props.path, localStorage)
+const form = reactive(values)
+const { title, author, tags, summary } = toRefs(form)
+watch(form, () => {
+  try { rememberFields(localStorage, props.path, defaults, form) }
+  catch { toast.error('无法保留本次发布信息，请检查可用空间') }
+}, { flush: 'sync' })
 
 const busy = ref<'' | 'wechat' | 'markdown' | 'meta'>('')
 const result = ref<PublishResult | null>(null)
@@ -78,32 +84,10 @@ function errorMessage(error: unknown): string {
   return raw.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 }
 
-// 请求编辑器头部组件生成「公众号格式」HTML（与「复制」按钮同一套渲染）
-function renderWeChatHtml(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('渲染超时，请重试')), 10000)
-    emitter.emit('publish:render-wechat-html', (html: string) => {
-      clearTimeout(timer)
-      resolve(html)
-    })
-  })
-}
-
 async function copyToWeChat() {
   busy.value = 'wechat'
-  result.value = null
   try {
-    const html = await renderWeChatHtml()
-    const res = await window.$api.publish('wechat', props.content, metadata(), { html })
-    result.value = res
-    if (res.success)
-      toast.success(res.message ?? '已复制，请到公众号后台粘贴')
-    else
-      toast.error(res.error ?? '复制失败')
-  }
-  catch (error) {
-    result.value = { success: false, platform: 'wechat', error: errorMessage(error) }
-    toast.error(`复制失败：${errorMessage(error)}`)
+    result.value = await copy(true) ?? null
   }
   finally {
     busy.value = ''
@@ -168,8 +152,6 @@ watch(() => props.modelValue, async (open) => {
   result.value = null
   meta.value = null
   metaError.value = ''
-  const titleMatch = props.content.match(/^#\s+(.+)$/m)
-  title.value = titleMatch ? titleMatch[1].trim() : ''
   try {
     platforms.value = await window.$api.publishGetPlatforms()
   }
@@ -189,9 +171,9 @@ watch(() => props.modelValue, async (open) => {
   <Dialog :open="modelValue" @update:open="emit('update:modelValue', $event)">
     <DialogContent class="publish-dialog max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
       <DialogHeader>
-        <DialogTitle>发布</DialogTitle>
+        <DialogTitle>准备发布</DialogTitle>
         <DialogDescription>
-          复制排版好的内容到公众号后台粘贴，或导出 Markdown 文件。Capydown 不会替你自动发文。
+          标题、作者、标签和摘要按文章保存在本机。复制正文后，在公众号后台粘贴。
         </DialogDescription>
       </DialogHeader>
 
@@ -204,7 +186,7 @@ watch(() => props.modelValue, async (open) => {
               先校对一遍再发
             </div>
             <div class="text-xs text-muted-foreground">
-              公众号发布后正文最多只能改 20 个字。AI 帮你找错别字、语病、标点和重复用词，逐条确认。
+              检查错别字、语病、标点和重复用词，逐条确认修改。
             </div>
           </div>
           <Button size="sm" variant="outline" :disabled="!!busy" @click="emit('proofread')">
@@ -217,6 +199,7 @@ watch(() => props.modelValue, async (open) => {
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
               <label class="text-sm font-medium">标题 <span class="count" :class="{ over: wechatLength(title) > WECHAT_TITLE_MAX }">{{ wechatLength(title) }}/{{ WECHAT_TITLE_MAX }}</span></label>
+              <button v-if="title" class="ai-link ml-auto mr-2" @click="copyText(title, '标题')">复制标题</button>
               <button
                 v-if="aiEnabled"
                 class="ai-link"
@@ -288,6 +271,7 @@ watch(() => props.modelValue, async (open) => {
 
           <div class="space-y-1.5">
             <label class="text-sm font-medium">摘要 <span class="count">{{ wechatLength(summary) }}/{{ WECHAT_SUMMARY_MAX }}</span></label>
+            <button v-if="summary" class="ai-link ml-2" @click="copyText(summary, '摘要')">复制摘要</button>
             <textarea
               v-model="summary"
               :maxlength="WECHAT_SUMMARY_MAX"

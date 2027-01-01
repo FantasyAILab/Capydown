@@ -9,7 +9,6 @@ import { exportPng } from './export/png'
 import type { PngOptions } from '../shared/png-options'
 import type { PdfOptions } from '../shared/pdf-options'
 import { printHtml, renderHtmlToPdf } from './export/pdf'
-import { markdownToDocx } from './export/docx'
 
 export interface ExportResult {
   canceled?: boolean
@@ -118,7 +117,10 @@ export function initExportIPCHandlers(): void {
       return { error: '没有可导出的内容' }
     const baseDir = docPath ? dirname(docPath) : app.getPath('documents')
     const warnings: string[] = []
-    const result = await runExport(event.sender, 'docx', { docPath, title }, () => markdownToDocx(markdown, { baseDir, diagrams, warnings }))
+    const result = await runExport(event.sender, 'docx', { docPath, title }, async () => {
+      const { markdownToDocx } = await import('./export/docx')
+      return markdownToDocx(markdown, { baseDir, diagrams, warnings })
+    })
     return { ...result, warnings }
   })
 

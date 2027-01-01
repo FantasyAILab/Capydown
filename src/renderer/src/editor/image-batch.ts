@@ -26,14 +26,7 @@ export async function batchImages(
   timeout = 60000,
 ) {
   const sources = [...new Set(relativeImages(view.state.doc.toString()).map(link => link.src))]
-  const urls = new Map<string, string>()
-  for (let i = 0; i < sources.length && active(); i += 4) {
-    const group = sources.slice(i, i + 4)
-    const results = await Promise.allSettled(group.map(src => withTimeout(() => upload(src), timeout)))
-    results.forEach((result, index) => {
-      if (result.status === 'fulfilled') urls.set(group[index], result.value)
-    })
-  }
+  const urls = await uploadSources(sources, active, upload, timeout)
   if (!active() || view.state.readOnly) return null
   // Reparse the latest text to account for typing, deletions and newly fenced examples.
   const changes = relativeImages(view.state.doc.toString()).flatMap(({ src, from, to, html }) => {
@@ -43,4 +36,16 @@ export async function batchImages(
   })
   if (changes.length) view.dispatch({ changes, annotations: isolateHistory.of('full') })
   return { succeeded: urls.size, failed: sources.length - urls.size }
+}
+
+export async function uploadSources(sources: string[], active: () => boolean, upload: (src: string) => Promise<string>, timeout = 60000) {
+  const urls = new Map<string, string>()
+  for (let i = 0; i < sources.length && active(); i += 4) {
+    const group = sources.slice(i, i + 4)
+    const results = await Promise.allSettled(group.map(src => withTimeout(() => upload(src), timeout)))
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') urls.set(group[index], result.value)
+    })
+  }
+  return urls
 }

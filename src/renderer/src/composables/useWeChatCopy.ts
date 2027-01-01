@@ -1,110 +1,71 @@
-/**
- * 复制和发布共用公众号排版。面板关闭时按需生成；复制后还原预览的样式和本地图片。
- */
-import { useStore } from '@renderer/stores'
-import { addPrefix, processClipboardContent } from '@renderer/utils'
-import emitter from '@renderer/utils/event'
+import { useStore, useFileTreeStore } from '@renderer/stores'
+import { addPrefix } from '@renderer/utils'
 import { restorePreviewImages } from '@renderer/utils/local-image'
+import { prepareImagesForCopy } from '@renderer/editor/publish-images'
+import { uploadDocumentImage } from '@renderer/utils/upload-document-image'
+import { isWritableDocument } from '../../../shared/file-types'
 
-// 复制过程中预览区显示「正在生成」遮罩
 export const isCopying = ref(false)
-const backLight = ref(false)
-
-function startCopy(): void {
-  isCopying.value = true
-  backLight.value = true
-}
-
-function endCopy(): void {
-  backLight.value = false
-  setTimeout(() => {
-    isCopying.value = false
-  }, 800)
-}
 
 export function useWeChatCopy() {
   const store = useStore()
-  const { isDark, primaryColor } = storeToRefs(store)
-  const { toggleDark, editorRefresh } = store
+  const fileTree = useFileTreeStore()
+  const copyMode = useStorage(addPrefix('copyMode'), 'txt')
 
-  const copyMode = useStorage(addPrefix(`copyMode`), `txt`)
-  const source = ref(``)
-  const { copy: copyContent } = useClipboard({ source })
+  async function renderedArticle() {
+    const editor = store.editor
+    const doc = editor?.view.state.doc
+    const path = store.currentFilePath
+    if (!doc || !doc.length || !isWritableDocument(path)) throw new Error('请先打开有内容的 Markdown 文档')
+    // Sanitization can strip an in-progress image's src before the DOM check.
+    if (doc.toString().includes('](capydown-uploading://')) throw new Error('图片还在上传，请稍后再复制')
+    const active = () => path === store.currentFilePath && store.editor?.view.state.doc === doc
+    const [{ processClipboardContent }] = await Promise.all([import('@renderer/utils/wechat-clipboard'), store.editorRefresh()])
+    const output = document.getElementById('output')
+    if (!output || !active()) throw new Error('文章已变更，请重新复制')
+    // Keep preview image URLs, selection, scroll position and editor theme untouched.
+    const article = output.cloneNode(true) as HTMLElement
+    restorePreviewImages(article)
+    processClipboardContent(article, store.primaryColor)
+    return { article, path, active }
+  }
 
-  async function renderWeChatHtml(copySelection = false): Promise<string> {
-    const isBeforeDark = isDark.value
-    startCopy()
+  async function renderWeChatHtml(): Promise<string> {
+    return (await renderedArticle()).article.innerHTML
+  }
+
+  async function copy(forceRich = false) {
+    if (isCopying.value) return
+    isCopying.value = true
     try {
-      if (isBeforeDark)
-        toggleDark()
-      // 面板关闭时正文编辑不触发公众号排版；复制和发布始终从当前文档生成。
-      await editorRefresh()
-      const element = document.getElementById('output')
-      if (!element)
-        return ''
-      restorePreviewImages(element)
-      const original = element.innerHTML
-      try {
-        processClipboardContent(primaryColor.value)
-        if (copySelection) {
-          const selection = window.getSelection()!
-          const range = document.createRange()
-          range.selectNodeContents(element)
-          selection.removeAllRanges()
-          selection.addRange(range)
-          try {
-            if (!document.execCommand('copy'))
-              throw new Error('写入剪贴板失败')
-          }
-          finally {
-            selection.removeAllRanges()
-          }
-        }
-        return element.innerHTML
+      const { article, path, active } = await renderedArticle()
+      if (!forceRich && copyMode.value === 'html') {
+        await navigator.clipboard.writeText(article.innerHTML)
+        toast.success('已复制 HTML 源码')
+        return
       }
-      finally {
-        element.innerHTML = original
-      }
+      const host = localStorage.getItem('imgHost')
+      const configured = host && host !== 'default' && localStorage.getItem(host + 'Config')
+      const workspace = fileTree.currentWorkspacePath
+      const ready = await prepareImagesForCopy(article, active,
+        configured ? { host, upload: src => uploadDocumentImage(src, path, workspace, host) } : undefined,
+        message => window.confirm(message))
+      if (!ready) return
+      if (!active()) throw new Error('文章已变更，请重新复制')
+      const result = await window.$api.publish('wechat', '', { title: '' }, { html: article.innerHTML })
+      if (!result.success) throw new Error(result.error || '复制失败')
+      toast.success(result.message, result.warnings?.length ? { description: result.warnings.join(' '), duration: 5000 } : undefined)
+      return result
+    }
+    catch (error) {
+      const message = error instanceof Error ? error.message : '复制到公众号失败'
+      toast.error(message)
+      return { success: false, platform: 'wechat', error: message }
     }
     finally {
-      if (isBeforeDark)
-        toggleDark()
-      endCopy()
+      isCopying.value = false
     }
   }
 
-  async function copy(): Promise<void> {
-    try {
-      const htmlMode = copyMode.value === 'html'
-      const html = await renderWeChatHtml(!htmlMode)
-      if (!html)
-        return
-      if (htmlMode)
-        await copyContent(html)
-
-      const hasLocalImages = /<img\b[^>]*\ssrc="(?!https?:|data:)[^"]+"/i.test(html)
-      toast.success(
-        htmlMode ? '已复制 HTML 源码，请进行下一步操作。' : '已复制渲染后的内容到剪贴板，可直接到公众号后台粘贴。',
-        hasLocalImages
-          ? { description: '文章里有本地图片，粘贴后请在公众号后台重新上传这些图片（或在「格式 → 上传图片…」里配置图床）。', duration: 5000 }
-          : undefined,
-      )
-    }
-    catch {
-      toast.error('复制到公众号失败')
-    }
-  }
-
-  return { copy, copyMode, renderWeChatHtml, backLight }
-}
-
-/** 供发布对话框通过事件拿到「公众号格式」HTML；在工作台挂载时注册一次 */
-export function registerWeChatHtmlProvider(): void {
-  const { renderWeChatHtml } = useWeChatCopy()
-  const handler = (callback: unknown): void => {
-    if (typeof callback === `function`)
-      renderWeChatHtml().then(html => callback(html)).catch(() => callback(''))
-  }
-  onMounted(() => emitter.on(`publish:render-wechat-html`, handler))
-  onBeforeUnmount(() => emitter.off(`publish:render-wechat-html`, handler))
+  return { copy, copyMode, renderWeChatHtml }
 }

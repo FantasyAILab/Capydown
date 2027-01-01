@@ -31,6 +31,7 @@ const { tree, wb, workspace, editor, store } = vi.hoisted(() => {
 })
 vi.mock('@renderer/stores', () => ({ useStore: () => store, useWorkspaceStore: () => workspace }))
 vi.mock('@renderer/stores/fileTree', () => ({ useFileTreeStore: () => tree }))
+vi.mock('@renderer/stores/tabs', () => ({ useTabs: () => ({ opened: vi.fn(), move: vi.fn() }) }))
 vi.mock('@renderer/stores/workbench', () => ({ useWorkbenchStore: () => wb }))
 
 const file = (path: string): FileNode => ({ id: path, path, name: path.split('/').pop()!, type: 'file' })
@@ -73,6 +74,20 @@ describe('workspace document navigation', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it('requires permission to write a restored revision before leaving the file', async () => {
+    const { useDocument } = await import('../../src/renderer/src/composables/useDocument')
+    const doc = useDocument()
+    wb.dirty = wb.autosavePaused = true
+    window.confirm = vi.fn(() => false)
+    expect(await doc.openNode(file('/A/other.md'))).toBe(false)
+    expect(tree.updateFileContent).not.toHaveBeenCalled()
+    expect(wb.docPath).toBe('/A/current.md')
+    tree.updateFileContent.mockResolvedValue(saved('revision'))
+    expect(await doc.flushSave(true)).toBe(true)
+    expect(wb.autosavePaused).toBe(false)
+    expect(window.confirm).toHaveBeenCalledTimes(1)
   })
 
   it('patches a background image against the latest disk fingerprint only', async () => {
@@ -369,7 +384,7 @@ describe('workspace document navigation', () => {
     expect(editor.value).toBe('current')
     expect(wb.docFingerprint).toBe('base')
     expect(wb.dirty).toBe(true)
-    expect(await doc.flushSave()).toBe(false)
+    expect(await doc.flushSave(true)).toBe(false)
     expect(tree.updateFileContent).toHaveBeenCalledTimes(2)
   })
 

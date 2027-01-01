@@ -15,6 +15,7 @@ let state: MenuState = {
   focusMode: false,
   typewriterMode: false,
   spellcheck: false,
+  tabs: true,
   sidebar: true,
   sidebarTab: 'files',
   statusBar: true,
@@ -69,6 +70,7 @@ function template(): MenuItemConstructorOptions[] {
         sep,
         cmd('file.save'),
         cmd('file.saveAs'),
+        cmd('file.history'),
         cmd('file.rename'),
         sep,
         cmd('file.import'),
@@ -156,6 +158,8 @@ function template(): MenuItemConstructorOptions[] {
     {
       label: '视图',
       submenu: [
+        cmd('view.tabs', { type: 'checkbox', checked: state.tabs, label: '多文档标签栏' }),
+        cmd('view.compare'),
         cmd('view.sourceMode', { type: 'checkbox', checked: state.sourceMode }),
         sep,
         cmd('view.sidebar', { type: 'checkbox', checked: state.sidebar, label: '侧边栏' }),

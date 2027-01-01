@@ -5,7 +5,7 @@ import { useFileTreeStore } from '@renderer/stores/fileTree'
 import type { FileNode } from '@renderer/types'
 import FileTree from '@renderer/components/FileTree/FileTree.vue'
 import emitter from '@renderer/utils/event'
-import { MoreVertical, X, RefreshCw, Plus, FolderPlus } from 'lucide-vue-next'
+import { MoreHorizontal, X, RefreshCw, Plus, FolderPlus } from 'lucide-vue-next'
 import { toast } from '@renderer/utils/toast'
 import { useDocument } from '@renderer/composables/useDocument'
 
@@ -197,7 +197,7 @@ const getDefaultAppDir = () => {
           :model-value="workspaceStore.currentWorkspaceId || undefined"
           @update:model-value="handleWorkspaceChange"
         >
-          <SelectTrigger class="workspace-select">
+          <SelectTrigger class="workspace-select" aria-label="切换工作区" :title="workspaceStore.currentWorkspace?.name">
             <SelectValue :placeholder="workspaceStore.currentWorkspace?.name || '选择工作区'" />
           </SelectTrigger>
           <SelectContent>
@@ -217,48 +217,30 @@ const getDefaultAppDir = () => {
           <TooltipProvider :delay-duration="200">
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button 
-                  size="xs" 
-                  variant="ghost" 
-                  @click="handleRefreshFileTree"
-                  :disabled="fileTreeStore.isLoading"
-                >
-                  <RefreshCw class="size-4" :class="{ 'animate-spin': fileTreeStore.isLoading }" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">刷新</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          
-          <TooltipProvider :delay-duration="200">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button size="xs" variant="ghost" @click="handleCreateFile(null)">
+                <Button size="xs" variant="ghost" aria-label="新建文件" @click="handleCreateFile(null)">
                   <Plus class="size-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">新建文件</TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          
-          <TooltipProvider :delay-duration="200">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button size="xs" variant="ghost" @click="handleCreateFolder(null)">
-                  <FolderPlus class="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">新建文件夹</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          
+
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button size="xs" variant="ghost">
-                <MoreVertical class="size-4" />
+              <Button size="xs" variant="ghost" aria-label="工作区操作" title="工作区操作">
+                <MoreHorizontal class="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem @select="handleCreateFolder(null)">
+                <FolderPlus class="mr-2 size-4" />
+                新建文件夹
+              </DropdownMenuItem>
+              <DropdownMenuItem :disabled="fileTreeStore.isLoading" @select="handleRefreshFileTree">
+                <RefreshCw class="mr-2 size-4" />
+                刷新
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem @click="handleCloseWorkspace">
                 <X class="mr-2 size-4" />
                 关闭工作区
@@ -292,7 +274,7 @@ const getDefaultAppDir = () => {
             请输入文件名（自动添加 .md 后缀）
           </DialogDescription>
         </DialogHeader>
-        <Input v-model="newFileName" placeholder="文件名" @keyup.enter="confirmCreateFile" />
+        <Input v-model="newFileName" placeholder="文件名" @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && confirmCreateFile()" />
         <DialogFooter>
           <Button variant="outline" @click="createFileDialog = false">
             取消
@@ -313,7 +295,7 @@ const getDefaultAppDir = () => {
             请输入文件夹名称
           </DialogDescription>
         </DialogHeader>
-        <Input v-model="newFolderName" placeholder="文件夹名称" @keyup.enter="confirmCreateFolder" />
+        <Input v-model="newFolderName" placeholder="文件夹名称" @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && confirmCreateFolder()" />
         <DialogFooter>
           <Button variant="outline" @click="createFolderDialog = false">
             取消
@@ -334,7 +316,7 @@ const getDefaultAppDir = () => {
             请输入新的名称
           </DialogDescription>
         </DialogHeader>
-        <Input v-model="renameValue" @keyup.enter="confirmRename" />
+        <Input v-model="renameValue" @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && confirmRename()" />
         <DialogFooter>
           <Button variant="outline" @click="renameDialog = false">
             取消
@@ -386,7 +368,7 @@ const getDefaultAppDir = () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 8px 2px 10px;
+  padding: 4px 10px;
   flex-shrink: 0;
   gap: 4px;
 }
@@ -410,7 +392,10 @@ const getDefaultAppDir = () => {
 }
 
 .workspace-select :deep(svg) {
-  color: var(--lb-faint);
+  color: var(--lb-muted);
+  opacity: 1;
+  margin-left: 6px;
+  width: 14px;
 }
 
 .workspace-item {
@@ -434,24 +419,20 @@ const getDefaultAppDir = () => {
 .workspace-actions {
   display: flex;
   align-items: center;
-  gap: 0;
+  gap: 2px;
   flex-shrink: 0;
-  opacity: 0.55;
-  transition: opacity 0.15s;
-}
-
-.workspace-header:hover .workspace-actions {
-  opacity: 1;
 }
 
 .workspace-actions :deep(button) {
   color: var(--lb-muted);
-  height: 26px;
-  width: 26px;
+  height: 28px;
+  width: 28px;
+  border-radius: 6px;
   padding: 0;
 }
 
-.workspace-actions :deep(button:hover) {
+.workspace-actions :deep(button:hover),
+.workspace-actions :deep(button[data-state='open']) {
   background: var(--lb-hover);
   color: var(--lb-fg);
 }

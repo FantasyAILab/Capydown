@@ -58,18 +58,15 @@ it('creates unique sibling copies preserving the extension and external version'
 })
 
 it('preserves permissions and replaces the original inode only after a complete write', async () => {
-  await fs.chmod(file, 0o640)
-  const original = await fs.open(file, 'r')
-  try {
-    await saveDocument(file, 'replacement', (await readDocument(file)).fingerprint)
-    expect(await original.readFile('utf8')).toBe('original')
-    expect(await fs.readFile(file, 'utf8')).toBe('replacement')
-    if (process.platform !== 'win32') expect((await fs.stat(file)).mode & 0o777).toBe(0o640)
-    expect(await fs.readdir(dir)).toHaveLength(1)
-  }
-  finally {
-    await original.close()
-  }
+  if (process.platform !== 'win32') await fs.chmod(file, 0o640)
+  // A hard link keeps the old inode observable without locking the target on Windows.
+  const original = join(dir, 'before.md')
+  await fs.link(file, original)
+  await saveDocument(file, 'replacement', (await readDocument(file)).fingerprint)
+  expect(await fs.readFile(original, 'utf8')).toBe('original')
+  expect(await fs.readFile(file, 'utf8')).toBe('replacement')
+  if (process.platform !== 'win32') expect((await fs.stat(file)).mode & 0o777).toBe(0o640)
+  expect((await fs.readdir(dir)).sort()).toEqual(['before.md', 'notes.MkDn'])
 })
 
 it('cleans up a failed publication without changing the destination', async () => {

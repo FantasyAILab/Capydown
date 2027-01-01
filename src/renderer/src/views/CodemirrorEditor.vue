@@ -13,22 +13,21 @@ import { workspaceSelection } from '@renderer/editor/workspace-match'
 import type { WorkspaceMatch } from '../../../shared/workspace-search'
 import { EditorView } from '@codemirror/view'
 import { batchImages } from '@renderer/editor/image-batch'
-import { isSameOrDescendant, isWritableDocument } from '../../../shared/file-types'
+import { isWritableDocument } from '../../../shared/file-types'
 import type { PaletteItem, PaletteMode } from '@renderer/components/workbench/CommandPalette.vue'
 import type { FileNode } from '@renderer/types'
 import CssEditor from '@renderer/components/CodemirrorEditor/CssEditor.vue'
 import FileTreePanel from '@renderer/components/CodemirrorEditor/FileTreePanel.vue'
-import InsertFormDialog from '@renderer/components/CodemirrorEditor/InsertFormDialog.vue'
 import RightSlider from '@renderer/components/CodemirrorEditor/RightSlider.vue'
-import UploadImgDialog from '@renderer/components/CodemirrorEditor/UploadImgDialog.vue'
-import PublishDialog from '@renderer/components/PublishDialog.vue'
-import RunLoading from '@renderer/components/RunLoading.vue'
 import CommandPalette from '@renderer/components/workbench/CommandPalette.vue'
 import InsertMenu from '@renderer/components/workbench/InsertMenu.vue'
 import OutlinePanel from '@renderer/components/workbench/OutlinePanel.vue'
 import SelectionToolbar from '@renderer/components/workbench/SelectionToolbar.vue'
 import SidebarActions from '@renderer/components/workbench/SidebarActions.vue'
 import StatusBar from '@renderer/components/workbench/StatusBar.vue'
+import { useTabs } from '@renderer/stores/tabs'
+import DocumentTabs from '@renderer/components/workbench/DocumentTabs.vue'
+import ReadingPane from '@renderer/components/workbench/ReadingPane.vue'
 import TitleBar from '@renderer/components/workbench/TitleBar.vue'
 import ProofreadPanel from '@renderer/components/workbench/ProofreadPanel.vue'
 import WeChatPanel from '@renderer/components/workbench/WeChatPanel.vue'
@@ -37,7 +36,7 @@ import { useOpenWith } from '@renderer/composables/useOpenWith'
 import { ImageQueue } from '@renderer/editor/image-queue'
 import { dropInsertion, openDroppedMarkdown, planFileDrop } from '@renderer/editor/file-drop'
 import { bindProofreadEditor, useProofread } from '@renderer/composables/useProofread'
-import { registerWeChatHtmlProvider, useWeChatCopy } from '@renderer/composables/useWeChatCopy'
+import { useWeChatCopy } from '@renderer/composables/useWeChatCopy'
 import { computeTextStats, extractOutline, type FormatCommand, MarkdownEditor } from '@renderer/editor'
 import { OutlineSync } from '@renderer/editor/outline'
 import { documentAnchorLine, resolveDocumentLink } from '@renderer/editor/document-links'
@@ -48,15 +47,17 @@ import { useFileTreeStore } from '@renderer/stores/fileTree'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { toBase64 } from '@renderer/utils'
 import emitter from '@renderer/utils/event'
-import fileApi, { imageError } from '@renderer/utils/file'
+import { uploadDocumentImage } from '@renderer/utils/upload-document-image'
+import fileApi, { imageError } from '@renderer/utils/image-transfer'
 import { loadLocalImage } from '@renderer/utils/local-image'
-import { buildPngHtml, buildPrintHtml, buildStandaloneHtml, renderWordDiagrams } from '@renderer/utils/export-document'
 import { type MermaidTheme, renderMermaid } from '@renderer/utils/mermaid'
 import * as path from 'path-browserify'
 import { APP_DISPLAY_NAME } from '../../../shared/brand'
 import { markAppReady } from '@renderer/utils/boot'
 import { acceleratorFor, APP_COMMANDS, COMMAND_MAP, formatAccelerator, matchShortcut, parseAccelerator } from '../../../shared/commands'
 
+const UploadImgDialog = defineAsyncComponent(() => import('@renderer/components/CodemirrorEditor/UploadImgDialog.vue'))
+const InsertFormDialog = defineAsyncComponent(() => import('@renderer/components/CodemirrorEditor/InsertFormDialog.vue'))
 const store = useStore()
 const display = useDisplayStore()
 const fileTree = useFileTreeStore()
@@ -65,7 +66,6 @@ const wb = useWorkbenchStore()
 const doc = useDocument()
 const { openExternalFile } = useOpenWith()
 const { copy: copyToWeChat, renderWeChatHtml } = useWeChatCopy()
-registerWeChatHtmlProvider()
 
 const isMac = /Mac/i.test(navigator.userAgent)
 const editorHost = ref<HTMLElement>()
@@ -75,6 +75,27 @@ const insertMenu = ref<InstanceType<typeof InsertMenu>>()
 const editorRef = shallowRef<MarkdownEditor | null>(null)
 const wechatPanel = ref<InstanceType<typeof WeChatPanel>>()
 let editor: MarkdownEditor | null = null
+const tabs = useTabs()
+const reference = shallowRef<{ path: string, text: string }>()
+let comparing = 0
+
+function stopComparing() {
+  comparing++
+  reference.value = undefined
+}
+
+async function compare(path: string) {
+  if (!editor || !isWritableDocument(path)) return
+  const token = ++comparing
+  try {
+    const text = path === wb.docPath ? editor.getValue() : (await fileTree.readFileContent(path)).content
+    if (token !== comparing) return
+    wb.wechatOpen = false
+    reference.value = { path, text }
+  }
+  catch { toast.error('无法读取对照文档') }
+}
+
 const tableActions = shallowRef<TableAvailability | null>(null)
 
 function updateTableActions(): void {
@@ -128,7 +149,7 @@ watch(mermaidTheme, theme => editor?.setMermaidTheme(theme))
 
 const outlineSync = new OutlineSync()
 const refreshAll = useDebounceFn(() => {
-  if (!editor)
+  if (!editor || editor.view.composing)
     return
   if (wb.wechatOpen)
     store.editorRefresh()
@@ -156,13 +177,35 @@ function onSelectionChange() {
   })
 }
 
+// Ignore just the scroll event generated by the opposite pane. The browser
+// rounds scrollTop, so read it back after each programmatic move.
+let previewTop = 0
+let editorTop: number | undefined
+function scrollFromPreview() {
+  const el = wechatPanel.value?.scroller
+  if (!editor || !wb.wechatOpen || !el || previewTop === el.scrollTop) return
+  previewTop = el.scrollTop
+  const range = el.scrollHeight - el.clientHeight
+  if (range <= 0) return
+  cancelAnimationFrame(scrollFrame)
+  const target = editor.view.scrollDOM
+  target.scrollTop = previewTop / range * (target.scrollHeight - target.clientHeight)
+  editorTop = target.scrollTop
+}
+
 let scrollFrame = 0
 function onScroll() {
   outlineSync.scroll()
+  if (editorTop !== undefined && editorTop === editor?.view.scrollDOM.scrollTop) {
+    editorTop = undefined
+    updateActiveHeading()
+    return
+  }
   syncViewport()
 }
 
 function syncViewport() {
+  editorTop = undefined
   cancelAnimationFrame(scrollFrame)
   scrollFrame = requestAnimationFrame(() => {
     if (!editor)
@@ -170,12 +213,16 @@ function syncViewport() {
     updateActiveHeading()
     // 公众号预览跟随编辑区滚动
     const el = wechatPanel.value?.scroller
-    if (wb.wechatOpen && el)
+    if (wb.wechatOpen && el) {
       el.scrollTop = editor.scrollRatio() * (el.scrollHeight - el.clientHeight)
+      previewTop = el.scrollTop
+    }
   })
 }
 
 watch(loadedTick, async () => {
+  showPublishDialog.value = false
+  historyOpen.value = false
   wb.outline = []
   onSelectionChange()
   await nextTick()
@@ -297,17 +344,7 @@ async function uploadMarkdownImages(folders?: string[]) {
   const view = editor.view
   const active = () => editor?.view === view && wb.docPath === docPath && loadedTick.value === tick
   const workspace = fileTree.currentWorkspacePath
-  const root = workspace && isSameOrDescendant(docPath, workspace)
-    ? workspace : path.dirname(docPath.replace(/\\/g, '/'))
-  const result = await batchImages(view, active, async (src) => {
-    const file = resolveDocumentLink(src, docPath, root)?.path
-    const uploadRoot = folders ? folders.find(dir => file && isSameOrDescendant(file, dir)) : root
-    if (!file || !uploadRoot) throw new Error('图片不在所选目录中')
-    const data = await window.$api.readImageAsBase64(file, uploadRoot)
-    const blob = await (await fetch(data)).blob()
-    if (!active() || localStorage.getItem('imgHost') !== host) throw new Error('文档或图床已切换')
-    return fileApi.fileUpload(data.slice(data.indexOf(',') + 1), new File([blob], file.split(/[\\/]/).pop()!, { type: blob.type }))
-  })
+  const result = await batchImages(view, active, src => uploadDocumentImage(src, docPath, workspace, host, folders))
   if (!result) {
     toast.info('文档已切换，未替换图片链接')
     return
@@ -319,6 +356,19 @@ async function uploadMarkdownImages(folders?: string[]) {
 
 // ------------------------------------------------------------------ 发布 / 发布前校对
 
+const HistoryDialog = defineAsyncComponent(() => import('@renderer/components/workbench/HistoryDialog.vue'))
+const historyOpen = ref(false)
+async function openHistory() {
+  if (!editor || !isWritableDocument(wb.docPath)) {
+    toast.info('请先打开 Markdown 文档')
+    return
+  }
+  const path = wb.docPath
+  if (await doc.flushSave() && path === wb.docPath && !wb.dirty)
+    historyOpen.value = true
+}
+
+const PublishDialog = defineAsyncComponent(() => import('@renderer/components/PublishDialog.vue'))
 const showPublishDialog = ref(false)
 const publishContent = ref('')
 const proofread = useProofread()
@@ -402,13 +452,16 @@ async function renameCurrent(name: string) {
 }
 
 function toggleSidebarTab(tab: 'files' | 'outline') {
-  if (wb.sidebarOpen && wb.sidebarTab === tab) {
+  if (narrow.value) {
+    stopComparing()
+    wb.wechatOpen = false
+  }
+  else if (wb.sidebarOpen && wb.sidebarTab === tab) {
     wb.sidebarOpen = false
+    return
   }
-  else {
-    wb.sidebarTab = tab
-    wb.sidebarOpen = true
-  }
+  wb.sidebarTab = tab
+  wb.sidebarOpen = true
 }
 
 // ------------------------------------------------------------------ 导出 HTML / PDF / Word / PNG
@@ -436,6 +489,7 @@ async function exportDocument(...[format, options]: ['html' | 'docx' | 'print'] 
       baseDir: docPath ? path.dirname(docPath) : fileTree.currentWorkspacePath,
       title,
     } as const
+    const { buildPngHtml, buildPrintHtml, buildStandaloneHtml, renderWordDiagrams } = await import('@renderer/utils/export-document')
     switch (format) {
       case 'print': {
         const print = await window.$api.printDocument(await buildPrintHtml(document))
@@ -518,6 +572,7 @@ const FORMAT_COMMANDS: Record<string, FormatCommand> = {
 }
 
 function runCommand(id: string) {
+  if (historyOpen.value) return
   const table = tableActionFor(id)
   if (table) {
     if (editor && store.currentFileType === 'markdown' && !wb.sourceMode)
@@ -533,6 +588,7 @@ function runCommand(id: string) {
   switch (id) {
     case 'file.new': emitter.emit('new-file'); break
     case 'file.open': void doc.openFile(); break
+    case 'file.history': void openHistory(); break
     case 'file.saveAs': void doc.saveAs(); break
     case 'file.quickOpen': openPalette('files'); break
     case 'app.commandPalette': openPalette('commands'); break
@@ -540,7 +596,7 @@ function runCommand(id: string) {
       if (!isWritableDocument(wb.docPath)) break
       const tick = loadedTick.value
       const path = wb.docPath
-      doc.flushSave().then(ok => ok && tick === loadedTick.value && path === wb.docPath && toast.success('已保存', { duration: 1200 }))
+      doc.flushSave(true).then(ok => ok && tick === loadedTick.value && path === wb.docPath && toast.success('已保存', { duration: 1200 }))
       break
     }
     case 'file.rename': renaming.value = !!wb.docPath; break
@@ -569,8 +625,17 @@ function runCommand(id: string) {
     case 'fmt.uploadImages': void uploadMarkdownImages().catch(reportImageError); break
     case 'fmt.uploadImage': display.toggleShowUploadImgDialog(true); break
 
+    case 'view.tabs': wb.tabsVisible = !wb.tabsVisible; break
+    case 'view.compare': reference.value ? stopComparing() : void compare(wb.docPath); break
     case 'view.sourceMode': wb.sourceMode = !wb.sourceMode; break
-    case 'view.sidebar': wb.sidebarOpen = !wb.sidebarOpen; break
+    case 'view.sidebar':
+      if (narrow.value) {
+        stopComparing()
+        wb.wechatOpen = false
+        wb.sidebarOpen = true
+      }
+      else wb.sidebarOpen = !wb.sidebarOpen
+      break
     case 'view.outline': toggleSidebarTab('outline'); break
     case 'view.files': toggleSidebarTab('files'); break
     case 'view.focus': wb.focusMode = !wb.focusMode; break
@@ -596,8 +661,9 @@ function runCommand(id: string) {
       setTimeout(() => store.cssEditor?.refresh(), 50)
       break
 
-    case 'wechat.copy': copyToWeChat(); break
+    case 'wechat.copy': void copyToWeChat(); break
     case 'wechat.publish':
+      if (!isWritableDocument(wb.docPath)) return
       publishContent.value = editor?.getValue() ?? ''
       showPublishDialog.value = true
       break
@@ -613,7 +679,7 @@ const SHORTCUTS = APP_COMMANDS.filter(c => acceleratorFor(c, isMac)).map(c => ({
 const lastHandled = new Map<string, number>()
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.isComposing || e.keyCode === 229)
+  if (historyOpen.value || e.isComposing || e.keyCode === 229)
     return
   if (e.ctrlKey && e.key === 'Tab' && !e.altKey && !e.metaKey && !palette.open
     && !(e.target as HTMLElement | null)?.closest('[role="dialog"]')) {
@@ -674,29 +740,25 @@ watch(() => [wb.docName, workspace.currentWorkspace?.name] as const, ([name, ws]
   window.$api.setWindowTitle(name ? `${name}${ws ? ` — ${ws}` : ''}` : (ws ? `${ws} — ${APP_DISPLAY_NAME}` : APP_DISPLAY_NAME))
 }, { immediate: true })
 
-// 右侧同时打开公众号预览和 CSS 编辑器时，窗口不够宽就暂时收起左侧边栏；CSS 编辑器关闭后再恢复
-let sidebarAutoHidden = false
-watch(() => display.isShowCssEditor, (open) => {
-  if (open && wb.sidebarOpen && window.innerWidth - wb.sidebarWidth - 436 - 360 < 480) {
-    wb.sidebarOpen = false
-    sidebarAutoHidden = true
-  }
-  else if (!open && sidebarAutoHidden) {
-    wb.sidebarOpen = true
-    sidebarAutoHidden = false
-  }
+// Leave the user's sidebar preference intact when a narrow window has two panes.
+const { width: windowWidth } = useWindowSize()
+const narrow = computed(() => {
+  const available = windowWidth.value - wb.sidebarWidth - (display.isShowCssEditor ? 360 : 0)
+  return (wb.wechatOpen && available < 436 + 360) || (!!reference.value && available < 720)
 })
+const sidebarVisible = computed(() => wb.sidebarOpen && !narrow.value)
 
 // 打开公众号预览时立刻同步一次滚动位置
 watch(() => wb.wechatOpen, async (open) => {
   if (open) {
+    stopComparing()
     await store.editorRefresh()
     setTimeout(syncViewport, 260)
   }
 })
 
 // 新工作区先清除旧文档；根目录和编辑器就绪后恢复该工作区的文档。
-watch(() => fileTree.currentWorkspacePath, () => doc.resetDocument(), { flush: 'sync' })
+watch(() => fileTree.currentWorkspacePath, () => { stopComparing(); doc.resetDocument() }, { flush: 'sync' })
 watch([editorRef, () => fileTree.readyWorkspaceRevision], ([ed]) => {
   if (ed && !wb.docPath && fileTree.readyWorkspace && fileTree.readyWorkspace === fileTree.currentWorkspacePath)
     void doc.openInitial().finally(markAppReady)
@@ -809,7 +871,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="lb-app container" :class="{ 'is-resizing': resizing }">
-    <aside class="lb-sidebar" :class="{ 'is-open': wb.sidebarOpen }" :style="{ width: wb.sidebarOpen ? `${wb.sidebarWidth}px` : '0px' }">
+    <aside class="lb-sidebar" :inert="!sidebarVisible" :class="{ 'is-open': sidebarVisible }" :style="{ width: sidebarVisible ? `${wb.sidebarWidth}px` : '0px' }">
       <div class="lb-sidebar-inner" :style="{ width: `${wb.sidebarWidth}px` }">
         <div class="lb-sidebar-drag draggable-area" />
         <div class="lb-sidebar-tabs">
@@ -824,22 +886,25 @@ onBeforeUnmount(() => {
         <OutlinePanel v-show="wb.sidebarTab === 'outline'" @jump="line => editor?.scrollToLine(line)" />
         <SidebarActions @run="runCommand" />
       </div>
-      <div v-if="wb.sidebarOpen" class="lb-sidebar-resizer" @mousedown.prevent="startResize" />
+      <div v-if="sidebarVisible" class="lb-sidebar-resizer" @mousedown.prevent="startResize" />
     </aside>
 
     <div class="lb-column">
       <TitleBar
         v-model:renaming="renaming"
-        :class="{ 'has-traffic-lights': !wb.sidebarOpen }"
+        :class="{ 'has-traffic-lights': !sidebarVisible }"
         @rename="renameCurrent"
+        @history="runCommand('file.history')"
         @export-png="runCommand('file.exportPng')"
         @toggle-wechat="runCommand('view.wechat')"
       />
 
+      <DocumentTabs v-if="wb.tabsVisible && tabs.items.length > 1 && !wb.focusMode" @compare="compare" />
       <div class="lb-body">
         <main ref="mainEl" class="lb-main" @dragover="onFileDragOver">
           <div
             v-show="isTextView" ref="editorHost" class="lb-editor" :style="wb.editorStyle"
+            @compositionend="refreshAll()"
             @wheel.passive="outlineSync.scroll(true)"
             @touchmove.passive="outlineSync.scroll(true)"
             @pointerdown.capture="$event.target === editorRef?.view.scrollDOM && outlineSync.scroll(true)"
@@ -878,21 +943,21 @@ onBeforeUnmount(() => {
             </p>
           </div>
 
-          <StatusBar @toggle-sidebar="runCommand('view.sidebar')" @toggle-source="runCommand('view.sourceMode')" @open-settings="runCommand('app.settings')" />
+          <StatusBar :sidebar-visible="sidebarVisible" @save="runCommand('file.save')" @toggle-sidebar="runCommand('view.sidebar')" @toggle-source="runCommand('view.sourceMode')" @open-settings="runCommand('app.settings')" />
         </main>
 
-        <WeChatPanel ref="wechatPanel" @publish="runCommand('wechat.publish')" />
+        <ReadingPane v-if="reference" :key="reference.path + comparing" v-bind="reference" :theme="mermaidTheme" @close="stopComparing" />
+        <WeChatPanel ref="wechatPanel" @scroll-preview="scrollFromPreview" @resize-preview="syncViewport" @publish="runCommand('wechat.publish')" />
         <ProofreadPanel />
         <CssEditor class="lb-side-panel" />
         <RightSlider />
       </div>
     </div>
 
-    <UploadImgDialog @upload-image="uploadImage" />
-    <InsertFormDialog />
+    <UploadImgDialog v-if="display.isShowUploadImgDialog" @upload-image="uploadImage" />
+    <InsertFormDialog v-if="display.isShowInsertFormDialog" />
     <PngOptionsDialog v-if="showPngOptions" @close="showPngOptions = false" @confirm="exportDocument('png', $event)" />
     <PdfOptionsDialog v-if="showPdfOptions" @close="showPdfOptions = false" @confirm="exportDocument('pdf', $event)" />
-    <RunLoading />
 
     <AlertDialog v-model:open="store.isOpenConfirmDialog">
       <AlertDialogContent>
@@ -910,6 +975,13 @@ onBeforeUnmount(() => {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    <HistoryDialog
+      v-if="historyOpen && editorRef"
+      :path="wb.docPath"
+      :editor="editorRef"
+      @close="historyOpen = false"
+    />
 
     <WorkspaceSearch
       v-if="searching"
@@ -929,7 +1001,7 @@ onBeforeUnmount(() => {
       @run="onPaletteRun"
     />
 
-    <PublishDialog v-model="showPublishDialog" :content="publishContent" @proofread="startProofread" />
+    <PublishDialog v-if="showPublishDialog" :key="wb.docPath" v-model="showPublishDialog" :path="wb.docPath" :content="publishContent" @proofread="startProofread" />
 
   </div>
 </template>
@@ -1049,7 +1121,7 @@ onBeforeUnmount(() => {
 .lb-main {
   position: relative;
   flex: 1;
-  min-width: 320px;
+  min-width: 0;
   background: var(--lb-bg);
 }
 

@@ -33,6 +33,7 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'file.print', label: '打印…', category: '文件', accelerator: 'CmdOrCtrl+P' },
   { id: 'file.save', label: '保存', category: '文件', accelerator: 'CmdOrCtrl+S' },
   { id: 'file.saveAs', label: '另存为…', category: '文件', accelerator: 'CmdOrCtrl+Shift+S' },
+  { id: 'file.history', label: '版本历史…', category: '文件' },
   { id: 'file.rename', label: '重命名当前文件…', category: '文件' },
   { id: 'file.import', label: '导入 Markdown…', category: '文件', accelerator: 'Shift+CmdOrCtrl+I' },
   { id: 'file.exportPdf', label: '导出 PDF…', category: '文件' },
@@ -78,6 +79,8 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'fmt.uploadImage', label: '上传图片…', category: '格式' },
 
   // 视图
+  { id: 'view.tabs', label: '显示 / 隐藏多文档标签栏', category: '视图' },
+  { id: 'view.compare', label: '打开 / 关闭对照阅读', category: '视图' },
   { id: 'view.sourceMode', label: '源代码模式', category: '视图', accelerator: 'CmdOrCtrl+/' },
   { id: 'view.sidebar', label: '显示 / 隐藏侧边栏', category: '视图', accelerator: 'Shift+CmdOrCtrl+L' },
   { id: 'view.outline', label: '大纲', category: '视图', accelerator: 'Ctrl+CmdOrCtrl+1', acceleratorOther: 'Shift+CmdOrCtrl+1' },
@@ -118,6 +121,7 @@ export interface MenuState {
   focusMode: boolean
   typewriterMode: boolean
   spellcheck: boolean
+  tabs: boolean
   sidebar: boolean
   sidebarTab: 'files' | 'outline'
   statusBar: boolean

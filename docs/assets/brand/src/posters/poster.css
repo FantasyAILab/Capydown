@@ -1,0 +1,66 @@
+:root { --mono: 'SF Mono', Menlo, monospace; --serif: 'Baskerville', 'Songti SC', Georgia, serif; }
+main { display: none; position: absolute; inset: 0; overflow: hidden; }
+main.active { display: block; }
+html[lang=en] .zh, html[lang=zh-CN] .en { display: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#river { text-align: center; background: #f8f8f5; }
+.signature { position: relative; width: 474px; display: block; margin: 52px auto 0; }
+#river p { position: relative; margin: 14px auto 0; color: #484845; font: 500 42px/1.3 Nunito, sans-serif; }
+.desk { position: absolute; width: 1250px; left: 50%; top: 258px; transform: translateX(-50%); border-radius: 19px; }
+.byline { display: none; }
+header, footer { position: absolute; display: flex; align-items: center; font: 500 20px/1.3 var(--mono); letter-spacing: .065em; }
+header { top: 75px; left: 92px; right: 92px; justify-content: space-between; }
+header img { width: 282px; }
+footer { left: 92px; bottom: 82px; gap: 24px; }
+.copy { position: absolute; left: 92px; top: 256px; }
+.copy h1 { font: 700 108px/1.17 var(--serif); letter-spacing: -.024em; color: #242424; }
+.copy h1.en { font: 600 116px/1.04 var(--serif); letter-spacing: -.045em; }
+.copy p { font: 400 30px/1.7 var(--font-sans); color: #52524f; margin-top: 44px; }
+#paper { background: #efeee8; }
+#paper header { color: #5c5b56; border-bottom: 2px solid #bdbcaf; padding-bottom: 38px; }
+#paper .copy { top: 260px; }
+.stack { position: absolute; width: 690px; height: 848px; right: 142px; top: 238px; }
+.sheet { position: absolute; inset: 0; background: white; box-shadow: 0 0 0 1px #0001, 0 16px 48px #2222, 0 4px 12px #0001; border-radius: 5px; }
+.sheet.back { transform: translate(42px, 13px) rotate(10deg); background: #282826; }
+.sheet.middle { transform: translate(-16px, 13px) rotate(-7deg); background: #f9f8f2; }
+.sheet.front { transform: rotate(2.5deg); }
+.file { margin: 40px 54px 0; display: flex; justify-content: space-between; align-items: center; font: 21px var(--mono); padding-bottom: 24px; border-bottom: 2px solid #292927; }
+.file span { color: #777; }
+.front .win { width: 582px; height: 362px; box-shadow: none; border-radius: 0; margin: 34px auto; }
+.front .win img { width: 1118px; margin-left: -365px; margin-top: -69px; }
+.stamp { position: absolute; width: 95px; bottom: 202px; right: 56px; }
+#paper footer { gap: 20px; color: #55544e; }
+.extension { font: 700 38px Nunito; letter-spacing: -.045em; border: 2px solid currentColor; padding: 1px 15px 4px; border-radius: 9px; color: #242424; }
+#press { background: radial-gradient(ellipse at 79% 55%,#454543,#222221 54%,#191919); color: #f8f7f3; }
+#press h1 { font: 600 100px/1.22 var(--font-sans); letter-spacing: -.052em; color: inherit; }
+#press h1.en { font: 700 94px/1.06 Nunito; letter-spacing: -.055em; }
+#press .copy { top: 251px; }
+#press .copy p { color: #d0d0cb; }
+#press footer { color: #d5d5cf; }
+.windows { position: absolute; width: 900px; height: 900px; right: -6px; top: 0; }
+.windows .win { position: absolute; border-radius: 19px; box-shadow: 0 38px 88px #0005, 0 1px 16px #0002; }
+.article { top: 194px; left: 0; width: 615px; height: 740px; }
+.article img { width: 1200px; margin-left: -217px; }
+.preview { top: 73px; right: 72px; width: 376px; height: 743px; }
+.preview img { width: 1242px; margin-left: -866px; margin-top: -33px; }
+@media (orientation: portrait) {
+  .signature { width: 550px; margin-top: 164px; }
+  #river p { margin-top: 36px; font-size: 54px; }
+  .desk { top: 486px; width: 952px; }
+  .byline { display: block; position: absolute; font: 600 27px Nunito; letter-spacing: .035em; bottom: 95px; width: 100%; color: #363634; }
+  header { left: 76px; right: 76px; top: 70px; }
+  #paper .copy { top: 232px; left: 76px; }
+  #paper .copy h1 { font-size: 112px; }
+  #paper .copy p { font-size: 36px; }
+  #paper footer { top: 244px; bottom: auto; left: auto; right: 80px; }
+  #paper footer span:last-child { display: none; }
+  #paper .copy h1.en { font-size: 126px; }
+  .stack { top: 770px; right: 194px; }
+  #press .copy { top: 215px; left: 74px; }
+  #press .copy h1 { font-size: 100px; }
+  #press .copy p { font-size: 36px; margin-top: 30px; }
+  #press .copy h1.en { font-size: 112px; line-height: 1.02; }
+  #press footer { left: auto; right: 76px; top: 86px; bottom: auto; }
+  .windows { right: 76px; top: 601px; }
+  .preview { right: 0; }
+}

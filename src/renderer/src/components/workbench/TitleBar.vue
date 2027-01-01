@@ -6,7 +6,7 @@
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { fileStem, isMarkdownFile } from '../../../../shared/file-types'
 import { APP_NAME } from '../../../../shared/brand'
-import { ImageDown, Smartphone } from 'lucide-vue-next'
+import { History, ImageDown, Smartphone } from 'lucide-vue-next'
 
 const props = defineProps<{ renaming: boolean }>()
 const emit = defineEmits<{
@@ -14,6 +14,7 @@ const emit = defineEmits<{
   'rename': [name: string]
   'toggleWechat': []
   'exportPng': []
+  'history': []
 }>()
 
 const wb = useWorkbenchStore()
@@ -52,28 +53,36 @@ function startRename() {
         ref="input"
         v-model="draft"
         class="lb-rename no-drag"
+        aria-label="重命名当前文档"
         spellcheck="false"
-        @keydown.enter.prevent="commit"
-        @keydown.esc.prevent="emit('update:renaming', false)"
+        @keydown.enter="!$event.isComposing && $event.keyCode !== 229 && commit()"
+        @keydown.esc="!$event.isComposing && emit('update:renaming', false)"
         @blur="commit"
       >
       <template v-else>
-        <span
+        <button
           class="lb-docname no-drag"
           :class="{ 'is-empty': !wb.docName }"
+          :disabled="!wb.docPath"
+          :aria-label="wb.docPath ? '重命名 ' + wb.docName : APP_NAME"
           :title="wb.docPath ? `${wb.docPath}\n点击重命名` : ''"
           @click="startRename"
-        >{{ wb.docName || APP_NAME }}</span>
-        <span v-if="wb.dirty" class="lb-dirty" title="有未保存的修改" />
+        >{{ wb.docName || APP_NAME }}</button>
+        <span v-if="wb.dirty" class="lb-dirty" title="有未保存的修改" role="img" aria-label="有未保存的修改" />
       </template>
     </div>
     <div class="lb-titlebar-right no-drag">
+      <button v-if="isMarkdownFile(wb.docPath)" class="lb-chip" aria-label="版本历史" title="版本历史" @click="emit('history')">
+        <History class="size-3.5" />
+      </button>
       <button v-if="isMarkdownFile(wb.docPath)" class="lb-chip" aria-label="导出 PNG 长图" title="导出 PNG 长图" @click="emit('exportPng')">
         <ImageDown class="size-3.5" />
       </button>
       <button
         class="lb-chip"
         :class="{ 'is-active': wb.wechatOpen }"
+        aria-label="公众号预览"
+        :aria-pressed="wb.wechatOpen"
         :title="`公众号预览（${isMac ? '⌥⌘P' : 'Ctrl+Alt+P'}）`"
         @click="emit('toggleWechat')"
       >
@@ -102,24 +111,26 @@ function startRename() {
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: min(50%, max(0px, 100% - 280px));
+  max-width: min(64%, max(0px, 100% - 256px));
   min-width: 0;
 }
 
 .lb-docname {
+  min-width: 0;
   font-size: 13px;
   font-weight: 500;
-  color: var(--lb-fg-strong);
+  color: var(--lb-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: 6px;
   cursor: default;
   transition: background-color 0.15s;
 }
 
-.lb-docname:hover {
+.lb-docname:enabled:hover {
+  cursor: text;
   background: var(--lb-hover);
 }
 
@@ -131,12 +142,13 @@ function startRename() {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--lb-muted);
+  background: var(--lb-fg);
   flex-shrink: 0;
 }
 
 .lb-rename {
   width: 280px;
+  min-width: 0;
   font-size: 13px;
   text-align: center;
   padding: 2px 8px;
@@ -166,15 +178,19 @@ function startRename() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 7px;
   font-size: 12px;
   color: var(--lb-muted);
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.lb-chip svg {
+  stroke-width: 1.75;
 }
 
 .lb-chip:hover {

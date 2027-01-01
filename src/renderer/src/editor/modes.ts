@@ -1,8 +1,7 @@
 /**
  * 专注模式（F8）、打字机模式（F9）与 AI 灰色建议文字。
  */
-import type { Extension } from '@codemirror/state'
-import type { SyntaxNode } from '@lezer/common'
+import type { Extension, Range } from '@codemirror/state'
 import { syntaxTree } from '@codemirror/language'
 import { EditorState, StateEffect, StateField } from '@codemirror/state'
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from '@codemirror/view'
@@ -18,7 +17,7 @@ export function currentBlockRange(state: EditorState): { from: number, to: numbe
   const head = state.selection.main.head
   const line = state.doc.lineAt(head)
   const tree = syntaxTree(state)
-  let node: SyntaxNode | null = tree.resolveInner(head, 1)
+  let node = tree.resolveInner(head, 1)
   if (node.name === 'Document' || node.from > line.to || node.to < line.from)
     node = tree.resolveInner(head, -1)
   while (node && node.parent && !CONTAINERS.has(node.parent.name))
@@ -31,7 +30,7 @@ export function currentBlockRange(state: EditorState): { from: number, to: numbe
 function focusDecorations(state: EditorState): DecorationSet {
   const { from, to } = currentBlockRange(state)
   const deco = Decoration.line({ class: 'cm-focus-line' })
-  const ranges = []
+  const ranges: Range<Decoration>[] = []
   const first = state.doc.lineAt(from).number
   const last = state.doc.lineAt(to).number
   for (let n = first; n <= last; n++)

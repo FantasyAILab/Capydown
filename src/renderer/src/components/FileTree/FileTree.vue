@@ -245,16 +245,18 @@ defineExpose({
     <!-- 搜索栏 -->
     <div class="search-bar">
       <div class="search-input-wrapper">
-        <Search class="search-icon size-4" />
+        <Search class="search-icon size-3.5" aria-hidden="true" />
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="搜索文件..."
+          aria-label="搜索文件名"
+          placeholder="搜索文件名"
           class="search-input"
         >
         <button
           v-if="isSearching"
           class="clear-btn"
+          aria-label="清除搜索"
           @click="clearSearch"
         >
           <X class="size-4" />
@@ -326,12 +328,13 @@ defineExpose({
 .file-tree {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   background-color: transparent;
 }
 
 .search-bar {
-  padding: 4px 10px 6px;
+  padding: 4px 12px 8px;
   flex-shrink: 0;
 }
 
@@ -343,18 +346,18 @@ defineExpose({
 
 .search-icon {
   position: absolute;
-  left: 8px;
-  color: var(--lb-faint);
+  left: 9px;
+  color: var(--lb-muted);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  height: 28px;
-  padding: 0 28px 0 28px;
-  font-size: 12.5px;
+  height: 30px;
+  padding: 0 30px;
+  font-size: 12px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
   outline: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
   background-color: var(--lb-hover);
@@ -367,20 +370,20 @@ defineExpose({
 }
 
 .search-input::placeholder {
-  color: var(--lb-faint);
+  color: var(--lb-muted);
 }
 
 .clear-btn {
   position: absolute;
-  right: 6px;
+  right: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 4px;
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--lb-faint);
+  color: var(--lb-muted);
   border-radius: 4px;
 }
 
