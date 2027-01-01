@@ -78,11 +78,11 @@ Prefer black text on white while writing, but blue headings in the published art
 Send a [Word document](./docs/assets/screenshots/14-export-docx.png) to a reviewer. Export a [PDF](./docs/assets/screenshots/13-export-pdf.png) or long PNG to preserve the layout. You can also save a standalone HTML page or Markdown with YAML front matter.
 
 <details>
-<summary><strong>New in v0.9.0 · Tabs, version history and mobile preview widths</strong></summary>
+<summary><strong>New in v0.10.0 · Smart Dictation, file locations and mixed selections</strong></summary>
 
-- Open a second document to see tabs. Pin or reorder them, or open a read-only snapshot alongside your draft.
-- Use **File → Version History** to compare revisions. You can undo a restore before confirming the save.
-- Preview WeChat layouts at 320, 375 or 414 pixels with two-way scrolling. Each file remembers its title and summary. With a host configured, approve uploads for relative images and change links only in the clipboard copy.
+- Click the microphone in the status bar to start Smart Dictation. Keep the transcript, or ask AI to format it as Markdown and preview the result before replacing the original.
+- Tabs show folder names when two drafts share a name. Right-click a title or tab to locate the file in the sidebar, reveal it in your file manager, or copy its full or workspace-relative path.
+- Apply bold or italics across paragraphs or table cells while keeping images and table structure intact.
 
 </details>
 

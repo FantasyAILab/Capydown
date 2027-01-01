@@ -2,6 +2,22 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.10.0] - 2027-01-01
+
+### 智能口述
+
+- 在光标处点底栏麦克风，或选择「编辑 → 语音输入」，用 macOS 听写或 Windows 语音输入（`Win + H`）写下想法。
+- 说完后可以保留原文，也可以点「AI 整理」，先预览 Markdown，满意后再替换原文。采用后可一次撤销。保留原文无需配置 AI。
+
+### 文件定位
+
+- 同名标签会显示所在目录，便于区分不同文件夹里的同名文章。
+- 右键文档标题或标签，可以在文件树中定位、在访达或文件管理器中显示，或复制完整路径和工作区相对路径。
+
+### 选区格式
+
+- 一次选中多段文字或多个表格单元格，可以一起加粗或设为斜体，并保留图片和表格结构。
+
 ## [0.9.0] - 2027-01-01
 
 ### 多文档写作与版本历史
@@ -277,6 +293,7 @@ LazyBox · 懒排 改名为 **懒得排 · Slothdown**，换上一只黑白树�
 - 图床上传：GitHub、阿里云 OSS、腾讯云 COS、七牛云、MinIO、Cloudflare R2 等
 - 一键复制为公众号格式或 HTML，导出 Markdown / HTML
 
+[0.10.0]: https://github.com/FantasyAILab/Capydown/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/FantasyAILab/Capydown/compare/v0.7.0...v0.9.0
 [0.8.0]: https://github.com/FantasyAILab/Capydown/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/melonlee/capydown/compare/v0.6.0...v0.7.0
