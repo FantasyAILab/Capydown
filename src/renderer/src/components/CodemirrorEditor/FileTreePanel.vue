@@ -5,7 +5,8 @@ import { useFileTreeStore } from '@renderer/stores/fileTree'
 import type { FileNode } from '@renderer/types'
 import FileTree from '@renderer/components/FileTree/FileTree.vue'
 import emitter from '@renderer/utils/event'
-import { MoreHorizontal, X, RefreshCw, Plus, FolderPlus } from 'lucide-vue-next'
+import { copyFilePath, openFolderLabel, revealLocation } from '@renderer/utils/file-location'
+import { MoreHorizontal, X, RefreshCw, Plus, FolderPlus, Copy, FolderOpen } from 'lucide-vue-next'
 import { toast } from '@renderer/utils/toast'
 import { useDocument } from '@renderer/composables/useDocument'
 
@@ -197,7 +198,7 @@ const getDefaultAppDir = () => {
           :model-value="workspaceStore.currentWorkspaceId || undefined"
           @update:model-value="handleWorkspaceChange"
         >
-          <SelectTrigger class="workspace-select" aria-label="切换工作区" :title="workspaceStore.currentWorkspace?.name">
+          <SelectTrigger class="workspace-select" aria-label="切换工作区" :title="fileTreeStore.currentWorkspacePath">
             <SelectValue :placeholder="workspaceStore.currentWorkspace?.name || '选择工作区'" />
           </SelectTrigger>
           <SelectContent>
@@ -239,6 +240,15 @@ const getDefaultAppDir = () => {
               <DropdownMenuItem :disabled="fileTreeStore.isLoading" @select="handleRefreshFileTree">
                 <RefreshCw class="mr-2 size-4" />
                 刷新
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem @select="revealLocation(fileTreeStore.currentWorkspacePath, true)">
+                <FolderOpen class="mr-2 size-4" />
+                {{ openFolderLabel }}工作区
+              </DropdownMenuItem>
+              <DropdownMenuItem @select="copyFilePath(fileTreeStore.currentWorkspacePath)">
+                <Copy class="mr-2 size-4" />
+                复制工作区路径
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem @click="handleCloseWorkspace">

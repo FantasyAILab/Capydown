@@ -1,3 +1,4 @@
+import { isolateHistory } from '@codemirror/commands'
 import type { EditorView } from '@codemirror/view'
 
 interface ImageDetails {
@@ -14,7 +15,7 @@ function attribute(value: string) {
 }
 
 /** Use authored attributes, never the preview's resolved data URL. */
-export function imageSyntax(source: string, width: Width, markdown?: ImageDetails): string {
+export function imageSyntax(source: string, width: Width, markdown?: ImageDetails, keepHtml = false): string {
   const attrs = new Map<string, string>()
   if (markdown) {
     const unescape = (text: string) => text.replace(/\\([\\[\]"()])/g, '$1')
@@ -32,7 +33,7 @@ export function imageSyntax(source: string, width: Width, markdown?: ImageDetail
   }
   const src = attrs.get('src')
   if (!src) return source
-  if (width === null) {
+  if (width === null && !keepHtml) {
     const alt = (attrs.get('alt') ?? '').replace(/[\\[\]]/g, '\\$&')
     const title = attrs.get('title')?.replace(/[\\"]/g, '\\$&')
     const url = /[\s()]/.test(src) ? '<' + src.replaceAll('>', '%3E').replaceAll('<', '%3C') + '>' : src
@@ -42,8 +43,9 @@ export function imageSyntax(source: string, width: Width, markdown?: ImageDetail
   attrs.delete('height')
   const styles = (attrs.get('style') ?? '').split(';').map(s => s.trim())
     .filter(s => s && !/^(?:width|height)\s*:/i.test(s))
-  styles.push('width: ' + width + '%')
-  attrs.set('style', styles.join('; ') + ';')
+  if (width !== null) styles.push('width: ' + width + '%')
+  if (styles.length) attrs.set('style', styles.join('; ') + ';')
+  else attrs.delete('style')
   return '<img ' + Array.from(attrs, ([key, value]) => key + '="' + attribute(value) + '"').join(' ') + ' />'
 }
 
@@ -75,10 +77,31 @@ export function imageControls(
   markdown?: ImageDetails, afterSource = false,
 ) {
   root.classList.add('cm-image-controls')
+  // The positioned inline-block wraps the image. Resolve percentages against
+  // the containing paragraph/cell instead of the image's intrinsic width.
+  const width = img.style.width || img.getAttribute('width')
+  if (!markdown && width?.endsWith('%')) {
+    root.style.width = width
+    img.style.width = '100%'
+  }
+  if (!afterSource) root.dataset.imageLength = String(source.length)
   const toolbar = document.createElement('span')
   toolbar.className = 'cm-image-toolbar'
   toolbar.setAttribute('role', 'group')
   toolbar.setAttribute('aria-label', '图片大小和预览')
+  if (!markdown) {
+    root.addEventListener('mouseenter', () => {
+      const grid = root.closest('.cm-lp-html-grid')
+      if (!grid) return
+      // A control strip across a thumbnail would consume its click target.
+      const bounds = grid.getBoundingClientRect()
+      const box = root.getBoundingClientRect()
+      const roomAtRight = bounds.right - box.right >= toolbar.offsetWidth
+      toolbar.style.left = roomAtRight && box.height <= 2 * toolbar.offsetHeight
+        ? '100%' : Math.min(0, bounds.right - box.left - toolbar.offsetWidth) + 'px'
+      toolbar.style.top = !roomAtRight && box.height <= 2 * toolbar.offsetHeight ? '100%' : '0'
+    })
+  }
   toolbar.onmousedown = (event) => {
     event.preventDefault()
     event.stopPropagation()
@@ -88,7 +111,7 @@ export function imageControls(
     el.type = 'button'
     el.title = title
     el.setAttribute('aria-label', title)
-    el.textContent = label
+    el.dataset.label = label
     el.onclick = event => {
       event.stopPropagation()
       action()
@@ -100,8 +123,9 @@ export function imageControls(
     const from = view.posAtDOM(root) - (afterSource ? source.length : 0)
     const to = from + source.length
     if (from < 0 || view.state.doc.sliceString(from, to) !== source) return
-    const insert = imageSyntax(source, width, markdown)
-    if (insert !== source) view.dispatch({ changes: { from, to, insert } })
+    // Markdown image syntax inside an HTML table would become literal text.
+    const insert = imageSyntax(source, width, markdown, !!root.closest('.cm-lp-html-cell, [data-href]'))
+    if (insert !== source) view.dispatch({ changes: { from, to, insert }, annotations: isolateHistory.of('full') })
     view.focus()
   }
   if (!view.state.readOnly) {

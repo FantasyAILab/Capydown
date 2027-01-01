@@ -341,7 +341,7 @@ export function editableHtmlBlock(state: EditorState, node: SyntaxNode, options:
       else {
         const raw = source.slice(token.from, token.to)
         const text = token.name === 'img' ? tagAttribute(token, source, 'alt') ?? '' : token.name === 'wbr' ? '' : state.lineBreak
-        result.push(Decoration.replace({ htmlKind: 'object', htmlTextValue: text, widget: new HtmlWidget(raw, false, options, raw, from) }).range(from, to))
+        result.push(Decoration.replace({ htmlKind: 'object', image: token.name === 'img', htmlTextValue: text, widget: new HtmlWidget(raw, false, options, raw, from) }).range(from, to))
       }
       continue
     }
@@ -388,8 +388,11 @@ export function editableHtmlBlock(state: EditorState, node: SyntaxNode, options:
           attrs.title = href
         }
       }
+      // CodeMirror orders a replacement widget at the same offset before a
+      // non-inclusive mark. Keep leading/trailing images inside their cell
+      // or link so CSS grid doesn't lay them out as separate rows.
       if (contentTo > contentFrom)
-        result.push(Decoration.mark({ tagName: isCell || token.name === 'a' ? 'span' : token.name, attributes: attrs }).range(contentFrom, contentTo))
+        result.push(Decoration.mark({ inclusive: isCell || token.name === 'a', tagName: isCell || token.name === 'a' ? 'span' : token.name, attributes: attrs }).range(contentFrom, contentTo))
       else
         result.push(emptyHtmlSlot(attrs, contentFrom))
     }
@@ -582,6 +585,7 @@ export class HtmlWidget extends WidgetType {
         this.options.openLink?.(link)
         return
       }
+      if (root.classList.contains('cm-image-controls')) return
       if (target.closest('summary') && event.detail < 2)
         return
       event.preventDefault()
@@ -612,7 +616,7 @@ export class HtmlWidget extends WidgetType {
   }
 
   ignoreEvent(event: Event) {
-    return event.type !== 'contextmenu'
+    return event.type !== 'contextmenu' && !(event.type === 'mousedown' && !this.block && /^<img\b/i.test(this.source))
   }
 }
 
@@ -632,7 +636,7 @@ export function inlineHtmlRanges(viewState: EditorState, parent: SyntaxNode, opt
     const name = match[2].toLowerCase()
     if (!match[1] && (name === 'br' || name === 'img')) {
       const text = name === 'br' ? viewState.lineBreak : openingTag(raw)?.getAttribute('alt') ?? ''
-      result.push(Decoration.replace({ htmlKind: 'object', htmlTextValue: text, widget: new HtmlWidget(raw, false, options, raw, node.from) }).range(node.from, node.to))
+      result.push(Decoration.replace({ htmlKind: 'object', image: name === 'img', htmlTextValue: text, widget: new HtmlWidget(raw, false, options, raw, node.from) }).range(node.from, node.to))
       continue
     }
     if (unsafeTags.has(name)) {
@@ -679,6 +683,7 @@ export function inlineHtmlRanges(viewState: EditorState, parent: SyntaxNode, opt
       if (authoredStyle)
         attrs.style = authoredStyle
       result.push(Decoration.mark({
+        inclusive: name === 'a',
         tagName: name === 'a' || !inlineTags.has(name) ? 'span' : name,
         htmlText: true,
         attributes: attrs,
@@ -740,6 +745,7 @@ function collectContainers(state: EditorState) {
   const stack: { name: string, from: number, align: string }[] = []
   const tags = new Map<number, Decoration>()
   const wrappers: Range<BlockWrapper>[] = []
+  const grids: Range<BlockWrapper>[] = []
   const fm = frontMatterEnd(state.doc)
   for (let block = syntaxTree(state).topNode.firstChild; block; block = block.nextSibling) {
     if (block.name !== 'HTMLBlock' || block.from < fm)
@@ -803,11 +809,17 @@ function collectContainers(state: EditorState) {
                 lineBreaks.push(gridLineBreak.range(end, end + 1))
               }
             }
-            wrappers.push(BlockWrapper.create({
+            const grid = BlockWrapper.create({
               tagName: 'div',
               attributes: { class: 'cm-lp-html-grid', role: 'table', style: `--lb-html-columns: ${width}` },
               rank: 50,
-            }).range(first.from, last.to))
+            }).range(first.from, last.to)
+            wrappers.push(grid)
+            // Only treat a standalone table as a block. Inline siblings on
+            // the same source line must not be included in a grid selection.
+            if (!tables.length && !state.doc.sliceString(first.from, table.from).trim()
+              && !state.doc.sliceString(positions[token.to - 1] + 1, last.to).trim())
+              grids.push(grid)
           }
         }
         else if (table) {
@@ -832,7 +844,7 @@ function collectContainers(state: EditorState) {
       return false
     },
   })
-  return { tags, wrappers: BlockWrapper.set(wrappers, true), cellStyles, lineBreaks: Decoration.set(lineBreaks, true) }
+  return { tags, grids: BlockWrapper.set(grids, true), wrappers: BlockWrapper.set(wrappers, true), cellStyles, lineBreaks: Decoration.set(lineBreaks, true) }
 }
 
 export const htmlContainers = StateField.define({

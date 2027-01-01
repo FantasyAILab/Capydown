@@ -53,7 +53,6 @@ const handleSelect = () => {
 }
 
 const handleContextMenu = (event: MouseEvent) => {
-  event.preventDefault()
   emit('contextMenu', event, props.node)
 }
 
@@ -89,6 +88,8 @@ const paddingLeft = computed(() => `min(${props.level * 14 + 4}px, 45%)`)
   <div>
     <div
       class="file-tree-node"
+      :data-path="node.path"
+      :title="node.path"
       :class="{
         'is-selected': isSelected,
         'is-folder': isFolder,
@@ -125,7 +126,7 @@ const paddingLeft = computed(() => `min(${props.level * 14 + 4}px, 45%)`)
         </div>
 
         <button
-          class="node-name" :title="node.name"
+          class="node-name" :title="node.path" aria-haspopup="menu"
           :aria-current="isSelected ? 'true' : undefined"
           :aria-expanded="isFolder ? isExpanded : undefined"
         >{{ isMarkdownFile ? stripMarkdownExtension(node.name) : node.name }}</button>
@@ -170,7 +171,8 @@ const paddingLeft = computed(() => `min(${props.level * 14 + 4}px, 45%)`)
   color: var(--lb-sidebar-fg);
 }
 
-.file-tree-node:hover {
+.file-tree-node:hover,
+.file-tree-node:has(.node-name:focus-visible) {
   background-color: var(--lb-hover);
 }
 

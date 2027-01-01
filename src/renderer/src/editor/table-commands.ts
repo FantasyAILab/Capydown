@@ -1,7 +1,7 @@
 import { isolateHistory } from '@codemirror/commands'
 import { syntaxTree } from '@codemirror/language'
-import { EditorSelection, type EditorState, Prec, StateEffect, StateField, Text, type Range, type TransactionSpec } from '@codemirror/state'
-import { Decoration, EditorView, keymap } from '@codemirror/view'
+import { EditorSelection, type EditorState, Prec, StateEffect, StateField, Text, type TransactionSpec } from '@codemirror/state'
+import { EditorView, keymap } from '@codemirror/view'
 import type { TableAvailability, TableCommand } from '../../../shared/table-actions'
 import { toast } from '../utils/toast'
 import { escapeCellText, frontMatterEnd } from './markdown-utils'
@@ -33,9 +33,7 @@ export const tableCellSelection = StateField.define<TableCellSelection | null>({
         explicitlySet = true
       }
     }
-    if (tr.docChanged)
-      return null
-    if (tr.selection && !explicitlySet)
+    if ((tr.docChanged || tr.selection) && !explicitlySet)
       return null
     return next
   },
@@ -519,15 +517,4 @@ function deleteSelected(view: EditorView): boolean {
 export const tableSelectionExtension = [
   Prec.highest(keymap.of([{ key: 'Delete', run: deleteSelected }, { key: 'Backspace', run: deleteSelected }])),
   EditorView.domEventHandlers({ copy: copySelectedTable, cut: copySelectedTable }),
-  EditorView.decorations.of((view) => {
-    if (view.state.selection.main.empty) return Decoration.none
-    const context = tableContext(view.state)
-    if (!context?.selectedTable)
-      return Decoration.none
-    const selected = Decoration.line({ class: 'cm-lp-table-selected' })
-    const lines: Range<Decoration>[] = []
-    for (let number = view.state.doc.lineAt(context.from).number; number <= view.state.doc.lineAt(context.to).number; number++)
-      lines.push(selected.range(view.state.doc.line(number).from))
-    return Decoration.set(lines)
-  }),
 ]

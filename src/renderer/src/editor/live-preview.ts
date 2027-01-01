@@ -12,6 +12,7 @@ import { Decoration, type DecorationSet, EditorView, keymap, ViewPlugin, WidgetT
 import type { MermaidTheme } from '../utils/mermaid'
 import { linkContextAt, resolveLink } from './affordances'
 import { codeBlockOptions, CodeLangWidget, codeOptions, toggleCodeOption } from './code-block'
+import { inlineSelection } from './inline-selection'
 import { imageControls } from './image-controls'
 import { footnoteAt } from './footnotes'
 import { deleteInlineBoundary } from './format'
@@ -94,17 +95,11 @@ class ImageWidget extends WidgetType {
     if (this.title) img.title = this.title
     wrap.appendChild(img)
     imageControls(view, wrap, img, this.source, this, this.editing)
-    if (!this.editing) {
-      wrap.addEventListener('mousedown', (e) => {
-        e.preventDefault()
-        placeCursor(view, wrap)
-      })
-    }
     return wrap
   }
 
-  ignoreEvent() {
-    return true
+  ignoreEvent(event: Event) {
+    return this.editing || (event.type !== 'mousedown' && event.type !== 'contextmenu')
   }
 }
 
@@ -498,8 +493,11 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
         case 'InlineCode': {
           const open = node.firstChild
           const close = node.lastChild
-          if (open && close)
+          if (open && close) {
             hideWrappers(from, open.to, close.from, to)
+            if (name === 'InlineCode' && open.to < close.from && sel.some(r => r.from <= open.to && r.to >= close.from))
+              add(Decoration.mark({ class: 'cm-lp-selected-code' }), open.to, close.from)
+          }
           return
         }
         case 'InlineMath':
@@ -577,7 +575,8 @@ function previewRanges(state: EditorState, block?: BlockRange): Range<Decoration
           if (!src || marks.length < 2)
             return false
           const alt = text(marks[0].to, marks[1].from)
-          if (selectionInside(from, to)) {
+          // Only a caret or partial selection inside the source opens it.
+          if (sel.some(r => r.from >= from && r.to <= to && r.to > from && r.from < to && (r.from > from || r.to < to))) {
             add(Decoration.mark({ class: 'cm-lp-image-src' }), from, to)
             add(Decoration.widget({ widget: new ImageWidget(src, alt, true, text(from, to), target.title), side: 1 }), to)
           }
@@ -761,7 +760,7 @@ function selectedBlock(state: EditorState, range: SelectionRange): BlockRange | 
   }
 }
 
-const livePreviewField = StateField.define<DecorationSet>({
+export const livePreviewField = StateField.define<DecorationSet>({
   create: state => buildLivePreviewDecorations(state),
   update(deco, tr) {
     if (tr.effects.some(effect => effect.is(toggleCodeOption)))
@@ -837,6 +836,17 @@ export function livePreview(): Extension {
     ])),
     tableEditing,
     tableMouseSelection,
+    inlineSelection(state => state.field(livePreviewField), hidden),
+    // Selection changes during a drag must not rebuild the image widget or
+    // restart loading. Only the visible preview elements need an outline.
+    EditorView.updateListener.of(({ view, state, selectionSet, docChanged, viewportChanged }) => {
+      if (!selectionSet && !docChanged && !viewportChanged) return
+      const { from, to } = state.selection.main
+      for (const image of view.contentDOM.querySelectorAll<HTMLElement>('.cm-image-controls[data-image-length]')) {
+        const start = view.posAtDOM(image)
+        image.classList.toggle('cm-image-selected', from <= start && start + Number(image.dataset.imageLength) <= to)
+      }
+    }),
     htmlContainers,
     codeBlockOptions,
     livePreviewField,

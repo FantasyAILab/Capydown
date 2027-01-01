@@ -6,7 +6,9 @@
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { fileStem, isMarkdownFile } from '../../../../shared/file-types'
 import { APP_NAME } from '../../../../shared/brand'
-import { History, ImageDown, Smartphone } from 'lucide-vue-next'
+import FileLocationMenu from './FileLocationMenu.vue'
+import { ContextMenuItem, ContextMenuSeparator } from '@renderer/components/ui/context-menu'
+import { History, ImageDown, Smartphone, Pencil } from 'lucide-vue-next'
 
 const props = defineProps<{ renaming: boolean }>()
 const emit = defineEmits<{
@@ -15,6 +17,7 @@ const emit = defineEmits<{
   'toggleWechat': []
   'exportPng': []
   'history': []
+  'locate': [path: string]
 }>()
 
 const wb = useWorkbenchStore()
@@ -60,14 +63,21 @@ function startRename() {
         @blur="commit"
       >
       <template v-else>
-        <button
-          class="lb-docname no-drag"
-          :class="{ 'is-empty': !wb.docName }"
-          :disabled="!wb.docPath"
-          :aria-label="wb.docPath ? '重命名 ' + wb.docName : APP_NAME"
-          :title="wb.docPath ? `${wb.docPath}\n点击重命名` : ''"
-          @click="startRename"
-        >{{ wb.docName || APP_NAME }}</button>
+        <FileLocationMenu :path="wb.docPath" locate @locate="emit('locate', $event)">
+          <button
+            class="lb-docname no-drag"
+            aria-haspopup="menu"
+            :class="{ 'is-empty': !wb.docName }"
+            :disabled="!wb.docPath"
+            :aria-label="wb.docPath ? '重命名 ' + wb.docName : APP_NAME"
+            :title="wb.docPath ? `${wb.docPath}\n点击重命名，右键查看文件位置` : ''"
+            @click="startRename"
+          >{{ wb.docName || APP_NAME }}</button>
+          <template #actions>
+            <ContextMenuSeparator />
+            <ContextMenuItem @select="startRename"><Pencil />重命名</ContextMenuItem>
+          </template>
+        </FileLocationMenu>
         <span v-if="wb.dirty" class="lb-dirty" title="有未保存的修改" role="img" aria-label="有未保存的修改" />
       </template>
     </div>

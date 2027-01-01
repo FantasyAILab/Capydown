@@ -6,6 +6,7 @@
  */
 import type { ViewUpdate } from '@codemirror/view'
 import type { MarkdownEditor } from '@renderer/editor'
+import { formatScope } from '@renderer/editor/selection-format'
 import { tableContext } from '@renderer/editor/table-commands'
 import { activeFormats, computeToolbarPosition, type ToolbarCommand } from '@renderer/editor/affordances'
 import { Bold, Code, Heading1, Heading2, Heading3, Italic, Link2, Strikethrough, TextQuote } from 'lucide-vue-next'
@@ -41,6 +42,7 @@ function tip(id: string, label: string) {
   return acc ? `${label}  ${formatAccelerator(acc, isMac)}` : label
 }
 
+const buttons = shallowRef(BUTTONS)
 const visible = ref(false)
 const placement = ref<'above' | 'below'>('above')
 const pos = ref({ x: 0, y: 0 })
@@ -100,7 +102,13 @@ function measure() {
 async function show() {
   if (!canShow())
     return hide()
-  active.value = activeFormats(view()!.state)
+  const v = view()!
+  const scope = v.dom.classList.contains('cm-live-preview') ? formatScope(v.state) : null
+  if (scope?.object) return hide()
+  buttons.value = scope
+    ? BUTTONS.slice(0, scope.block ? BUTTONS.length : 1).map(group => group.filter(b => b.id !== 'fmt.link' || scope.link))
+    : BUTTONS
+  active.value = activeFormats(v.state)
   visible.value = true
   await nextTick()
   if (!measure())
@@ -256,7 +264,7 @@ defineExpose({ hide })
       @mousedown.prevent
       @keydown="onToolbarKeydown"
     >
-      <template v-for="(group, gi) in BUTTONS" :key="gi">
+      <template v-for="(group, gi) in buttons" :key="gi">
         <span v-if="gi > 0" class="lb-ft-sep" aria-hidden="true" />
         <button
           v-for="b in group"

@@ -8,7 +8,7 @@ import type { ConflictStrategy } from '../shared/file-transfer'
 import { MARKDOWN_EXTENSIONS } from '../shared/file-types'
 import type { MarkdownImportResult } from '../shared/markdown-import'
 import { createRecoveryStore } from './recovery'
-import { app, ipcMain, dialog, BrowserWindow, shell } from 'electron'
+import { app, ipcMain, dialog, BrowserWindow, Menu, shell } from 'electron'
 import { 
   writeContent2File, 
   updateContent2File, 
@@ -40,6 +40,14 @@ export function listenForCloseSave(win: BrowserWindow, acknowledge: (id: number,
 }
 
 export const initIpcMain = () => {
+  ipcMain.handle('editor:dictate', ({ sender }) => {
+    // The system routes dictation to the first responder in the key window.
+    if (process.platform !== 'darwin' || BrowserWindow.getFocusedWindow()?.webContents !== sender || !sender.isFocused())
+      return false
+    Menu.sendActionToFirstResponder('startDictation:')
+    return true
+  })
+
   // 旧版文件操作（保留向后兼容）
   ipcMain.handle('add-post', async (_, { title, content }) => {
     return writeContent2File(defaultAppDir, `${title}.md`, content);
@@ -356,12 +364,31 @@ export const initIpcMain = () => {
     return defaultAppDir;
   })
 
+  // Reveal an existing item without executing it, including for non-Markdown files.
+  ipcMain.handle('reveal-file-location', async (_, target: unknown) => {
+    if (typeof target !== 'string' || !path.isAbsolute(target)) return false
+    try {
+      const entry = await fs.lstat(target)
+      if (!entry.isFile() && !entry.isDirectory() && !entry.isSymbolicLink()) return false
+      shell.showItemInFolder(target)
+      return true
+    }
+    catch {
+      return false
+    }
+  })
+
   // shell.openPath 会“执行”目标（.app / .exe / .command 都会被启动），
   // 因此这里只允许打开目录
   ipcMain.handle('open-workspace-folder', async (_, { path: workspacePath }) => {
     try {
-      if (typeof workspacePath !== 'string' || !(await checkIfDirExist(workspacePath))) {
+      if (typeof workspacePath !== 'string' || !path.isAbsolute(workspacePath) || !(await checkIfDirExist(workspacePath))) {
         return false;
+      }
+      // macOS application bundles are directories too. Reveal, never launch.
+      if (process.platform === 'darwin' && /\.(app|workflow|bundle|pkg)$/i.test(await fs.realpath(workspacePath))) {
+        shell.showItemInFolder(workspacePath)
+        return true
       }
       const err = await shell.openPath(workspacePath);
       return !err;

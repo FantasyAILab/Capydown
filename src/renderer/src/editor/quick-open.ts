@@ -1,9 +1,8 @@
+import { workspaceRelativePath as relativePath } from '../../../shared/file-location'
 import { fuzzyScore } from './markdown-utils'
 
 export function workspaceRelativePath(path: string, root: string) {
-  const prefix = root.replace(/\\/g, '/').replace(/\/$/, '') + '/'
-  const normalized = path.replace(/\\/g, '/')
-  return root && normalized.startsWith(prefix) ? normalized.slice(prefix.length) : normalized
+  return relativePath(path, root) ?? path.replaceAll('\\', '/')
 }
 
 export function rankQuickOpen<T extends { name: string, path: string }>(files: T[], query: string, root: string) {

@@ -24,6 +24,7 @@ it('replaces existing dimensions, retaining unrelated styles and attributes', ()
   expect(html).toContain('class="cover"')
   expect(html).not.toMatch(/height|width=|25%/)
   expect(imageSyntax(html, null)).toBe('![](a.jpg)')
+  expect(imageSyntax(html, null, undefined, true)).toBe('<img src="a.jpg" class="cover" style="border-radius: 4px;" />')
 })
 
 it('uses the authored source, escaping Markdown delimiters on reset', () => {

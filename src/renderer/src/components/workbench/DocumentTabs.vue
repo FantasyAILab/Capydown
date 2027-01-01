@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import FileLocationMenu from './FileLocationMenu.vue'
+import { ContextMenuItem, ContextMenuSeparator } from '@renderer/components/ui/context-menu'
 import { Columns2, Pin, X } from 'lucide-vue-next'
 import { useTabs } from '@renderer/stores/tabs'
 import { useDocument } from '@renderer/composables/useDocument'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
-import { fileStem } from '../../../../shared/file-types'
+import { tabLabels } from '../../../../shared/file-location'
 
-defineEmits<{ compare: [path: string] }>()
+defineEmits<{ compare: [path: string], locate: [path: string] }>()
 const tabs = useTabs()
+const labels = computed(() => tabLabels(tabs.items.map(tab => tab.path)))
 const doc = useDocument()
 const wb = useWorkbenchStore()
 const strip = ref<HTMLElement>()
@@ -35,17 +38,25 @@ onMounted(reveal)
 
 <template>
   <nav ref="strip" aria-label="打开的文档">
-    <div v-for="tab in tabs.items" :key="tab.path" :class="{ active: tab.path === wb.docPath }"
-      draggable="true" @dragstart="dragged = tab.path" @dragend="dragged = ''"
-      @dragover.prevent @drop.prevent="tabs.reorder(dragged, tab.path)">
-      <button class="name" :title="tab.path" :aria-current="tab.path === wb.docPath ? 'page' : undefined"
-        @click="open(tab.path)" @auxclick.middle="close(tab.path)">{{ fileStem(tab.path) }}</button>
-      <button :class="{ pinned: tab.pinned }" :aria-pressed="tab.pinned" :title="tab.pinned ? '取消固定' : '固定标签'" @click="tabs.toggle(tab.path)">
-        <Pin :size="12" />
-      </button>
-      <button title="在右侧对照阅读" @click="$emit('compare', tab.path)"><Columns2 :size="13" /></button>
-      <button title="关闭标签" :aria-label="'关闭 ' + fileStem(tab.path)" @click="close(tab.path)"><X :size="13" /></button>
-    </div>
+    <FileLocationMenu v-for="tab in tabs.items" :key="tab.path" :path="tab.path" locate @locate="$emit('locate', $event)">
+      <div :class="{ active: tab.path === wb.docPath }"
+        draggable="true" @dragstart="dragged = tab.path" @dragend="dragged = ''"
+        @dragover.prevent @drop.prevent="tabs.reorder(dragged, tab.path)">
+        <button class="name" aria-haspopup="menu" :title="tab.path" :aria-current="tab.path === wb.docPath ? 'page' : undefined"
+          @click="open(tab.path)" @auxclick.middle="close(tab.path)">{{ labels.get(tab.path) }}</button>
+        <button :class="{ pinned: tab.pinned }" :aria-pressed="tab.pinned" :title="tab.pinned ? '取消固定' : '固定标签'" @click="tabs.toggle(tab.path)">
+          <Pin :size="12" />
+        </button>
+        <button title="在右侧对照阅读" @click="$emit('compare', tab.path)"><Columns2 :size="13" /></button>
+        <button title="关闭标签" :aria-label="'关闭 ' + labels.get(tab.path)" @click="close(tab.path)"><X :size="13" /></button>
+      </div>
+      <template #actions>
+        <ContextMenuSeparator />
+        <ContextMenuItem @select="tabs.toggle(tab.path)"><Pin />{{ tab.pinned ? '取消固定' : '固定标签' }}</ContextMenuItem>
+        <ContextMenuItem @select="$emit('compare', tab.path)"><Columns2 />在右侧对照阅读</ContextMenuItem>
+        <ContextMenuItem @select="close(tab.path)"><X />关闭标签</ContextMenuItem>
+      </template>
+    </FileLocationMenu>
   </nav>
 </template>
 

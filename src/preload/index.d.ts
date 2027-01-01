@@ -26,6 +26,7 @@ interface CapydownAPI {
 
   // 应用信息 / 设置
   getDefaultDocument: () => Promise<{ name: string; path: string }>
+  startDictation: () => Promise<boolean>
   getExperimentalEnabled: () => Promise<boolean>
   setExperimentalEnabled: (enabled: boolean) => Promise<{ success: boolean; requiresRestart: boolean }>
   
@@ -73,6 +74,7 @@ interface CapydownAPI {
   createWorkspace: (path: string) => Promise<boolean>
   validateWorkspace: (path: string) => Promise<boolean>
   getDefaultWorkspacePath: () => Promise<string>
+  revealFileLocation: (path: string) => Promise<boolean>
   openWorkspaceFolder: (path: string) => Promise<boolean>
   openPdfExternally: (filePath: string) => Promise<boolean>
 

@@ -33,6 +33,7 @@ const api = {
   },
 
   // 应用信息 / 设置
+  startDictation: () => ipcRenderer.invoke('editor:dictate'),
   getDefaultDocument: () => ipcRenderer.invoke('app:get-default-document'),
   getExperimentalEnabled: () => ipcRenderer.invoke('app:get-experimental'),
   setExperimentalEnabled: (enabled: boolean) => ipcRenderer.invoke('app:set-experimental', enabled),
@@ -99,6 +100,7 @@ const api = {
     ipcRenderer.invoke('validate-workspace', { path }),
   getDefaultWorkspacePath: () => 
     ipcRenderer.invoke('get-default-workspace-path'),
+  revealFileLocation: (path: string) => ipcRenderer.invoke('reveal-file-location', path),
   openWorkspaceFolder: (path: string) => 
     ipcRenderer.invoke('open-workspace-folder', { path }),
   openPdfExternally: (filePath: string) =>

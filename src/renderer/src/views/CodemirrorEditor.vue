@@ -24,6 +24,7 @@ import InsertMenu from '@renderer/components/workbench/InsertMenu.vue'
 import OutlinePanel from '@renderer/components/workbench/OutlinePanel.vue'
 import SelectionToolbar from '@renderer/components/workbench/SelectionToolbar.vue'
 import SidebarActions from '@renderer/components/workbench/SidebarActions.vue'
+import DictationPanel from '@renderer/components/workbench/DictationPanel.vue'
 import StatusBar from '@renderer/components/workbench/StatusBar.vue'
 import { useTabs } from '@renderer/stores/tabs'
 import DocumentTabs from '@renderer/components/workbench/DocumentTabs.vue'
@@ -49,6 +50,7 @@ import { toBase64 } from '@renderer/utils'
 import emitter from '@renderer/utils/event'
 import { uploadDocumentImage } from '@renderer/utils/upload-document-image'
 import fileApi, { imageError } from '@renderer/utils/image-transfer'
+import { copyFilePath, revealLocation } from '@renderer/utils/file-location'
 import { loadLocalImage } from '@renderer/utils/local-image'
 import { type MermaidTheme, renderMermaid } from '@renderer/utils/mermaid'
 import * as path from 'path-browserify'
@@ -413,8 +415,46 @@ function openPalette(mode: PaletteMode) {
   palette.open = true
 }
 
+const canDictate = computed(() => (isMac || /Windows/i.test(navigator.userAgent))
+  && store.currentFileType === 'markdown' && isWritableDocument(wb.docPath))
+
+const dictationPanel = ref<InstanceType<typeof DictationPanel> | null>(null)
+let shownDictationHint = false
+async function dictate() {
+  // Allow the command palette to close before restoring the insertion point.
+  await nextTick()
+  if (!canDictate.value || !editor || editor.view.state.readOnly || historyOpen.value) {
+    toast.info('请先打开可编辑的 Markdown 文档')
+    return
+  }
+  const { view } = editor
+  if (!view.state.selection.main.empty || view.state.selection.ranges.length > 1) {
+    toast.info('请先点击要插入文字的位置，以免覆盖选中的内容')
+    return
+  }
+  view.focus()
+  if (!view.hasFocus || view.composing) return
+  dictationPanel.value?.start()
+  if (!isMac) {
+    toast.info('按 Win + H 开始语音输入，说完后点击系统麦克风停止')
+    return
+  }
+  try {
+    if (await window.$api.startDictation()) {
+      if (!shownDictationHint) {
+        shownDictationHint = true
+        toast.info('若未开始听写，请在「系统设置 → 键盘」中开启听写')
+      }
+      return
+    }
+  }
+  catch { /* Offer the system shortcut below. */ }
+  toast.error('未能启动听写，请在编辑区按系统听写快捷键')
+}
+
 const paletteCommands = computed<PaletteItem[]>(() => APP_COMMANDS
   .filter((c) => {
+    if (c.id === 'edit.dictate') return canDictate.value
     const table = tableActionFor(c.id)
     return c.palette !== false && (!table || tableActions.value?.[table])
   })
@@ -449,6 +489,21 @@ async function renameCurrent(name: string) {
     if (fresh)
       fileTree.selectNode(fresh)
   }
+}
+
+function locateFile(path: string) {
+  if (!path) {
+    toast.info('请先打开文件')
+    return
+  }
+  if (narrow.value) {
+    stopComparing()
+    wb.wechatOpen = false
+  }
+  wb.focusMode = false
+  wb.sidebarTab = 'files'
+  wb.sidebarOpen = true
+  nextTick(() => emitter.emit('reveal-file', path))
 }
 
 function toggleSidebarTab(tab: 'files' | 'outline') {
@@ -600,6 +655,10 @@ function runCommand(id: string) {
       break
     }
     case 'file.rename': renaming.value = !!wb.docPath; break
+    case 'file.reveal': void revealLocation(wb.docPath); break
+    case 'file.locate': locateFile(wb.docPath); break
+    case 'file.copyPath': void copyFilePath(wb.docPath); break
+    case 'file.copyRelativePath': void copyFilePath(wb.docPath, fileTree.currentWorkspacePath); break
     case 'file.import': store.importMarkdownContent(); break
     case 'file.exportMd': store.exportEditorContent2MD(); break
     case 'file.exportHtml': exportDocument('html'); break
@@ -618,6 +677,7 @@ function runCommand(id: string) {
       palette.open = false
       searching.value = true
       return
+    case 'edit.dictate': void dictate(); return
     case 'edit.find': editor?.openSearch(); break
     case 'edit.format': store.formatContent(); break
 
@@ -894,12 +954,13 @@ onBeforeUnmount(() => {
         v-model:renaming="renaming"
         :class="{ 'has-traffic-lights': !sidebarVisible }"
         @rename="renameCurrent"
+        @locate="locateFile"
         @history="runCommand('file.history')"
         @export-png="runCommand('file.exportPng')"
         @toggle-wechat="runCommand('view.wechat')"
       />
 
-      <DocumentTabs v-if="wb.tabsVisible && tabs.items.length > 1 && !wb.focusMode" @compare="compare" />
+      <DocumentTabs v-if="wb.tabsVisible && tabs.items.length > 1 && !wb.focusMode" @compare="compare" @locate="locateFile" />
       <div class="lb-body">
         <main ref="mainEl" class="lb-main" @dragover="onFileDragOver">
           <div
@@ -943,7 +1004,8 @@ onBeforeUnmount(() => {
             </p>
           </div>
 
-          <StatusBar :sidebar-visible="sidebarVisible" @save="runCommand('file.save')" @toggle-sidebar="runCommand('view.sidebar')" @toggle-source="runCommand('view.sourceMode')" @open-settings="runCommand('app.settings')" />
+          <DictationPanel v-if="canDictate" ref="dictationPanel" :editor="editorRef" :path="wb.docPath" :tick="loadedTick" :history-open="historyOpen" />
+          <StatusBar :can-dictate="canDictate" @dictate="runCommand('edit.dictate')" :sidebar-visible="sidebarVisible" @save="runCommand('file.save')" @toggle-sidebar="runCommand('view.sidebar')" @toggle-source="runCommand('view.sourceMode')" @open-settings="runCommand('app.settings')" />
         </main>
 
         <ReadingPane v-if="reference" :key="reference.path + comparing" v-bind="reference" :theme="mermaidTheme" @close="stopComparing" />

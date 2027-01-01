@@ -5,10 +5,10 @@
 import { isWritableDocument } from '../../../../shared/file-types'
 import { useWorkbenchStore } from '@renderer/stores/workbench'
 import { useStore } from '@renderer/stores'
-import { Code2, PanelLeft, Settings } from 'lucide-vue-next'
+import { Code2, Mic, PanelLeft, Settings } from 'lucide-vue-next'
 
-defineProps<{ sidebarVisible: boolean }>()
-const emit = defineEmits<{ save: [], toggleSidebar: [], toggleSource: [], openSettings: [] }>()
+defineProps<{ sidebarVisible: boolean, canDictate: boolean }>()
+const emit = defineEmits<{ dictate: [], save: [], toggleSidebar: [], toggleSource: [], openSettings: [] }>()
 const store = useStore()
 const wb = useWorkbenchStore()
 const isMac = /Mac/i.test(navigator.userAgent)
@@ -73,6 +73,16 @@ const rows = computed(() => {
           </div>
         </div>
       </transition>
+      <button
+        v-if="canDictate"
+        class="lb-sb-btn"
+        aria-label="语音输入"
+        :title="isMac ? '在光标处开始系统听写' : '语音输入（Win + H）'"
+        @mousedown.prevent
+        @click="emit('dictate')"
+      >
+        <Mic class="size-3.5" />
+      </button>
       <button class="lb-sb-btn lb-sb-words" :aria-expanded="showDetail" title="点击查看字数统计" @click="showDetail = !showDetail">
         {{ label }}<span v-if="!wb.selectionStats && wb.stats.readingMinutes" class="lb-sb-sub"> · {{ wb.stats.readingMinutes }} 分钟</span>
       </button>

@@ -44,7 +44,7 @@ const INLINE_NODES: Record<string, string> = { '**': 'StrongEmphasis', '*': 'Emp
 
 const pairedInline = new Set(Object.values(INLINE_NODES))
 
-function contentBounds(node: SyntaxNode) {
+export function contentBounds(node: SyntaxNode) {
   if (node.name === 'Link') {
     const marks = node.getChildren('LinkMark')
     if (marks.length >= 2)
@@ -164,38 +164,49 @@ function splitInline(state: EditorState, node: SyntaxNode, range: SelectionRange
 
 /** 加粗 / 斜体 / 删除线 / 行内代码；解析标记长度可区分 *、** 和嵌套的 ***。 */
 export function toggleInline(state: EditorState, marker: string): TransactionSpec {
-  return state.changeByRange((range) => {
-    const node = enclosingNode(state, range, INLINE_NODES[marker])
-    const open = node?.firstChild
-    const close = node?.lastChild
-    if (open && close && open.from !== close.from) {
-      const inner = state.doc.sliceString(open.to, close.from)
-      const padded = marker === '`' && inner.startsWith(' ') && inner.endsWith(' ') && inner.trim()
-      const start = open.to + (padded ? 1 : 0)
-      const end = close.from - (padded ? 1 : 0)
-      if (!range.empty && range.to > start && range.from < end && (range.from > start || range.to < end))
-        return splitInline(state, node, range, marker, start, end)
-      const changes = state.changes([{ from: open.from, to: start }, { from: end, to: close.to }])
-      return { changes, range: range.map(changes) }
-    }
+  return state.changeByRange(range => inlineEdit(state, range, marker))
+}
 
-    const len = marker.length
-    const selected = state.doc.sliceString(range.from, range.to)
-    if (range.empty) {
-      // 尚未输入正文的成对标记（例如 ****）没有行内语法节点。
-      const paired = state.doc.sliceString(range.from - len, range.from) === marker && state.doc.sliceString(range.to, range.to + len) === marker
-      if (paired)
-        return { changes: { from: range.from - len, to: range.to + len }, range: EditorSelection.cursor(range.from - len) }
-      return { changes: { from: range.from, insert: marker + marker }, range: EditorSelection.cursor(range.from + len) }
-    }
-    if (!selected.trim())
-      return { range }
-    const wrapped = wrapText(selected, marker)
-    return {
-      changes: { from: range.from, to: range.to, insert: wrapped.text },
-      range: directedRange(range.from + wrapped.start, range.from + wrapped.end, range),
-    }
-  })
+function inlineEdit(state: EditorState, range: SelectionRange, marker: string) {
+  const node = enclosingNode(state, range, INLINE_NODES[marker])
+  const open = node?.firstChild
+  const close = node?.lastChild
+  if (open && close && open.from !== close.from) {
+    const inner = state.doc.sliceString(open.to, close.from)
+    const padded = marker === '`' && inner.startsWith(' ') && inner.endsWith(' ') && inner.trim()
+    const start = open.to + (padded ? 1 : 0)
+    const end = close.from - (padded ? 1 : 0)
+    if (!range.empty && range.to > start && range.from < end && (range.from > start || range.to < end))
+      return splitInline(state, node, range, marker, start, end)
+    const changes = state.changes([{ from: open.from, to: start }, { from: end, to: close.to }])
+    return { changes, range: range.map(changes) }
+  }
+
+  const len = marker.length
+  const selected = state.doc.sliceString(range.from, range.to)
+  if (range.empty) {
+    // 尚未输入正文的成对标记（例如 ****）没有行内语法节点。
+    const paired = state.doc.sliceString(range.from - len, range.from) === marker && state.doc.sliceString(range.to, range.to + len) === marker
+    if (paired)
+      return { changes: { from: range.from - len, to: range.to + len }, range: EditorSelection.cursor(range.from - len) }
+    return { changes: { from: range.from, insert: marker + marker }, range: EditorSelection.cursor(range.from + len) }
+  }
+  if (!selected.trim())
+    return { range }
+  const wrapped = wrapText(selected, marker)
+  return {
+    changes: { from: range.from, to: range.to, insert: wrapped.text },
+    range: directedRange(range.from + wrapped.start, range.from + wrapped.end, range),
+  }
+}
+
+/** Format several independent runs as one undoable gesture. With a mixed
+ * selection apply the missing style, and only remove it if all runs have it. */
+export function toggleInlineRuns(state: EditorState, ranges: SelectionRange[], marker: string) {
+  const unstyled = ranges.filter(range => !enclosingNode(state, range, INLINE_NODES[marker]))
+  const targets = unstyled.length ? unstyled : ranges
+  const changes = state.changes(targets.map(range => inlineEdit(state, range, marker).changes ?? []))
+  return { changes, selection: state.selection.map(changes) }
 }
 
 /** 行首插入标题、列表或引用后，位于行首的光标需要随正文向后移动。 */

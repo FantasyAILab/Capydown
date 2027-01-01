@@ -1,6 +1,6 @@
 <!--
   AI 设置（尽量少）：服务商、Base URL（OpenAI 兼容）、API Key、模型、测试连接。
-  AI 只用于两件事：发布前校对、发布对话框里的拟标题和摘要。
+  AI 用于口述整理、发布前校对、发布对话框里的拟标题和摘要。
   支持 Claude，以及任意 OpenAI 兼容接口（DeepSeek / Kimi / 通义千问 / OpenAI / 自建网关）。
 -->
 <script setup lang="ts">
@@ -175,7 +175,7 @@ const testConnection = async () => {
     </h2>
 
     <p class="text-xs text-muted-foreground leading-relaxed">
-      AI 只做两件事：<strong class="font-medium text-foreground">发布前校对</strong>（错别字、语病、标点、重复用词）和在发布对话框里<strong class="font-medium text-foreground">拟标题、写摘要</strong>。请求由本机直接发给你选择的服务商，Capydown 不经手、不保存你的文章。
+      AI 可帮你<strong class="font-medium text-foreground">整理口述</strong>、<strong class="font-medium text-foreground">发布前校对</strong>（错别字、语病、标点、重复用词）和在发布对话框里<strong class="font-medium text-foreground">拟标题、写摘要</strong>。请求由本机直接发给你选择的服务商，Capydown 不经手、不保存你的文章。
     </p>
 
     <div v-if="configured" class="flex items-center gap-1 text-xs text-muted-foreground">

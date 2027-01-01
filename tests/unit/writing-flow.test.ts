@@ -10,7 +10,11 @@ import { proseEdit } from '../../src/renderer/src/editor/prose-edit'
 import { publishFields, rememberFields } from '../../src/renderer/src/editor/publish-fields'
 import { prepareImagesForCopy } from '../../src/renderer/src/editor/publish-images'
 
-it('keeps incremental decorations equivalent to a full parse across Chinese composition', () => {
+it('keeps incremental decorations equivalent to a full parse across Chinese composition', ({ onTestFinished }) => {
+  // CodeMirror yields after 20 ms of wall time. A busy runner can otherwise
+  // leave this tiny fixture partially parsed and exercise the fallback instead.
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now())
+  onTestFinished(() => { clock.mockRestore() })
   let state = createDocumentState('# 标题\n\n今天**出发**\n\n## 下文\n\n结语')
   state = state.update({ selection: { anchor: state.doc.line(3).to } }).state
   const index = state.facet(EditorView.decorations).findIndex(deco =>

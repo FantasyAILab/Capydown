@@ -403,8 +403,9 @@ class TableCellSelectionPlugin {
     }
     const point = tableCellHit(this.view, event)?.point
     if (!point || point.tableFrom !== this.anchor.tableFrom) {
-      this.stopTracking()
-      return // Let CodeMirror extend its original character selection outside the grid.
+      // Resume cell selection if the pointer returns to the original table.
+      this.active = false
+      return
     }
     const sameCell = point.row === this.view.state.field(tableCellSelection, false)?.head.row
       && point.column === this.view.state.field(tableCellSelection, false)?.head.column
@@ -512,7 +513,7 @@ function tableDecorations(state: EditorState): {
   return { cells: Decoration.set(cells, true), layout: Decoration.set(layout, true), wrappers: BlockWrapper.set(wrappers), frontMatterEnd: fm }
 }
 
-const tables = StateField.define({
+export const tables = StateField.define({
   create: tableDecorations,
   update(value, tr) {
     if (proseEdit(tr)) return value
@@ -611,6 +612,7 @@ function leaveTable(view: EditorView): boolean {
 
 function crossRowEdge(view: EditorView, forward: boolean): boolean {
   const { state } = view
+  if (view.composing) return false
   if (selectedCellRange(state))
     return moveAtCellEdge(view, forward ? 'right' : 'left', false)
   const selection = state.selection.main
@@ -618,9 +620,15 @@ function crossRowEdge(view: EditorView, forward: boolean): boolean {
   if (!at)
     return false
   const width = rowCells(state, at.table.getChild('TableHeader')!).length
-  const last = at.cells[Math.min(at.cells.length, width) - 1]
-  if (forward ? selection.head < last.to : selection.head > at.cells[0].from)
+  const cell = at.cells[at.index]
+  if (forward ? selection.head < cell.end : selection.head > cell.start)
     return false
+  const column = at.index + (forward ? 1 : -1)
+  const adjacent = column < width && at.cells[column]
+  if (adjacent) {
+    view.dispatch({ selection: EditorSelection.cursor(forward ? adjacent.start : adjacent.end), scrollIntoView: true })
+    return true
+  }
   // Walk past row pipes and the invisible alignment line in a single keystroke.
   let sibling = forward ? at.row.nextSibling : at.row.prevSibling
   while (sibling && sibling.name !== 'TableRow' && sibling.name !== 'TableHeader')
@@ -733,6 +741,33 @@ function protectBoundary(view: EditorView, backward: boolean): boolean {
   return backward ? selection.head <= cell.from : selection.head >= cell.to
 }
 
+// The editor carries a rectangular selection as a logical range and one DOM
+// caret. Typing should replace that range, not prepend to the focused cell.
+const replaceSelectedCells = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !tr.isUserEvent('input.type')) return tr
+  const state = tr.startState
+  const range = selectedCellRange(state)
+  if (!range || state.readOnly) return tr
+  const { head } = range.selection
+  let input = ''
+  tr.changes.iterChanges((from, to, _a, _b, text) => {
+    if (from === head.pos && to === from) input = escapeCellText(text.toString())
+  })
+  if (!input) return tr
+  const edits: { from: number, to: number, insert: string }[] = []
+  for (let row = range.top; row <= range.bottom; row++) {
+    const cells = rowCells(state, range.rows[row])
+    for (let column = range.left; column <= range.right; column++) {
+      const cell = cells[column]
+      if (!cell) continue
+      const insert = row === head.row && column === head.column ? input : ''
+      edits.push({ from: cell.start, to: cell.end, insert })
+    }
+  }
+  const changes = state.changes(edits)
+  return { changes, selection: EditorSelection.cursor(changes.mapPos(head.pos, -1) + input.length), userEvent: 'input.type', scrollIntoView: true }
+})
+
 const escapeCellInput = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || !(tr.isUserEvent('input.type') || tr.isUserEvent('input.paste')) || tr.startState.selection.ranges.length !== 1)
     return tr
@@ -769,6 +804,7 @@ export const tableEditing = [
   EditorView.decorations.of(view => selectedCellDecorations(view.state)),
   tableSelectionExtension,
   escapeCellInput,
+  replaceSelectedCells,
   Prec.highest(keymap.of([
     ...tableKeymap,
     { key: 'Backspace', run: view => deleteSelectedCells(view) || protectBoundary(view, true) },

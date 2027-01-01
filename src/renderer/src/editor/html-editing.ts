@@ -133,7 +133,7 @@ export function htmlEditing(getDecorations: (state: EditorState) => DecorationSe
       return ranges.map(range => {
         const runs: { from: number, to: number, text: string }[] = []
         decorations.between(range.from, range.to, (from, to, deco) => {
-          if (deco.spec.htmlKind && from < range.to && to > range.from)
+          if (deco.spec.htmlKind && !deco.spec.image && from < range.to && to > range.from)
             runs.push({ from: Math.max(range.from, from), to: Math.min(range.to, to), text: deco.spec.htmlTextValue ?? '' })
         })
         let pos = range.from

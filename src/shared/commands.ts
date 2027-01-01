@@ -35,6 +35,10 @@ export const APP_COMMANDS: AppCommand[] = [
   { id: 'file.saveAs', label: '另存为…', category: '文件', accelerator: 'CmdOrCtrl+Shift+S' },
   { id: 'file.history', label: '版本历史…', category: '文件' },
   { id: 'file.rename', label: '重命名当前文件…', category: '文件' },
+  { id: 'file.reveal', label: '在系统文件管理器中显示', category: '文件' },
+  { id: 'file.locate', label: '在文件树中定位', category: '文件' },
+  { id: 'file.copyPath', label: '复制完整路径', category: '文件' },
+  { id: 'file.copyRelativePath', label: '复制相对路径', category: '文件' },
   { id: 'file.import', label: '导入 Markdown…', category: '文件', accelerator: 'Shift+CmdOrCtrl+I' },
   { id: 'file.exportPdf', label: '导出 PDF…', category: '文件' },
   { id: 'file.exportPng', label: '导出 PNG 长图…', category: '文件' },
@@ -48,6 +52,7 @@ export const APP_COMMANDS: AppCommand[] = [
   // 编辑
   { id: 'edit.undo', label: '撤销', category: '编辑', accelerator: 'CmdOrCtrl+Z', editor: true, palette: false },
   { id: 'edit.redo', label: '重做', category: '编辑', accelerator: 'Shift+CmdOrCtrl+Z', editor: true, palette: false },
+  { id: 'edit.dictate', label: '语音输入', category: '编辑', editor: true },
   { id: 'edit.find', label: '查找', category: '编辑', accelerator: 'CmdOrCtrl+F', editor: true },
   { id: 'edit.workspaceSearch', label: '在工作区中查找…', category: '编辑', accelerator: 'CmdOrCtrl+Shift+F' },
   { id: 'edit.format', label: '格式化文档', category: '编辑', accelerator: 'Alt+Shift+F', editor: true },

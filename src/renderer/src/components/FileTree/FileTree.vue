@@ -3,7 +3,10 @@ import type { FileNode } from '@renderer/types'
 import FileTreeNode from './FileTreeNode.vue'
 import { useFileTreeStore } from '@renderer/stores/fileTree'
 import emitter from '@renderer/utils/event'
-import { Search, X } from 'lucide-vue-next'
+import FileLocationMenu from '../workbench/FileLocationMenu.vue'
+import { ContextMenuItem, ContextMenuSeparator } from '@renderer/components/ui/context-menu'
+import { toast } from '@renderer/utils/toast'
+import { Search, X, FolderPlus, FilePlus, Pencil, Trash2, FileText } from 'lucide-vue-next'
 
 interface Props {
   nodes: FileNode[]
@@ -65,9 +68,8 @@ const draggingId = ref<string | null>(null)
 const dragOverId = ref<string | null>(null)
 
 // 右键菜单
-const contextMenuPosition = ref({ x: 0, y: 0 })
+const container = ref<HTMLElement>()
 const contextMenuNode = ref<FileNode | null>(null)
-const showContextMenu = ref(false)
 
 // 切换折叠状态
 const toggleNode = (node: FileNode) => {
@@ -89,45 +91,68 @@ const handleSelect = (node: FileNode) => {
   emit('select', node)
 }
 
-// 右键菜单
-const handleContextMenu = (event: MouseEvent, node: FileNode) => {
-  contextMenuPosition.value = { x: event.clientX, y: event.clientY }
+// Right-clicking a sibling must not open it or use the active file as the target.
+const handleContextMenu = (_event: MouseEvent, node: FileNode) => {
   contextMenuNode.value = node
-  showContextMenu.value = true
 }
 
-const closeContextMenu = () => {
-  showContextMenu.value = false
-  contextMenuNode.value = null
-}
-
-// 菜单操作
-const handleCreateFile = () => {
-  // 如果右键点击的是文件夹，则在该文件夹下创建；否则在根目录创建
-  const parentNode = contextMenuNode.value?.type === 'folder' ? contextMenuNode.value : null
-  emit('createFile', parentNode)
-  closeContextMenu()
-}
-
-const handleCreateFolder = () => {
-  // 如果右键点击的是文件夹，则在该文件夹下创建；否则在根目录创建
-  const parentNode = contextMenuNode.value?.type === 'folder' ? contextMenuNode.value : null
-  emit('createFolder', parentNode)
-  closeContextMenu()
-}
-
-const handleRename = () => {
-  if (contextMenuNode.value) {
-    emit('renameNode', contextMenuNode.value)
+function creationFolder() {
+  const node = contextMenuNode.value
+  if (node?.type === 'folder') return node
+  const parent = node?.path.slice(0, Math.max(node.path.lastIndexOf('/'), node.path.lastIndexOf('\\')))
+  if (parent) {
+    const folder = tree.findNodeByPath(props.nodes, parent)
+    if (folder) return folder
   }
-  closeContextMenu()
+  // An explicit root prevents falling back to another selected folder.
+  const root = tree.currentWorkspacePath
+  return { type: 'folder', path: root, id: root, name: root } satisfies FileNode
 }
 
-const handleDelete = () => {
-  if (contextMenuNode.value) {
-    emit('deleteNode', contextMenuNode.value)
+async function revealPath(path: unknown) {
+  if (typeof path !== 'string') return
+  try {
+    const node = await tree.findPath(path)
+    if (!node || !expandAncestors(props.nodes, node.id)) {
+      toast.info('未在当前文件树中找到该文件，请刷新后重试')
+      return
+    }
+    clearSearch()
+    tree.selectNode(node)
+    await nextTick()
+    const row = container.value?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"] .node-name`)
+    row?.focus({ preventScroll: true })
+    row?.scrollIntoView({ block: 'nearest' })
   }
-  closeContextMenu()
+  catch { toast.error('无法读取文件所在目录') }
+}
+onMounted(() => emitter.on('reveal-file', revealPath))
+onUnmounted(() => emitter.off('reveal-file', revealPath))
+
+function navigate(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const target = event.target
+  if (!(target instanceof HTMLElement) || !target.matches('.node-name') || !container.value) return
+  if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const names = Array.from(container.value.querySelectorAll<HTMLButtonElement>('.node-name'))
+  const index = names.indexOf(target as HTMLButtonElement)
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    const right = event.key === 'ArrowRight'
+    const expanded = target.getAttribute('aria-expanded')
+    if (expanded === (right ? 'false' : 'true')) {
+      target.closest('.file-tree-node')?.querySelector<HTMLButtonElement>('.toggle-btn')?.click()
+    }
+    else if (right && expanded === 'true') {
+      target.closest('.file-tree-node')?.nextElementSibling?.querySelector<HTMLButtonElement>('.node-name')?.focus()
+    }
+    else if (!right) {
+      target.closest('.file-tree-node')?.parentElement?.parentElement?.querySelector<HTMLButtonElement>(':scope > .file-tree-node .node-name')?.focus()
+    }
+    return
+  }
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? names.length - 1 : index + (event.key === 'ArrowDown' ? 1 : -1)
+  names[next]?.focus()
 }
 
 // 拖拽处理
@@ -212,15 +237,6 @@ const clearSearch = () => {
   searchQuery.value = ''
 }
 
-// 点击空白处关闭右键菜单
-onMounted(() => {
-  document.addEventListener('click', closeContextMenu)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', closeContextMenu)
-})
-
 // 暴露给父组件的方法
 defineExpose({
   expandNode: (nodeId: string) => expandedIds.value.add(nodeId),
@@ -265,62 +281,60 @@ defineExpose({
     </div>
 
     <!-- 文件树 -->
-    <div class="tree-container">
-      <FileTreeNode
-        v-for="node in filteredNodes"
-        :key="node.id"
-        :node="node"
-        :is-expanded="expandedIds.has(node.id)"
-        :is-selected="selectedId === node.id"
-        :is-dragging="draggingId === node.id"
-        :expanded-ids="expandedIds"
-        :selected-id="selectedId"
-        :dragging-id="draggingId"
-        @toggle="toggleNode"
-        @select="handleSelect"
-        @context-menu="handleContextMenu"
-        @drag-start="handleDragStart"
-        @drag-over="handleDragOver"
-        @drop="handleDrop"
-      />
-      
-      <div v-if="tree.error || !filteredNodes.length || (isSearching && tree.indexing)" class="empty-state" role="status">
-        <p v-if="tree.error">{{ tree.error }}</p>
-        <p v-else-if="tree.isLoading">正在读取文件夹…</p>
-        <p v-else-if="isSearching && tree.indexing">正在搜索子文件夹…</p>
-        <p v-else-if="isSearching">没有找到匹配的文件</p>
-        <p v-else>暂无文件</p>
-      </div>
-    </div>
+    <FileLocationMenu
+      :path="contextMenuNode?.path || tree.currentWorkspacePath"
+      :folder="contextMenuNode?.type !== 'file'"
+      @opened="!$event && (contextMenuNode = null)"
+    >
+      <div ref="container" class="tree-container" @keydown="navigate" @contextmenu.capture="contextMenuNode = null">
+        <FileTreeNode
+          v-for="node in filteredNodes"
+          :key="node.id"
+          :node="node"
+          :is-expanded="expandedIds.has(node.id)"
+          :is-selected="selectedId === node.id"
+          :is-dragging="draggingId === node.id"
+          :expanded-ids="expandedIds"
+          :selected-id="selectedId"
+          :dragging-id="draggingId"
+          @toggle="toggleNode"
+          @select="handleSelect"
+          @context-menu="handleContextMenu"
+          @drag-start="handleDragStart"
+          @drag-over="handleDragOver"
+          @drop="handleDrop"
+        />
 
-    <!-- 右键菜单 -->
-    <Teleport to="body">
-      <div
-        v-if="showContextMenu"
-        class="context-menu"
-        :style="{
-          left: `${contextMenuPosition.x}px`,
-          top: `${contextMenuPosition.y}px`,
-        }"
-        @click.stop
-      >
-        <div class="context-menu-item" @click="handleCreateFile">
-          <Plus class="size-4" />
-          <span>新建文件</span>
-        </div>
-        <div class="context-menu-item" @click="handleCreateFolder">
-          <FolderPlus class="size-4" />
-          <span>新建文件夹</span>
-        </div>
-        <div class="context-menu-divider" />
-        <div class="context-menu-item" @click="handleRename">
-          <span>重命名</span>
-        </div>
-        <div class="context-menu-item danger" @click="handleDelete">
-          <span>删除</span>
+        <div v-if="tree.error || !filteredNodes.length || (isSearching && tree.indexing)" class="empty-state" role="status">
+          <p v-if="tree.error">{{ tree.error }}</p>
+          <p v-else-if="tree.isLoading">正在读取文件夹…</p>
+          <p v-else-if="isSearching && tree.indexing">正在搜索子文件夹…</p>
+          <p v-else-if="isSearching">没有找到匹配的文件</p>
+          <p v-else>暂无文件</p>
         </div>
       </div>
-    </Teleport>
+      <template #actions>
+        <ContextMenuSeparator />
+        <ContextMenuItem v-if="contextMenuNode?.type === 'file'" @select="handleSelect(contextMenuNode)">
+          <FileText />打开文件
+        </ContextMenuItem>
+        <ContextMenuItem @select="emit('createFile', creationFolder())">
+          <FilePlus />新建文件
+        </ContextMenuItem>
+        <ContextMenuItem @select="emit('createFolder', creationFolder())">
+          <FolderPlus />新建文件夹
+        </ContextMenuItem>
+        <template v-if="contextMenuNode">
+          <ContextMenuSeparator />
+          <ContextMenuItem @select="emit('renameNode', contextMenuNode)">
+            <Pencil />重命名
+          </ContextMenuItem>
+          <ContextMenuItem class="danger" @select="emit('deleteNode', contextMenuNode)">
+            <Trash2 />删除
+          </ContextMenuItem>
+        </template>
+      </template>
+    </FileLocationMenu>
   </div>
 </template>
 
@@ -403,43 +417,5 @@ defineExpose({
   text-align: center;
   color: var(--lb-muted);
   font-size: 13px;
-}
-
-/* 右键菜单 */
-.context-menu {
-  position: fixed;
-  z-index: 9999;
-  min-width: 180px;
-  padding: 4px;
-  background-color: var(--lb-popover-bg);
-  border: 1px solid var(--lb-border);
-  border-radius: 8px;
-  box-shadow: var(--lb-shadow);
-  color: var(--lb-fg);
-}
-
-.context-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  font-size: 13px;
-  cursor: pointer;
-  border-radius: 5px;
-  color: var(--lb-fg);
-}
-
-.context-menu-item:hover {
-  background-color: var(--lb-active);
-}
-
-.context-menu-item.danger {
-  color: var(--lb-fg-strong);
-}
-
-.context-menu-divider {
-  height: 1px;
-  margin: 4px 0;
-  background-color: var(--lb-border);
 }
 </style>

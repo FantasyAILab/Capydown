@@ -212,13 +212,11 @@
   padding: 0 2px;
 }
 
-.lb-editor .cm-editor .cm-cursor,
 .lb-editor .cm-editor .cm-dropCursor {
   border-left: 2px solid var(--lb-fg-strong) !important;
 }
 
-.lb-editor .cm-editor .cm-selectionBackground,
-.lb-editor .cm-editor.cm-focused .cm-selectionBackground,
+.lb-editor .cm-editor .cm-content::selection,
 .lb-editor .cm-editor .cm-content ::selection {
   background: var(--lb-selection) !important;
 }
@@ -331,6 +329,13 @@
   background: var(--lb-inline-code-bg);
   border-radius: 4px;
   padding: 0.15em 0.35em;
+}
+
+/* Native text selection stops at the padding on either side of inline code. */
+.lb-editor .cm-live-preview .tok-mono:has(.cm-lp-selected-code),
+.lb-editor .cm-live-preview .cm-lp-selected-code .tok-mono {
+  background: var(--lb-selection);
+  border-radius: 0;
 }
 
 /* 代码块 */
@@ -599,6 +604,17 @@
   position: relative;
 }
 
+.lb-editor .cm-image-controls.cm-image-selected > img,
+.lb-editor .cm-lp-image.cm-image-selected.is-broken {
+  outline: 2px solid var(--lb-accent);
+  outline-offset: 2px;
+}
+
+.lb-editor .cm-image-controls img::selection,
+.lb-editor .cm-image-toolbar *::selection {
+  background: transparent !important;
+}
+
 .lb-editor .cm-image-toolbar {
   position: absolute;
   z-index: 5;
@@ -621,14 +637,36 @@
   transition: opacity 120ms ease;
 }
 
+/* Anchor the controls to the image bounds, not the inline text baseline
+   that passes through the middle of a vertically centered image. */
+.lb-editor .cm-lp-html-inline.cm-image-controls {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  line-height: 0;
+}
+
 .lb-editor .cm-lp-html-inline > .cm-image-toolbar {
   left: 0;
+  top: 0;
+  transform: translateY(-100%);
+}
+
+/* The grid is a scroll container. Keep the first row's controls inside. */
+.lb-editor .cm-lp-html-cell .cm-image-toolbar {
   transform: none;
 }
 
 .lb-editor .cm-image-controls:is(:hover, :focus-within) > .cm-image-toolbar {
   opacity: 1;
   pointer-events: auto;
+}
+
+.lb-editor .cm-image-toolbar button::before { content: attr(data-label); }
+
+.lb-editor .cm-lp-image > .cm-image-toolbar {
+  top: 0;
+  transform: translate(-50%, -100%);
 }
 
 .lb-editor .cm-image-toolbar button {
@@ -705,13 +743,6 @@
   background: var(--lb-stripe);
   color: var(--lb-fg-strong);
   font-weight: 600;
-}
-
-/* The full-table range already has a continuous surface. Suppress CM's
- * second selection layer, whose rectangles follow the raw Markdown lines. */
-.lb-editor .cm-editor:has(.cm-lp-table-selected) .cm-selectionLayer,
-.lb-editor .cm-editor:has(.cm-lp-table-row-has-selection) .cm-cursorLayer {
-  visibility: hidden;
 }
 
 .lb-editor .cm-editor .cm-content .cm-lp-table-selected::selection,
@@ -954,8 +985,11 @@
   box-shadow: 0 1px 6px var(--lb-focus-ring);
 }
 
+.lb-editor .cm-live-preview .cm-lp-table-selected .cm-lp-html-header { background: transparent !important; }
+
+/* Keep a single color across paragraphs, grid headers and body cells. */
 .lb-editor .cm-line.cm-lp-table-selected {
-  background: var(--lb-table-range-fill);
+  background: var(--lb-selection) !important;
 }
 
 .lb-editor .cm-lp-mermaid {

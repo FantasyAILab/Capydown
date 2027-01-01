@@ -9,24 +9,25 @@ import { spellcheckExtension } from './spellcheck'
 import { DocumentSessions } from './document-sessions'
 import { readOnlyDocument } from './read-only'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, isolateHistory, redo, undo } from '@codemirror/commands'
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
 import { openSearchPanel, search, searchKeymap } from '@codemirror/search'
 import { Annotation, Compartment, EditorSelection, EditorState, type Extension, Prec, Text, type TransactionSpec } from '@codemirror/state'
-import { drawSelection, dropCursor, EditorView, keymap, placeholder, type ViewPlugin, type ViewUpdate } from '@codemirror/view'
+import { dropCursor, EditorView, keymap, placeholder, type ViewPlugin, type ViewUpdate } from '@codemirror/view'
 import { type InsertKind, insertSnippet, linkContextAt } from './affordances'
 import type { MermaidTheme } from '../utils/mermaid'
 import { mathMarkdown } from './math'
 import { footnoteMarkdown } from './footnotes'
 import { insertBlock, insertCodeBlock, insertLink, setHeading, toggleInline, toggleList, toggleQuote } from './format'
+import { formatInlineSelection, formatScope } from './selection-format'
 import { richPaste } from './html-paste'
 import { markdownHighlighting } from './highlight'
 import { linkAt, livePreview, type LivePreviewConfig, livePreviewConfig } from './live-preview'
 import { detectLineSeparator } from './markdown-utils'
 import { tabTableCell } from './table-editing'
-import { tablePointerRange } from './table-pointer'
+import { renderedPointerRange } from './table-pointer'
 import { insertButton, pinInsertButton } from './insert-button'
 import { focusMode, ghostField, setGhost, typewriterMode } from './modes'
 
@@ -182,7 +183,7 @@ export class MarkdownEditor {
         markdown({ base: markdownLanguage, extensions: [footnoteMarkdown, mathMarkdown], codeLanguages: languages }),
         markdownHighlighting,
         history(),
-        drawSelection(),
+        // The native caret and selection follow the actual wrapped text and grid cells.
         dropCursor(),
         closeBrackets(),
         search({ top: true }),
@@ -233,7 +234,7 @@ export class MarkdownEditor {
           contextmenu: (e, view) => {
             if (!opts.onContextMenu)
               return false
-            const pos = tablePointerRange(view, e)?.head ?? view.posAtCoords({ x: e.clientX, y: e.clientY })
+            const pos = renderedPointerRange(view, e)?.head ?? view.posAtCoords({ x: e.clientX, y: e.clientY })
             // 右键点在选区外时先把光标移到点击处。
             if (pos != null && !view.state.selection.ranges.some(r => r.from <= pos && r.to >= pos && !r.empty))
               view.dispatch({ selection: EditorSelection.cursor(pos), userEvent: 'select.pointer' })
@@ -255,7 +256,7 @@ export class MarkdownEditor {
             const el = (e.target as HTMLElement).closest('[data-href]')
             let url = el?.getAttribute('data-href') || null
             if (!url) {
-              const pos = tablePointerRange(view, e)?.head ?? view.posAtCoords({ x: e.clientX, y: e.clientY })
+              const pos = renderedPointerRange(view, e)?.head ?? view.posAtCoords({ x: e.clientX, y: e.clientY })
               url = pos == null ? null : linkAt(view.state, pos)
             }
             if (url) {
@@ -379,12 +380,18 @@ export class MarkdownEditor {
 
   exec(cmd: FormatCommand) {
     const state = this.view.state
+    const inline = this.sourceMode ? toggleInline : formatInlineSelection
+    if (!this.sourceMode && !['bold', 'italic', 'strike', 'code'].includes(cmd)) {
+      const scope = formatScope(state)
+      if (cmd === 'link' || cmd === 'image' ? !scope.link && !(cmd === 'image' && scope.object) : !scope.block)
+        return
+    }
     let spec: TransactionSpec
     switch (cmd) {
-      case 'bold': spec = toggleInline(state, '**'); break
-      case 'italic': spec = toggleInline(state, '*'); break
-      case 'strike': spec = toggleInline(state, '~~'); break
-      case 'code': spec = toggleInline(state, '`'); break
+      case 'bold': spec = inline(state, '**'); break
+      case 'italic': spec = inline(state, '*'); break
+      case 'strike': spec = inline(state, '~~'); break
+      case 'code': spec = inline(state, '`'); break
       case 'link': spec = insertLink(state); break
       case 'image': spec = insertLink(state, true); break
       case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6':
@@ -396,7 +403,8 @@ export class MarkdownEditor {
       case 'hr': spec = insertBlock(state, '---\n'); break
       default: return
     }
-    this.view.dispatch({ ...spec, userEvent: 'input.format', scrollIntoView: true })
+    // Typing over a just-formatted selection must undo independently.
+    this.view.dispatch({ ...spec, annotations: isolateHistory.of('full'), userEvent: 'input.format', scrollIntoView: true })
     this.view.focus()
   }
 
