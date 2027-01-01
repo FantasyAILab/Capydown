@@ -34,7 +34,11 @@ macOS 版目前未签名、未公证。Windows 和 Linux 版的实机测试较�
 
 打开一个已有的文件夹，选一篇 `.md` 文章，或者按 `⌘N`（Windows / Linux 用 `Ctrl+N`）新建一篇。无需注册，也不用导入笔记库。
 
-**直接在正文里改。** 选中文字就能加粗、插入链接。光标移进格式标记时可以编辑源码，移开后看到排版效果。写长文时，点左侧大纲跳到某一节，按 <kbd>F8</kbd> 聚焦当前段落。
+**直接在正文里改。** 选中文字就能加粗、插入链接。一次选中多段文字或多个表格单元格，也能一起加粗或设为斜体，保留图片和表格结构。光标移进格式标记时可以编辑源码，移开后看到排版效果。写长文时，点左侧大纲跳到某一节，按 <kbd>F8</kbd> 聚焦当前段落。
+
+**把想法说出来。** 在光标处点底栏的麦克风，用 macOS 听写或 Windows 语音输入（`Win + H`）写下想法。说完后，可以保留原文，也可以在[智能口述](./docs/usage.md#语音输入)里点「AI 整理」。先预览 Markdown，满意再替换原文。
+
+**找到文件的位置。** 同名标签会显示所在目录。右键点文档标题或标签，就能在文件树中定位、在访达或文件管理器中显示，或复制完整路径和工作区相对路径。
 
 **写到一半，随时回来。** 切换文件后，光标、滚动位置和撤销记录按文档保留。修改自动保存到原文件。若其他应用也改了这篇文章，Capydown 会在覆盖前询问，你也可以另存副本。
 
@@ -79,7 +83,7 @@ macOS 版目前未签名、未公证。Windows 和 Linux 版的实机测试较�
 ## 常见问题
 
 **需要联网或配置 AI 吗？**<br>
-本地写作和文件导出无需账号或 AI。可选的[发布前校对](./docs/assets/screenshots/08-proofread.png)和[标题摘要建议](./docs/assets/screenshots/09-publish-titles.png)默认关闭。主动调用时，文章内容会发送给你用自己的 API Key 配置的服务商。
+本地写作和文件导出无需账号或 AI。语音识别由系统处理，可能需要联网。保留原文无需 AI。只有点击「AI 整理」时，才会把「本次口述」里的文字（包括在该位置键入的内容）发给你配置的服务商。可选的[发布前校对](./docs/assets/screenshots/08-proofread.png)和[标题摘要建议](./docs/assets/screenshots/09-publish-titles.png)默认关闭。主动调用时，文章内容会发送给你用自己的 API Key 配置的服务商。
 
 **文章会同步到哪里？**<br>
 Capydown 没有内置云同步，也没有统计追踪。文章就在你选的目录里。保存时先写临时文件再替换原文，保留本地恢复草稿，删除时移入系统废纸篓。
@@ -125,8 +129,6 @@ pnpm build
 打包命令为 `pnpm build:mac`、`pnpm build:win` 和 `pnpm build:linux`。[项目结构](./CLAUDE.md) · [官网源码](./website/)
 
 </details>
-
-Capydown 基于 [doocs/md](https://github.com/doocs/md) 开发，沿用其 Markdown 渲染与公众号排版能力。感谢 [electron-vite](https://github.com/alex8088/electron-vite)、[CodeMirror](https://codemirror.net/)、[KaTeX](https://katex.org/) 和 [Unsplash](https://unsplash.com/) 的摄影作者。
 
 [MIT 许可证](./LICENSE) · 保留原项目版权声明 · 由 [Melon](https://github.com/melonlee) 和 [FantasyAI Lab](https://fantasyailab.com/) 制作
 

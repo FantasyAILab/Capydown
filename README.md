@@ -28,13 +28,19 @@ Choose the installer for your system under **Assets** on the [latest release](ht
 | Windows | `win-x64-setup.exe` |
 | Linux | `.AppImage` or `.deb` for your architecture |
 
+The desktop interface is currently available in Chinese only, as shown in the screenshots.
+
 The macOS build is unsigned and has not been notarized. Windows and Linux have had less testing on physical devices. [Report an issue](https://github.com/FantasyAILab/Capydown/issues)
 
 ## Start with a folder
 
 Open a folder you already use. Pick a `.md` file or create one with `⌘N` on Mac or `Ctrl+N` on Windows and Linux. No account or library import required.
 
-**Edit the text in place.** Select a phrase to make it bold or add a link. Move the cursor into a formatted span to edit the Markdown behind it. For longer pieces, jump between headings in the outline or press <kbd>F8</kbd> to focus on one paragraph.
+**Edit the text in place.** Select a phrase to make it bold or add a link. Apply bold or italics across paragraphs or table cells while keeping images and table structure intact. Move the cursor into a formatted span to edit the Markdown behind it. For longer pieces, jump between headings in the outline or press <kbd>F8</kbd> to focus on one paragraph.
+
+**Talk through an idea.** Click the microphone in the status bar to start Smart Dictation. Use macOS Dictation or press `Win + H` on Windows. When you finish, keep the transcript or ask AI to format it as Markdown. Preview the result before replacing the original.
+
+**Find the right file.** Tabs show folder names when two drafts share a name. Right-click a title or tab to locate the file in the sidebar, reveal it in your file manager or copy its full or workspace-relative path.
 
 **Pick up where you left off.** Each file keeps its cursor position, scroll position and undo history as you switch documents. Edits save to the original file. If another app changes it, Capydown asks before overwriting and lets you save a separate copy.
 
@@ -79,7 +85,7 @@ Send a [Word document](./docs/assets/screenshots/14-export-docx.png) to a review
 ## FAQ
 
 **Do I need an AI key or an account?**<br>
-Writing and exporting local files require neither. Optional [proofreading](./docs/assets/screenshots/08-proofread.png) and [title and summary suggestions](./docs/assets/screenshots/09-publish-titles.png) are off by default. When you request them, article content goes to the provider you configure with your own API key.
+Writing and exporting local files require neither. Your operating system handles speech recognition and may need an internet connection. Keeping the transcript requires no AI key. Only when you choose AI formatting does Capydown send the current transcript, including any text typed there, to your configured provider. Optional [proofreading](./docs/assets/screenshots/08-proofread.png) and [title and summary suggestions](./docs/assets/screenshots/09-publish-titles.png) are off by default. When you request them, article content goes to the provider you configure with your own API key.
 
 **Where do my files go?**<br>
 Files stay in the folder you choose. Capydown has no built-in cloud sync or analytics. It saves through a temporary file, keeps local recovery drafts and moves deleted files to the system Trash.
@@ -123,8 +129,6 @@ pnpm build
 Package with `pnpm build:mac`, `pnpm build:win` or `pnpm build:linux`. [Project structure](./CLAUDE.md) · [Website source](./website/)
 
 </details>
-
-Capydown is a fork of [doocs/md](https://github.com/doocs/md) and uses its Markdown rendering and WeChat formatting. Thanks to [electron-vite](https://github.com/alex8088/electron-vite), [CodeMirror](https://codemirror.net/), [KaTeX](https://katex.org/) and the photographers on [Unsplash](https://unsplash.com/).
 
 [MIT license](./LICENSE) · Original copyright notice retained · Made by [Melon](https://github.com/melonlee) and [FantasyAI Lab](https://fantasyailab.com/)
 
