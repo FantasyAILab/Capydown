@@ -38,6 +38,10 @@ macOS 版目前未签名、未公证。Windows 和 Linux 版的实机测试较�
 
 **把想法说出来。** 在光标处点底栏的麦克风，用 macOS 听写或 Windows 语音输入（`Win + H`）写下想法。说完后，可以保留原文，也可以在[智能口述](./docs/usage.md#语音输入)里点「AI 整理」。先预览 Markdown，满意再替换原文。
 
+[![底栏麦克风与智能口述面板，可选择「保留原文」或「AI 整理」](./docs/assets/screenshots/18-dictation.png)](./docs/assets/screenshots/18-dictation.png)
+
+[![AI 整理后的 Markdown 预览，含标题、两项待办和「采用 Markdown」按钮](./docs/assets/screenshots/19-dictation-preview.png)](./docs/assets/screenshots/19-dictation-preview.png)
+
 **找到文件的位置。** 同名标签会显示所在目录。右键点文档标题或标签，就能在文件树中定位、在访达或文件管理器中显示，或复制完整路径和工作区相对路径。
 
 **写到一半，随时回来。** 切换文件后，光标、滚动位置和撤销记录按文档保留。修改自动保存到原文件。若其他应用也改了这篇文章，Capydown 会在覆盖前询问，你也可以另存副本。

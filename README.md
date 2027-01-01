@@ -40,6 +40,10 @@ Open a folder you already use. Pick a `.md` file or create one with `⌘N` on Ma
 
 **Talk through an idea.** Click the microphone in the status bar to start Smart Dictation. Use macOS Dictation or press `Win + H` on Windows. When you finish, keep the transcript or ask AI to format it as Markdown. Preview the result before replacing the original.
 
+[![Smart Dictation with the status bar microphone and options to keep the transcript or format it with AI](./docs/assets/screenshots/18-dictation.png)](./docs/assets/screenshots/18-dictation.png)
+
+[![Markdown preview with a heading, two tasks and the option to accept the Markdown](./docs/assets/screenshots/19-dictation-preview.png)](./docs/assets/screenshots/19-dictation-preview.png)
+
 **Find the right file.** Tabs show folder names when two drafts share a name. Right-click a title or tab to locate the file in the sidebar, reveal it in your file manager or copy its full or workspace-relative path.
 
 **Pick up where you left off.** Each file keeps its cursor position, scroll position and undo history as you switch documents. Edits save to the original file. If another app changes it, Capydown asks before overwriting and lets you save a separate copy.
